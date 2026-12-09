@@ -1,0 +1,32 @@
+# save overwrite: LOAD GAME slot 1, then - to pause, Save Game (the slot already has data), screenshots of each step
+4100 point 0.5 -0.3
+4130 point 0.51 -0.29
+4160 point 0.5 -0.3
+4250 shot lg_menu
+4260 press A
+4266 release A
+4400 point 0.05 -0.3
+4430 point 0.06 -0.29
+4460 point 0.05 -0.3
+4560 shot lg_slots
+4570 press A
+4576 release A
+5400 shot lg_ingame
+5410 nopoint
+5700 press MINUS
+5710 release MINUS
+5800 point 0 0
+6000 shot ow_pause
+6020 point 0.04 0.10
+6050 point 0.05 0.105
+6080 point 0.04 0.10
+6190 shot ow_hover
+6200 press A
+6210 release A
+6350 shot ow_1
+6500 shot ow_2
+6700 shot ow_3
+6900 shot ow_4
+7200 shot ow_5
+7500 shot ow_6
+7600 quit

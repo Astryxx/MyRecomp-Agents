@@ -1,0 +1,306 @@
+# skip: load_game route to the park, then casebook lead skipping (needs BKR_STARTUP=LeadSkipMode=true)
+4100 point 0.5 -0.3
+4130 point 0.51 -0.29
+4160 point 0.5 -0.3
+4250 shot lg_menu
+4260 press A
+4266 release A
+4400 point 0.05 -0.3
+4430 point 0.06 -0.29
+4460 point 0.05 -0.3
+4560 shot lg_slots
+4570 press A
+4576 release A
+5400 shot lg_ingame
+5410 nopoint
+5500 press A
+5510 release A
+6300 shot st_0
+6400 point -0.25 -0.78
+6430 point -0.24 -0.77
+6460 point -0.25 -0.78
+6600 shot st_hover
+6610 press A
+6620 release A
+6900 shot st_card
+7000 press A
+7010 release A
+7100 nopoint
+7200 shot st_closed
+7300 stick -100 0
+7450 stick 0 100
+8000 stick 0 0
+8200 press A
+8208 release A
+8390 shot park_08400
+8400 press A
+8408 release A
+8600 press A
+8608 release A
+8790 shot park_08800
+8800 press A
+8808 release A
+9000 press A
+9008 release A
+9190 shot park_09200
+9200 press A
+9208 release A
+9400 press A
+9408 release A
+9590 shot park_09600
+9600 press A
+9608 release A
+9800 press A
+9808 release A
+9990 shot park_10000
+10000 press A
+10008 release A
+10200 press A
+10208 release A
+10390 shot park_10400
+10400 press A
+10408 release A
+10600 press A
+10608 release A
+10790 shot park_10800
+10800 press A
+10808 release A
+11000 press A
+11008 release A
+11190 shot park_11200
+11200 press A
+11208 release A
+11400 press A
+11408 release A
+11590 shot park_11600
+11600 press A
+11608 release A
+11800 press A
+11808 release A
+11990 shot park_12000
+12000 press A
+12008 release A
+12200 press A
+12208 release A
+12390 shot park_12400
+12400 press A
+12408 release A
+12600 press A
+12608 release A
+12790 shot park_12800
+12800 press A
+12808 release A
+13000 press A
+13008 release A
+13190 shot park_13200
+13200 press A
+13208 release A
+13400 press A
+13408 release A
+13590 shot park_13600
+13600 press A
+13608 release A
+13800 press A
+13808 release A
+13990 shot park_14000
+14000 press A
+14008 release A
+14200 press A
+14208 release A
+14390 shot park_14400
+14400 press A
+14408 release A
+14600 press A
+14608 release A
+14790 shot park_14800
+14800 press A
+14808 release A
+15000 press A
+15008 release A
+15100 shot park_end
+15200 press PLUS
+15206 release PLUS
+15446 point -0.08 -0.1
+15476 point -0.07 -0.09
+15506 point -0.08 -0.1
+15566 shot sk_hover0
+15576 press A
+15584 release A
+15784 shot sk_card0
+15794 press A
+15802 release A
+16002 shot sk_after0
+16012 point -0.08 -0.1
+16042 point -0.07 -0.09
+16072 point -0.08 -0.1
+16132 shot sk_hover1
+16142 press A
+16150 release A
+16350 shot sk_card1
+16360 press A
+16368 release A
+16568 shot sk_after1
+16578 point -0.08 -0.1
+16608 point -0.07 -0.09
+16638 point -0.08 -0.1
+16698 shot sk_hover2
+16708 press A
+16716 release A
+16916 shot sk_card2
+16926 press A
+16934 release A
+17134 shot sk_after2
+17144 point -0.08 -0.1
+17174 point -0.07 -0.09
+17204 point -0.08 -0.1
+17264 shot sk_hover3
+17274 press A
+17282 release A
+17482 shot sk_card3
+17492 press A
+17500 release A
+17700 shot sk_after3
+17710 point -0.08 -0.1
+17740 point -0.07 -0.09
+17770 point -0.08 -0.1
+17830 shot sk_hover4
+17840 press A
+17848 release A
+18048 shot sk_card4
+18058 press A
+18066 release A
+18266 shot sk_after4
+18276 point -0.08 -0.1
+18306 point -0.07 -0.09
+18336 point -0.08 -0.1
+18396 shot sk_hover5
+18406 press A
+18414 release A
+18614 shot sk_card5
+18624 press A
+18632 release A
+18832 shot sk_after5
+18842 nopoint
+18852 press B
+18860 release B
+19160 shot sk_out00
+19160 press A
+19168 release A
+19408 shot sk_out01
+19408 press A
+19416 release A
+19656 shot sk_out02
+19656 press A
+19664 release A
+19904 shot sk_out03
+19904 press A
+19912 release A
+20152 shot sk_out04
+20152 press A
+20160 release A
+20400 shot sk_out05
+20400 press A
+20408 release A
+20648 shot sk_out06
+20648 press A
+20656 release A
+20896 shot sk_out07
+20896 press A
+20904 release A
+21144 shot sk_out08
+21144 press A
+21152 release A
+21392 shot sk_out09
+21392 press A
+21400 release A
+21640 shot sk_out10
+21640 press A
+21648 release A
+21888 shot sk_out11
+21888 press A
+21896 release A
+22136 shot sk_out12
+22136 press A
+22144 release A
+22384 shot sk_out13
+22384 press A
+22392 release A
+22632 shot sk_out14
+22632 press A
+22640 release A
+22880 shot sk_out15
+22880 press A
+22888 release A
+23128 shot sk_out16
+23128 press A
+23136 release A
+23376 shot sk_out17
+23376 press A
+23384 release A
+23624 shot sk_out18
+23624 press A
+23632 release A
+23872 shot sk_out19
+23872 press A
+23880 release A
+24120 shot sk_out20
+24120 press A
+24128 release A
+24368 shot sk_out21
+24368 press A
+24376 release A
+24616 shot sk_out22
+24616 press A
+24624 release A
+24864 shot sk_out23
+24864 press A
+24872 release A
+25112 shot sk_out24
+25112 press A
+25120 release A
+25360 shot sk_out25
+25360 press A
+25368 release A
+25608 shot sk_out26
+25608 press A
+25616 release A
+25856 shot sk_out27
+25856 press A
+25864 release A
+26104 shot sk_out28
+26104 press A
+26112 release A
+26352 shot sk_out29
+26352 press A
+26360 release A
+26600 shot sk_out30
+26600 press A
+26608 release A
+26848 shot sk_out31
+26848 press A
+26856 release A
+27096 shot sk_out32
+27096 press A
+27104 release A
+27344 shot sk_out33
+27344 press A
+27352 release A
+27592 shot sk_out34
+27592 press A
+27600 release A
+27840 shot sk_out35
+27840 press A
+27848 release A
+28088 shot sk_out36
+28088 press A
+28096 release A
+28336 shot sk_out37
+28336 press A
+28344 release A
+28584 shot sk_out38
+28584 press A
+28592 release A
+28832 shot sk_out39
+28832 press A
+28840 release A
+28900 quit

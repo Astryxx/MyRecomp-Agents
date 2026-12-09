@@ -1,0 +1,130 @@
+# Game addresses the runtime and the recompiler use: MySims Agents R6QE69 (USA, rev 0),
+# R5XP69 (Europe, rev 0) and R5XJ13 (Japan, rev 0).
+# tools/game_addrs.py writes runtime/game_addrs.inc from this; refer to them by name, never
+# by number. The discs have no ELF: every R6QE69 entry is a hex address found by reading the
+# game's code; the R5XP69 and R5XJ13 columns were matched from R6QE69 by code.
+#
+#   NAME  KIND  R6QE69  R5XP69  R5XJ13  [description]
+#
+# One address per release, in tools/regions.py order. (A single non-hex word instead names
+# a function in each release's dtk symbols.txt.)
+# KIND: func  function start, overridden in the runtime (PPC_OVERRIDE(NAME)) or called
+#       code  instruction (recompiler patches and probes)
+#       data  variable in main.dol's data or bss
+
+# ---------------------------------------------------------------- OS (runtime/kernel)
+OSSaveContext             func 0x80400EE8 0x80400EFC 0x80400DA8
+OSLoadContext             func 0x80400F68 0x80400F7C 0x80400E28
+OSInitContext             func 0x804010CC 0x804010E0 0x80400F8C
+OSEnableInterrupts        func 0x80404CA8 0x80404CBC 0x80404B68
+OSReport                  func 0x804014B4 0x804014C8 0x80401374
+OSPanic                   func 0x80401540 0x80401554 0x80401400
+OSFatal                   func 0x804036A8 0x804036BC 0x80403568
+__OSReboot                func 0x80406140 0x80406154 0x80406000   OSRestart in a disc game: boots the disc again (runtime: restart the exe)
+VIGetRetraceCount         func 0x804181A8 0x804181BC 0x80418068
+Thread_SleepOrYield       func 0x800A61B0 0x800A61B0 0x800A6198   EA thread yield/sleep (ms); the frame limiter yields with 0 ms in a loop (runtime: bounded host wait)
+FrameLimiterTargetMs      data 0x8058CE5C 0x8058CE7C 0x8058CD1C   float 33.333: FrameTimer_ctor copies it into the frame limiter target (runtime: 16.667 for 60 fps)
+FrameLimiterYieldMs       data 0x804D3FD8 0x804D3FD8 0x804D3E98   u64 0: the duration the frame limiter passes to Thread_SleepOrYield (0 = yield)
+AppInstance               data 0x80588ED8 0x80588EF8 0x80588D98   the App object (App_SetInstance 0x80136C7C); its FrameTimer is at +0x210
+OSExceptionTable          data 0x8058A0A8 0x8058A0C8 0x80589F68   pointer to the exception handler table
+OSRescheduleCount         data 0x8058A160 0x8058A180 0x8058A020   scheduler disable count (OSDisableScheduler)
+OSRunQueueHint            data 0x8058A164 0x8058A184 0x8058A024
+OSRunQueueBits            data 0x8058A168 0x8058A188 0x8058A028
+
+# ---------------------------------------------------------------- GameCube controller
+# None: PADInit/PADRead/PADReset/PADRecalibrate/PADControlMotor were dead-stripped.
+# Only __PADDisableRecalibration (0x8041A6B4) is linked, for the OS reset path.
+# Remove runtime/input/pad_hle.cpp's overrides.
+
+# ---------------------------------------------------------------- Wii Remote (runtime/input/wpad_hle.cpp)
+WPADInit                  func 0x8046C0F0 0x8046C104 0x8046BFB0
+WPADGetStatus             func 0x8046C180 0x8046C194 0x8046C040   b WUDGetStatus
+WPADProbe                 func 0x8046D484 0x8046D498 0x8046D344
+WPADSetSamplingCallback   func 0x8046D510 0x8046D524 0x8046D3D0
+WPADSetConnectCallback    func 0x8046D598 0x8046D5AC 0x8046D458
+WPADSetExtensionCallback  func 0x8046D620 0x8046D634 0x8046D4E0
+WPADRead                  func 0x8046DDB4 0x8046DDC8 0x8046DC74
+WPADSetDataFormat         func 0x8046D6C0 0x8046D6D4 0x8046D580
+WPADGetDataFormat         func 0x8046D67C 0x8046D690 0x8046D53C
+WPADControlDpd            func 0x8046FD7C 0x8046FD90 0x8046FC3C
+WPADIsDpdEnabled          func 0x8046FCA8 0x8046FCBC 0x8046FB68
+WPADGetSensorBarPosition  func 0x8046C1C8 0x8046C1DC 0x8046C088
+WPADGetDpdSensitivity     func 0x8046FC74 0x8046FC88 0x8046FB34
+WPADGetAccGravityUnit     func 0x8046D2C8 0x8046D2DC 0x8046D188
+WPADControlMotor          func 0x8046D9EC 0x8046DA00 0x8046D8AC
+WPADEnableMotor           func 0x8046DAB8 0x8046DACC 0x8046D978
+WPADIsMotorEnabled        func 0x8046DAEC 0x8046DB00 0x8046D9AC
+WPADGetInfoAsync          func 0x8046D7CC 0x8046D7E0 0x8046D68C
+WPADDisconnect            func 0x8046D3C4 0x8046D3D8 0x8046D284
+WPADGetRadioSensitivity   func 0x8046C184 0x8046C198 0x8046C044
+WPADSaveConfig            func 0x8046DD08 0x8046DD1C 0x8046DBC8
+WPADControlLed            func 0x8046DB20 0x8046DB34 0x8046D9E0
+WPADCanSendStreamData     func 0x8046F9E0 0x8046F9F4 0x8046F8A0
+WPADSendStreamData        func 0x8046FA64 0x8046FA78 0x8046F924
+WPADIsSpeakerEnabled      func 0x8046E1C4 0x8046E1D8 0x8046E084
+WPADControlSpeaker        func 0x8046E208 0x8046E21C 0x8046E0C8
+WPADGetSpeakerVolume      func 0x8046F824 0x8046F838 0x8046F6E4
+WPADSetSpeakerVolume      func 0x8046F858 0x8046F86C 0x8046F718
+WPADSetSimpleSyncCallback func 0x8046C170 0x8046C184 0x8046C030   b WUDSetSyncSimpleCallback (slot +0)
+WPADStartFastSimpleSync   func 0x8046C164 0x8046C178 0x8046C024   b WUD fast simple sync: __wudStartSyncDevice(1, -1, 0, 1)
+WPADStopSimpleSync        func 0x8046C168 0x8046C17C 0x8046C028   b WUDStopSyncSimple
+KPADRead                  func 0x8046756C 0x80467580 0x8046742C   li r6,0; li r7,0; b KPADiRead
+
+# ---------------------------------------------------------------- Not hooked by Castaway, but useful
+# WPADStartSimpleSync?     0x8046C160 0x8046C174 0x8046C020  b __wudStartSyncDevice(0, 3, 0, 0); called by the game (0x8008571C)
+# WPADStartClearDevice     0x8046C16C 0x8046C180 0x8046C02C  b WUDStartClearDevice ("WUDStartClearDevice()" log)
+# WPADSet?SyncCallback     0x8046C174 0x8046C188 0x8046C034  b WUD setter for slot +4 (logs "WUDSetSyncDeviceCallback")
+# WPADSetClearDeviceCallback 0x8046C178 0x8046C18C 0x8046C038  b WUDSetClearDeviceCallback (slot +8)
+# WPADRegisterAllocator    0x8046C17C 0x8046C190 0x8046C03C  b WUDRegisterAllocator
+# WPADSetAutoSamplingBuf   0x8046DE4C 0x8046DE60 0x8046DD0C
+# WPADSetCallbackByKPAD    0x804717F0 0x80471804 0x804716B0
+# KPADiRead                0x80467578 0x8046758C 0x80467438  (KPADRead and the game's input update funnel here)
+# KPADInit                 0x80467E80 0x80467E94 0x80467D40  li r3,0; li r4,0; b KPADInitEx
+# KPADInitEx               0x80467E8C 0x80467EA0 0x80467D4C
+# KPADiSamplingCallback    0x80468588 0x8046859C 0x80468448  (the only caller of WPADRead)
+# WUDInit                  0x80479E84 0x80479E98 0x80479D44
+
+# ---------------------------------------------------------------- Game code (EA engine), to find later
+# Castaway's EWiiController / ENgc* / music-streamer entries don't carry over. MySims equivalents:
+# GameInputInit            0x80086128 0x80086128 0x80086128  calls KPADInit, WPADRegisterAllocator, the sync/clear callbacks
+# GameInputUpdate          0x80085904 0x80085904 0x80085904  calls KPADRead and WPADGetInfoAsync every frame
+# GameSyncButton           0x8008571C 0x8008571C 0x8008571C  calls WPADStartSimpleSync? / WPADStartClearDevice
+
+# ---------------------------------------------------------------- Added for MySims Agents
+# Gap 1: the recompiler turns blr into a C++ return, so guest longjmp needs help. tools/recomp.py
+# puts a host setjmp after every "bl GuestSetjmp"; the GuestLongjmp override runs the original
+# (restores the registers) and host-longjmps there (runtime/kernel/guest_setjmp.cpp).
+# Not named setjmp/longjmp: MSVC's <setjmp.h> defines setjmp as a macro.
+GuestSetjmp               func 0x803F707C 0x803F7090 0x803F6F3C   MSL setjmp; Lua luaD_rawrunprotected + a decoder class (16 callers)
+GuestLongjmp              func 0x803F7180 0x803F7194 0x803F7040   MSL longjmp; luaD_throw, 0x80009F90, 0x8001A60C
+# Test harness: override BootConfig_Init, run the original, then Config_Set host values.
+BootConfig_Init           func 0x80137708 0x80137708 0x801376F0   0xD3E0 config store, hardcoded defaults only
+StartupConfigSectionPtr   data 0x80588524 0x8058852C 0x805883E4   const char* "StartupConfig" (PTR_s_StartupConfig): the section BootConfig_Init fills
+Config_Set                func 0x803B314C 0x803B3160 0x803B300C   (section, key, value string)
+# Debug Lua (runtime/kernel/debug_lua.cpp, --control "lua <code>"): runs a chunk once per frame from App_Run.
+PackageLoadManager_Update func 0x8033FAA0 0x8033FAB4 0x8033F9A8   App_Run, once per frame, outside Lua
+ScriptMan_RunChunk        func 0x8034FCEC 0x8034FD00 0x8034FBF4   (scriptMan, buf, len, name, 0, 0): luaL_loadbuffer + lua_pcall
+g_ScriptMan               data 0x80588F7C 0x80588F9C 0x80588E3C   pointer to the script manager (lua_State at +0x14)
+ScriptMan_ErrorHandler    func 0x8034FCB0 0x8034FCC4 0x8034FBB8   lua_pcall message handler of ScriptMan_RunChunk (runtime logs the message)
+luaL_loadbuffer           func 0x80127294 0x80127294 0x8012727C   (L, buffer, size, chunk name): every script chunk the game loads (kernel/enhancements.cpp patches the arcade's)
+lua_tolstring             func 0x80124A30 0x80124A30 0x80124A18   (L, index, len*)
+# Quick Start (F1 > System > Start-up): skip the EA logo and intro movies.
+MoviePlayer_FileName      func 0x803390B8 0x803390CC 0x80338FC0   (player, movie id) -> file name chosen by language, region and aspect ("intro_ws_english.thp")
+MoviePlayer_PlayLoop      func 0x8033873C 0x80338750 0x80338644   (player, button mask): decodes and shows frames until the end or a button in the mask
+# 60 fps option: float 33.33 ms minimum frame time, written at boot instead of an li patch.
+FrameMinMs                data 0x8058CE5C 0x8058CE7C 0x8058CD1C
+GameManager_StartFadeTo func 0x8029F2DC 0x8029F2F0 0x8029F1E4   (GameManager, r, g, b, frames, delay): fade to a colour (fade state at GameManager+0x320)
+GameManager_StartFadeFrom func 0x8029F320 0x8029F334 0x8029F228   the same, fading back from the colour
+WorldChange_Update func 0x802B981C 0x802B9830 0x802B9724   the world-change process's per-frame update: step at +0x10 (0..0x17), phase at +0x14; the last step's exit fades the screen back in
+UIEngine_LoadScreen func 0x80265B1C 0x80265B1C 0x80265B04   (ui, tag, swf name, layer): asks the Flash UI to load a screen
+UIEngine_UnloadScreen func 0x8026601C 0x8026601C 0x80266004   (ui, tag): unloads it (the world change waits for "AreAnyScreensLoaded" to be false)
+UIEngine_CallScreenFunction func 0x802647EC 0x802647EC 0x802647D4   (ui, function name, result buffer, screen tag, argument count, ...): what Lua's UIEngineUtils:AptCallFunction calls
+g_UIEngine                data 0x80588F70 0x80588F90 0x80588E30   pointer to the Flash UI engine (UIEngine_Get 0x80263264 returns it)
+UIEngine_SetVariable      func 0x80263620 0x80263620 0x80263608   (ui, screen tag, name, value): a screen's setVar: _PlaySound and other engine names, else the screen's Lua table (SWFS[tag]) gets name = value and its Lua loop wakes
+AptValue_FromString       func 0x800ED94C 0x800ED94C 0x800ED934   (C string): a new Flash string value; Lua's AptCallFunction passes its arguments as these
+# Mouse camera (runtime/input/mouse_camera.cpp): the follow camera's turn input. Found from the
+# rotate_camera input trigger (fnv1 0xEDF54FD6, logical input 4 = the D-pad as a direction).
+CameraRotateInput         func 0x80152978 0x80152978 0x80152960   (camera, float* x, float* y): reads rotate_camera; its caller turns the yaw (camera+0x88, degrees, -180..180) by -90*x a second when |x| > 0.3, else the tilt (+0x84, -1..1) by 3*y a second when |y| > 0.8; no yaw while +0x18A is set
+CameraInvertX             data 0x80588FEC 0x8058900C 0x80588EAC   u8: the game's camera invert option (one of the six option bytes the options loader 0x8016882C sets); the caller turns x over when it is set
+# 60 fps option (kernel/fps60.cpp): the talk box's typing effect, one step per frame.
+TextTyping_Tick           func 0x8025E19C 0x8025E19C 0x8025E184   (typing state): shown characters (float +0x24) += characters a frame (float +0x28) until the total (+0x20), then the movie's DoneTyping; once a frame from the UI text update

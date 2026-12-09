@@ -1,0 +1,6 @@
+# HOME asks to quit; scripted runs have no prompt, so the game quits at once (exit code 0)
+3500 shot hq_menu
+3510 press HOME
+3516 release HOME
+4500 shot hq_still_running
+4510 quit

@@ -1,0 +1,8 @@
+# the console's Reset button (F2): the game resets itself (OSRestart -> STM hot reset), and the
+# runtime relaunches the executable. The relaunched copy runs this script again, so the
+# test harness stops it.
+3500 shot rs_menu
+3510 press RESET
+3540 release RESET
+4500 shot rs_no_reset
+4510 quit

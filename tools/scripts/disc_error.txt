@@ -1,0 +1,5 @@
+# run with BKR_TEST_DISC_ERROR=55 (every game-data read fails from 55 s on): the game stops
+# with a clear "game data could not be read" message (FATAL), not a crash
+3000 shot de_before
+4600 shot de_still_running
+4610 quit

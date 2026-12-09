@@ -1,0 +1,2227 @@
+# Translations of the launcher and the settings (runtime/ui/i18n.cpp). UTF-8.
+# All of them were made with AI (the settings say so under Language); corrections are welcome.
+#   @ English text, exactly as in the source (\n = line break)
+#   de / fr / es / it / nl / ja, a space, then the translation
+# Keep printf markers (%s, %d, %.1f, %%) in the same order. A missing line falls back to English.
+
+# --- settings: video ---
+@  (restart)
+de  (Neustart)
+fr  (redémarrage)
+es  (reinicio)
+it  (riavvio)
+nl  (herstart)
+ja  (再起動)
+
+@ Display
+de Anzeige
+fr Affichage
+es Pantalla
+it Schermo
+nl Beeld
+ja 画面
+
+@ Fullscreen
+de Vollbild
+fr Plein écran
+es Pantalla completa
+it Schermo intero
+nl Volledig scherm
+ja フルスクリーン
+
+@ Borderless fullscreen. F11 or Alt+Enter also toggle it.
+de Randloses Vollbild. F11 oder Alt+Eingabe schalten es ebenfalls um.
+fr Plein écran sans bordure. F11 ou Alt+Entrée le basculent aussi.
+es Pantalla completa sin bordes. F11 o Alt+Intro también la activan o desactivan.
+it Schermo intero senza bordi. Anche F11 o Alt+Invio lo attivano e disattivano.
+nl Randloos volledig scherm. F11 of Alt+Enter schakelt het ook om.
+ja ボーダーレスのフルスクリーンです。F11 または Alt+Enter でも切り替えられます。
+
+@ Wait for the monitor's refresh. The game paces itself, so this is only needed against tearing.
+de Auf die Bildwiederholung des Monitors warten. Das Spiel regelt sein Tempo selbst, daher ist das nur gegen Bildrisse (Tearing) nötig.
+fr Attend le rafraîchissement de l'écran. Le jeu règle lui-même sa cadence : ce n'est utile que contre le déchirement de l'image.
+es Espera al refresco del monitor. El juego regula su propio ritmo, así que solo hace falta contra el tearing (imagen partida).
+it Attende l'aggiornamento del monitor. Il gioco regola da sé il proprio ritmo, quindi serve solo contro il tearing (immagine spezzata).
+nl Wacht op de verversing van de monitor. Het spel regelt zijn eigen tempo, dus dit is alleen nodig tegen tearing (scheurend beeld).
+ja モニターのリフレッシュを待ちます。ゲームは自分でテンポを調整するので、ティアリング（画面の裂け）を防ぐときだけ必要です。
+
+@ Widescreen (16:9)
+de Breitbild (16:9)
+fr Écran large (16:9)
+es Panorámico (16:9)
+it Widescreen (16:9)
+nl Breedbeeld (16:9)
+ja ワイド画面 (16:9)
+
+@ 16:9 like the Wii's widescreen setting. Off: 4:3.
+de 16:9 wie die Breitbild-Einstellung der Wii. Aus: 4:3.
+fr 16:9 comme le réglage écran large de la Wii. Désactivé : 4:3.
+es 16:9, como el ajuste panorámico de la Wii. Desactivado: 4:3.
+it 16:9 come l'impostazione widescreen della Wii. Disattivato: 4:3.
+nl 16:9 zoals de breedbeeldinstelling van de Wii. Uit: 4:3.
+ja Wii のワイド設定と同じ 16:9 です。オフ: 4:3。
+
+@ PAL mode (50 Hz)
+de PAL-Modus (50 Hz)
+fr Mode PAL (50 Hz)
+es Modo PAL (50 Hz)
+it Modalità PAL (50 Hz)
+nl PAL-modus (50 Hz)
+ja PAL モード (50 Hz)
+
+@ European release only: the Wii's video runs at 50 Hz, interlaced, as on a PAL TV (the 60 fps option then gives 50). Off (the default) is the Wii's PAL60 (EuRGB60) setting: 60 Hz, progressive. Dolphin has the same setting.
+de Nur europäische Version: Das Bild der Wii läuft mit 50 Hz im Zeilensprungverfahren, wie an einem PAL-Fernseher (die Option 60 fps ergibt dann 50). Aus (Standard) entspricht der PAL60-Einstellung (EuRGB60) der Wii: 60 Hz, progressiv. Dolphin hat dieselbe Einstellung.
+fr Version européenne uniquement : la vidéo de la Wii tourne à 50 Hz, entrelacée, comme sur un téléviseur PAL (l'option 60 fps donne alors 50). Désactivé (par défaut) correspond au réglage PAL60 (EuRGB60) de la Wii : 60 Hz, progressif. Dolphin a le même réglage.
+es Solo versión europea: el vídeo de la Wii funciona a 50 Hz, entrelazado, como en un televisor PAL (la opción de 60 fps da entonces 50). Desactivado (por defecto) es el ajuste PAL60 (EuRGB60) de la Wii: 60 Hz, progresivo. Dolphin tiene el mismo ajuste.
+it Solo versione europea: il video della Wii va a 50 Hz, interlacciato, come su un televisore PAL (l'opzione 60 fps dà allora 50). Disattivato (predefinito) è l'impostazione PAL60 (EuRGB60) della Wii: 60 Hz, progressivo. Dolphin ha la stessa impostazione.
+nl Alleen Europese versie: het beeld van de Wii loopt op 50 Hz, interlaced, zoals op een PAL-tv (de optie 60 fps geeft dan 50). Uit (standaard) is de PAL60-instelling (EuRGB60) van de Wii: 60 Hz, progressief. Dolphin heeft dezelfde instelling.
+ja ヨーロッパ版のみ: PAL テレビと同じく、Wii の映像が 50 Hz のインターレースになります（60 fps の設定は 50 fps になります）。オフ（初期設定）は Wii の PAL60 (EuRGB60) 設定で、60 Hz のプログレッシブです。Dolphin にも同じ設定があります。
+
+@ (European release only)
+de (nur europäische Version)
+fr (version européenne uniquement)
+es (solo versión europea)
+it (solo versione europea)
+nl (alleen Europese versie)
+ja （ヨーロッパ版のみ）
+
+@ Window size
+de Fenstergröße
+fr Taille de la fenêtre
+es Tamaño de la ventana
+it Dimensione della finestra
+nl Venstergrootte
+ja ウィンドウサイズ
+
+@ Size of the window when not fullscreen.
+de Größe des Fensters außerhalb des Vollbilds.
+fr Taille de la fenêtre hors plein écran.
+es Tamaño de la ventana cuando no está en pantalla completa.
+it Dimensione della finestra quando non è a schermo intero.
+nl Grootte van het venster als het niet op volledig scherm staat.
+ja フルスクリーンでないときのウィンドウの大きさです。
+
+@ Rendering
+de Darstellung
+fr Rendu
+es Renderizado
+it Rendering
+nl Weergave
+ja 描画
+
+@ Auto (window size)
+de Automatisch (Fenstergröße)
+fr Auto (taille de la fenêtre)
+es Automática (tamaño de la ventana)
+it Automatica (dimensione della finestra)
+nl Automatisch (venstergrootte)
+ja 自動（ウィンドウサイズ）
+
+@ Internal resolution
+de Interne Auflösung
+fr Résolution interne
+es Resolución interna
+it Risoluzione interna
+nl Interne resolutie
+ja 内部解像度
+
+@ Resolution the game is rendered at. Auto: at least the size of the window, so the picture is never stretched (as Dolphin's Auto). 1x is the Wii's own resolution and looks blocky in a large window.
+de Auflösung, in der das Spiel berechnet wird. Automatisch: mindestens die Fenstergröße, damit das Bild nie gestreckt wird (wie „Auto“ in Dolphin). 1x ist die Auflösung der Wii und wirkt in einem großen Fenster pixelig.
+fr Résolution à laquelle le jeu est rendu. Auto : au moins la taille de la fenêtre, pour que l'image ne soit jamais étirée (comme « Auto » dans Dolphin). 1x est la résolution de la Wii et paraît pixelisée dans une grande fenêtre.
+es Resolución a la que se dibuja el juego. Automática: al menos el tamaño de la ventana, para que la imagen nunca se estire (como «Auto» en Dolphin). 1x es la resolución propia de la Wii y se ve pixelada en una ventana grande.
+it Risoluzione a cui viene disegnato il gioco. Automatica: almeno la dimensione della finestra, così l'immagine non viene mai allungata (come «Auto» in Dolphin). 1x è la risoluzione della Wii e appare sgranata in una finestra grande.
+nl Resolutie waarop het spel wordt getekend. Automatisch: minstens de venstergrootte, zodat het beeld nooit wordt uitgerekt (zoals 'Auto' in Dolphin). 1x is de eigen resolutie van de Wii en ziet er in een groot venster blokkerig uit.
+ja ゲームを描画する解像度です。自動: 少なくともウィンドウの大きさになるので、画面が引き伸ばされません（Dolphin の「自動」と同じ）。1x は Wii 本来の解像度で、大きなウィンドウではカクカクして見えます。
+
+@ Lower it when the graphics card falls behind
+de Senken, wenn die Grafikkarte nicht mitkommt
+fr La baisser quand la carte graphique est à la traîne
+es Bajarla cuando la tarjeta gráfica no da abasto
+it Abbassarla quando la scheda video non tiene il passo
+nl Verlagen als de videokaart achterloopt
+ja グラフィックカードが追いつかないときは下げる
+
+@ Steps the internal resolution down while the graphics card can't keep the frame rate, and back up when it can. Only the graphics card counts: a slow processor doesn't lower it.
+de Senkt die interne Auflösung schrittweise, solange die Grafikkarte die Bildrate nicht halten kann, und hebt sie wieder an, sobald sie es kann. Nur die Grafikkarte zählt: Ein langsamer Prozessor senkt sie nicht.
+fr Baisse la résolution interne par paliers tant que la carte graphique ne tient pas la fréquence d'images, puis la remonte quand elle le peut. Seule la carte graphique compte : un processeur lent ne la baisse pas.
+es Baja la resolución interna por pasos mientras la tarjeta gráfica no mantiene la tasa de fotogramas, y la vuelve a subir cuando puede. Solo cuenta la tarjeta gráfica: un procesador lento no la baja.
+it Abbassa la risoluzione interna a scatti finché la scheda video non regge la frequenza dei fotogrammi, e la rialza quando può. Conta solo la scheda video: un processore lento non la abbassa.
+nl Verlaagt de interne resolutie stapsgewijs zolang de videokaart de framerate niet haalt, en verhoogt haar weer zodra dat lukt. Alleen de videokaart telt: een trage processor verlaagt haar niet.
+ja グラフィックカードがフレームレートを保てない間は内部解像度を段階的に下げ、保てるようになったら戻します。対象はグラフィックカードだけで、遅いプロセッサーでは下がりません。
+
+@ Lowered for now: %dx instead of %dx.
+de Vorerst gesenkt: %dx statt %dx.
+fr Baissée pour l'instant : %dx au lieu de %dx.
+es Bajada por ahora: %dx en lugar de %dx.
+it Abbassata per ora: %dx invece di %dx.
+nl Voorlopig verlaagd: %dx in plaats van %dx.
+ja 現在は下げています: %dx（本来は %dx）。
+
+@ Off
+de Aus
+fr Désactivé
+es Desactivado
+it Disattivato
+nl Uit
+ja オフ
+
+@ Anti-aliasing (MSAA)
+de Kantenglättung (MSAA)
+fr Anticrénelage (MSAA)
+es Antialiasing (MSAA)
+it Antialiasing (MSAA)
+nl Anti-aliasing (MSAA)
+ja アンチエイリアス (MSAA)
+
+@ Smooths the jagged edges of 3D objects. Costs graphics card time, more at high internal resolutions.
+de Glättet die gezackten Kanten von 3D-Objekten. Kostet Grafikkartenleistung, mehr bei hohen internen Auflösungen.
+fr Adoucit les bords crénelés des objets 3D. Coûte du temps à la carte graphique, davantage aux hautes résolutions internes.
+es Suaviza los bordes dentados de los objetos 3D. Consume tiempo de la tarjeta gráfica, más a resoluciones internas altas.
+it Ammorbidisce i bordi seghettati degli oggetti 3D. Richiede tempo alla scheda video, di più alle risoluzioni interne alte.
+nl Strijkt de kartelranden van 3D-objecten glad. Kost tijd van de videokaart, meer bij hoge interne resoluties.
+ja 3D オブジェクトのギザギザした輪郭をなめらかにします。グラフィックカードの負荷が増え、内部解像度が高いほど重くなります。
+
+@ 30 fps (as on a Wii)
+de 30 fps (wie auf einer Wii)
+fr 30 fps (comme sur une Wii)
+es 30 fps (como en una Wii)
+it 30 fps (come su una Wii)
+nl 30 fps (zoals op een Wii)
+ja 30 fps（Wii と同じ）
+
+@ Frame rate
+de Bildrate
+fr Fréquence d'images
+es Tasa de fotogramas
+it Frequenza dei fotogrammi
+nl Framerate
+ja フレームレート
+
+@ The Wii version is capped at 30 fps. 60 fps doubles the game's frame limit; game speed stays the same.
+de Die Wii-Version ist auf 30 fps begrenzt. 60 fps verdoppelt die Bildgrenze des Spiels; die Spielgeschwindigkeit bleibt gleich.
+fr La version Wii est limitée à 30 fps. 60 fps double la limite d'images du jeu ; la vitesse du jeu reste la même.
+es La versión de Wii está limitada a 30 fps. 60 fps duplica el límite de fotogramas del juego; la velocidad del juego no cambia.
+it La versione Wii è limitata a 30 fps. 60 fps raddoppia il limite di fotogrammi del gioco; la velocità di gioco resta la stessa.
+nl De Wii-versie is begrensd op 30 fps. 60 fps verdubbelt de framegrens van het spel; de spelsnelheid blijft gelijk.
+ja Wii 版は 30 fps が上限です。60 fps にするとゲームのフレーム上限が 2 倍になります。ゲームの速さは変わりません。
+
+@ Off (as the game sets it)
+de Aus (wie vom Spiel eingestellt)
+fr Désactivé (comme le règle le jeu)
+es Desactivado (como lo ajusta el juego)
+it Disattivato (come lo imposta il gioco)
+nl Uit (zoals het spel het instelt)
+ja オフ（ゲームの設定どおり）
+
+@ Anisotropic filtering
+de Anisotrope Filterung
+fr Filtrage anisotrope
+es Filtrado anisotrópico
+it Filtro anisotropico
+nl Anisotrope filtering
+ja 異方性フィルタリング
+
+@ Sharper textures at grazing angles.
+de Schärfere Texturen bei flachen Blickwinkeln.
+fr Textures plus nettes vues en angle rasant.
+es Texturas más nítidas en ángulos rasantes.
+it Texture più nitide viste ad angoli radenti.
+nl Scherpere texturen onder schuine hoeken.
+ja 斜めから見たテクスチャーがくっきりします。
+
+@ Edge smoothing (FXAA)
+de Kantenglättung (FXAA)
+fr Lissage des bords (FXAA)
+es Suavizado de bordes (FXAA)
+it Smussatura dei bordi (FXAA)
+nl Randverzachting (FXAA)
+ja 輪郭のスムージング (FXAA)
+
+@ Smooths the jagged edges anti-aliasing doesn't reach: leaves, fences, hair. Costs a little graphics time; softens the picture slightly.
+de Glättet die gezackten Kanten, die MSAA nicht erreicht: Blätter, Zäune, Haare. Kostet etwas Grafikleistung und macht das Bild etwas weicher.
+fr Adoucit les bords crénelés que l'anticrénelage n'atteint pas : feuilles, clôtures, cheveux. Coûte un peu de temps graphique et adoucit légèrement l'image.
+es Suaviza los bordes dentados que el antialiasing no alcanza: hojas, vallas, pelo. Consume algo de tiempo gráfico y suaviza un poco la imagen.
+it Ammorbidisce i bordi seghettati che l'antialiasing non raggiunge: foglie, recinzioni, capelli. Costa un po' di tempo grafico e ammorbidisce leggermente l'immagine.
+nl Strijkt de kartelranden glad die anti-aliasing niet bereikt: bladeren, hekken, haar. Kost wat grafische tijd en maakt het beeld iets zachter.
+ja アンチエイリアスでは消えないギザギザ（葉、柵、髪）もなめらかにします。少し負荷が増え、画面がわずかにやわらかくなります。
+
+@ Sharpening
+de Schärfen
+fr Netteté
+es Nitidez
+it Nitidezza
+nl Verscherping
+ja シャープネス
+
+@ Crisper textures and text, strongest where the picture is soft (low resolutions, FXAA). Applies when the slider is released.
+de Schärfere Texturen und Schrift, am stärksten dort, wo das Bild weich ist (niedrige Auflösungen, FXAA). Wird beim Loslassen des Schiebereglers übernommen.
+fr Textures et textes plus nets, surtout là où l'image est douce (basses résolutions, FXAA). S'applique quand le curseur est relâché.
+es Texturas y texto más nítidos, sobre todo donde la imagen es suave (resoluciones bajas, FXAA). Se aplica al soltar el control deslizante.
+it Texture e testo più nitidi, soprattutto dove l'immagine è morbida (risoluzioni basse, FXAA). Si applica quando si rilascia il cursore.
+nl Scherpere texturen en tekst, het sterkst waar het beeld zacht is (lage resoluties, FXAA). Wordt toegepast als je de schuifregelaar loslaat.
+ja テクスチャーや文字をくっきりさせます。画面がやわらかいところ（低解像度、FXAA）ほど強く効きます。スライダーを離すと反映されます。
+
+@ Compile shaders in the background
+de Shader im Hintergrund kompilieren
+fr Compiler les shaders en arrière-plan
+es Compilar los shaders en segundo plano
+it Compila gli shader in background
+nl Shaders op de achtergrond compileren
+ja シェーダーをバックグラウンドでコンパイル
+
+@ Avoids hitches when new effects appear; an object may then show up a frame late.
+de Vermeidet Ruckler, wenn neue Effekte erscheinen; ein Objekt kann dann ein Bild später auftauchen.
+fr Évite les à-coups quand de nouveaux effets apparaissent ; un objet peut alors apparaître une image plus tard.
+es Evita tirones cuando aparecen efectos nuevos; un objeto puede aparecer entonces un fotograma más tarde.
+it Evita gli scatti quando compaiono nuovi effetti; un oggetto può allora apparire un fotogramma dopo.
+nl Voorkomt haperingen als er nieuwe effecten verschijnen; een object kan dan een frame later verschijnen.
+ja 新しいエフェクトが出たときのカクつきを防ぎます。そのぶん、物体の表示が 1 フレーム遅れることがあります。
+
+@ Console copy filter
+de Konsolen-Kopierfilter
+fr Filtre de copie de la console
+es Filtro de copia de la consola
+it Filtro di copia della console
+nl Kopieerfilter van de console
+ja 本体のコピーフィルター
+
+@ Blends each line slightly with the lines above and below, as the Wii and Dolphin do. Off: sharper picture.
+de Mischt jede Zeile leicht mit den Zeilen darüber und darunter, wie es die Wii und Dolphin tun. Aus: schärferes Bild.
+fr Mélange légèrement chaque ligne avec celles du dessus et du dessous, comme le font la Wii et Dolphin. Désactivé : image plus nette.
+es Mezcla un poco cada línea con las de arriba y abajo, como hacen la Wii y Dolphin. Desactivado: imagen más nítida.
+it Mescola leggermente ogni riga con quelle sopra e sotto, come fanno la Wii e Dolphin. Disattivato: immagine più nitida.
+nl Mengt elke lijn een beetje met de lijnen erboven en eronder, zoals de Wii en Dolphin doen. Uit: scherper beeld.
+ja Wii や Dolphin と同じように、各ラインを上下のラインと少し混ぜます。オフにすると画面がくっきりします。
+
+@ Graphics on a second CPU core
+de Grafik auf einem zweiten CPU-Kern
+fr Graphismes sur un second cœur du processeur
+es Gráficos en un segundo núcleo de la CPU
+it Grafica su un secondo core della CPU
+nl Graphics op een tweede CPU-kern
+ja グラフィックを 2 つ目の CPU コアで処理
+
+@ Like Dolphin's dual core mode. Leave on unless debugging.
+de Wie der Dual-Core-Modus von Dolphin. Eingeschaltet lassen, außer zur Fehlersuche.
+fr Comme le mode double cœur de Dolphin. À laisser activé, sauf pour déboguer.
+es Como el modo de doble núcleo de Dolphin. Déjalo activado salvo para depurar.
+it Come la modalità dual core di Dolphin. Lasciala attiva, tranne che per il debug.
+nl Zoals de dual-coremodus van Dolphin. Laat aan, behalve bij het debuggen.
+ja Dolphin のデュアルコアモードと同じです。デバッグ時以外はオンのままにしてください。
+
+@ High performance
+de Hohe Leistung
+fr Hautes performances
+es Alto rendimiento
+it Prestazioni elevate
+nl Hoge prestaties
+ja 高パフォーマンス
+
+@ Power saving
+de Energiesparen
+fr Économie d'énergie
+es Ahorro de energía
+it Risparmio energetico
+nl Energiebesparing
+ja 省電力
+
+@ Graphics card
+de Grafikkarte
+fr Carte graphique
+es Tarjeta gráfica
+it Scheda video
+nl Videokaart
+ja グラフィックカード
+
+@ On a PC with two graphics cards (most gaming laptops): High performance uses the dedicated one, Power saving the one built into the processor (slower, but easier on the battery).
+de Auf einem PC mit zwei Grafikkarten (die meisten Gaming-Laptops): „Hohe Leistung“ nutzt die eigenständige, „Energiesparen“ die im Prozessor eingebaute (langsamer, aber akkuschonender).
+fr Sur un PC à deux cartes graphiques (la plupart des portables de jeu) : Hautes performances utilise la carte dédiée, Économie d'énergie celle intégrée au processeur (plus lente, mais plus douce pour la batterie).
+es En un PC con dos tarjetas gráficas (la mayoría de portátiles para juegos): Alto rendimiento usa la dedicada; Ahorro de energía, la integrada en el procesador (más lenta, pero gasta menos batería).
+it Su un PC con due schede video (quasi tutti i portatili da gioco): Prestazioni elevate usa quella dedicata, Risparmio energetico quella integrata nel processore (più lenta, ma consuma meno batteria).
+nl Op een pc met twee videokaarten (de meeste gaminglaptops): Hoge prestaties gebruikt de losse kaart, Energiebesparing de kaart in de processor (trager, maar zuiniger met de accu).
+ja グラフィックカードが 2 つある PC（ほとんどのゲーミングノート PC）では、高パフォーマンスは専用のカードを、省電力はプロセッサー内蔵のものを使います（遅くなりますが、バッテリーにやさしくなります）。
+
+@ HD texture packs
+de HD-Texturpakete
+fr Packs de textures HD
+es Paquetes de texturas HD
+it Pacchetti di texture HD
+nl HD-texturepakketten
+ja HD テクスチャーパック
+
+@ Dolphin-format packs in textures/<game ID> (e.g. R6QE69) next to the game, game/textures or Dolphin's Load/Textures.
+de Pakete im Dolphin-Format in textures/<Spiel-ID> (z. B. R6QE69) neben dem Spiel, in game/textures oder in Dolphins Load/Textures.
+fr Packs au format Dolphin dans textures/<ID du jeu> (p. ex. R6QE69) à côté du jeu, dans game/textures ou dans Load/Textures de Dolphin.
+es Paquetes en formato Dolphin en textures/<ID del juego> (p. ej. R6QE69) junto al juego, en game/textures o en Load/Textures de Dolphin.
+it Pacchetti in formato Dolphin in textures/<ID del gioco> (ad es. R6QE69) accanto al gioco, in game/textures o in Load/Textures di Dolphin.
+nl Pakketten in Dolphin-formaat in textures/<spel-ID> (bijv. R6QE69) naast het spel, in game/textures of in Load/Textures van Dolphin.
+ja Dolphin 形式のパックを、ゲームと同じ場所の textures/<ゲーム ID>（例: R6QE69）、game/textures、または Dolphin の Load/Textures に置きます。
+
+@ Open texture pack folder
+de Texturpaket-Ordner öffnen
+fr Ouvrir le dossier des packs de textures
+es Abrir la carpeta de paquetes de texturas
+it Apri la cartella dei pacchetti di texture
+nl Map met texturepakketten openen
+ja テクスチャーパックのフォルダーを開く
+
+@ Opens the folder a downloaded pack goes in (it is made if it isn't there yet). Packs made for Dolphin work as they are. Restart the game after adding one.
+de Öffnet den Ordner für heruntergeladene Pakete (er wird angelegt, falls er noch fehlt). Für Dolphin gemachte Pakete funktionieren unverändert. Nach dem Hinzufügen das Spiel neu starten.
+fr Ouvre le dossier où mettre un pack téléchargé (il est créé s'il n'existe pas encore). Les packs faits pour Dolphin fonctionnent tels quels. Redémarrez le jeu après en avoir ajouté un.
+es Abre la carpeta donde va un paquete descargado (se crea si aún no existe). Los paquetes hechos para Dolphin funcionan tal cual. Reinicia el juego después de añadir uno.
+it Apre la cartella in cui va messo un pacchetto scaricato (viene creata se non c'è ancora). I pacchetti fatti per Dolphin funzionano così come sono. Riavvia il gioco dopo averne aggiunto uno.
+nl Opent de map waar een gedownload pakket in hoort (die wordt gemaakt als hij er nog niet is). Pakketten voor Dolphin werken zoals ze zijn. Start het spel opnieuw nadat je er een hebt toegevoegd.
+ja ダウンロードしたパックを入れるフォルダーを開きます（まだなければ作成します）。Dolphin 用のパックはそのまま使えます。追加したらゲームを再起動してください。
+
+@ Dump textures
+de Texturen speichern
+fr Extraire les textures
+es Volcar texturas
+it Estrai le texture
+nl Texturen dumpen
+ja テクスチャーをダンプ
+
+@ For making texture packs: saves every texture the game shows, once each, as a PNG named the way packs expect. Only while the game runs; it is off again at the next start.
+de Zum Erstellen von Texturpaketen: Speichert jede Textur, die das Spiel zeigt, einmal als PNG mit dem Namen, den Pakete erwarten. Nur solange das Spiel läuft; beim nächsten Start ist es wieder aus.
+fr Pour créer des packs de textures : enregistre chaque texture affichée par le jeu, une fois chacune, en PNG nommé comme les packs l'attendent. Seulement pendant que le jeu tourne ; c'est désactivé au prochain démarrage.
+es Para crear paquetes de texturas: guarda cada textura que muestra el juego, una vez cada una, como PNG con el nombre que esperan los paquetes. Solo mientras el juego está en marcha; vuelve a desactivarse al siguiente inicio.
+it Per creare pacchetti di texture: salva ogni texture mostrata dal gioco, una volta ciascuna, come PNG con il nome che i pacchetti si aspettano. Solo mentre il gioco è in esecuzione; al prossimo avvio è di nuovo disattivato.
+nl Voor het maken van texturepakketten: slaat elke texture die het spel toont één keer op als PNG, met de naam die pakketten verwachten. Alleen zolang het spel draait; bij de volgende start staat het weer uit.
+ja テクスチャーパック作り用: ゲームが表示したテクスチャーを、パックが使う名前の PNG として 1 回ずつ保存します。ゲーム実行中のみ有効で、次回の起動時にはオフに戻ります。
+
+@ Open dump folder
+de Speicherordner öffnen
+fr Ouvrir le dossier d'extraction
+es Abrir la carpeta de volcado
+it Apri la cartella di estrazione
+nl Dumpmap openen
+ja ダンプフォルダーを開く
+
+@ Frame-rate counter
+de Bildratenanzeige
+fr Compteur d'images par seconde
+es Contador de fotogramas
+it Contatore dei fotogrammi
+nl Framerateteller
+ja フレームレート表示
+
+@ Show frame rate
+de Bildrate anzeigen
+fr Afficher la fréquence d'images
+es Mostrar la tasa de fotogramas
+it Mostra la frequenza dei fotogrammi
+nl Framerate tonen
+ja フレームレートを表示
+
+@ Frames per second the game draws (30 or 60 with the Frame rate setting), in a corner of the window.
+de Bilder pro Sekunde, die das Spiel zeichnet (30 oder 60 je nach Bildrate-Einstellung), in einer Ecke des Fensters.
+fr Images par seconde dessinées par le jeu (30 ou 60 selon le réglage Fréquence d'images), dans un coin de la fenêtre.
+es Fotogramas por segundo que dibuja el juego (30 o 60 según el ajuste Tasa de fotogramas), en una esquina de la ventana.
+it Fotogrammi al secondo disegnati dal gioco (30 o 60 secondo l'impostazione Frequenza dei fotogrammi), in un angolo della finestra.
+nl Frames per seconde die het spel tekent (30 of 60 volgens de instelling Framerate), in een hoek van het venster.
+ja ゲームが描画する 1 秒あたりのフレーム数（フレームレート設定により 30 または 60）を、ウィンドウの隅に表示します。
+
+@ Top left
+de Oben links
+fr En haut à gauche
+es Arriba a la izquierda
+it In alto a sinistra
+nl Linksboven
+ja 左上
+
+@ Top right
+de Oben rechts
+fr En haut à droite
+es Arriba a la derecha
+it In alto a destra
+nl Rechtsboven
+ja 右上
+
+@ Position
+de Position
+fr Position
+es Posición
+it Posizione
+nl Positie
+ja 位置
+
+@ Corner of the window the counter sits in.
+de Ecke des Fensters, in der die Anzeige sitzt.
+fr Coin de la fenêtre où se place le compteur.
+es Esquina de la ventana donde está el contador.
+it Angolo della finestra in cui si trova il contatore.
+nl Hoek van het venster waarin de teller staat.
+ja 表示をウィンドウのどの隅に置くかです。
+
+@ Size
+de Größe
+fr Taille
+es Tamaño
+it Dimensione
+nl Grootte
+ja 大きさ
+
+@ Size of the counter. 100% matches the text of this menu, which grows with the window.
+de Größe der Anzeige. 100 % entspricht der Schrift dieses Menüs, die mit dem Fenster wächst.
+fr Taille du compteur. 100 % correspond au texte de ce menu, qui grandit avec la fenêtre.
+es Tamaño del contador. 100 % coincide con el texto de este menú, que crece con la ventana.
+it Dimensione del contatore. 100% corrisponde al testo di questo menu, che cresce con la finestra.
+nl Grootte van de teller. 100% komt overeen met de tekst van dit menu, die met het venster meegroeit.
+ja 表示の大きさです。100% でこのメニューの文字と同じ大きさになり、ウィンドウに合わせて大きくなります。
+
+# --- settings: input ---
+@ Wii Remote
+de Wii-Fernbedienung
+fr Télécommande Wii
+es Mando de Wii
+it Telecomando Wii
+nl Wii-afstandsbediening
+ja Wiiリモコン
+
+@ Use a real Wii Remote
+de Eine echte Wii-Fernbedienung verwenden
+fr Utiliser une vraie télécommande Wii
+es Usar un mando de Wii real
+it Usa un vero telecomando Wii
+nl Een echte Wii-afstandsbediening gebruiken
+ja 本物の Wiiリモコンを使う
+
+@ A Wii Remote (with its Nunchuk) over Bluetooth (pair it with the button below), or a Mayflash DolphinBar in mode 4. Point at the screen with a sensor bar (the DolphinBar is one); the buttons, pointer, shakes, Nunchuk and rumble all work. The keyboard, mouse and gamepads keep working too.
+de Eine Wii-Fernbedienung (mit Nunchuk) über Bluetooth (mit der Schaltfläche unten koppeln) oder eine Mayflash DolphinBar im Modus 4. Mit einer Sensorleiste auf den Bildschirm zeigen (die DolphinBar ist eine); Tasten, Zeiger, Schütteln, Nunchuk und Vibration funktionieren alle. Tastatur, Maus und Gamepads funktionieren weiterhin.
+fr Une télécommande Wii (avec son Nunchuk) en Bluetooth (associez-la avec le bouton ci-dessous), ou une Mayflash DolphinBar en mode 4. Visez l'écran avec une Sensor Bar (la DolphinBar en est une) ; boutons, pointeur, secousses, Nunchuk et vibrations fonctionnent tous. Le clavier, la souris et les manettes continuent aussi de fonctionner.
+es Un mando de Wii (con su Nunchuk) por Bluetooth (vincúlalo con el botón de abajo) o una Mayflash DolphinBar en modo 4. Apunta a la pantalla con una barra de sensores (la DolphinBar lo es); los botones, el puntero, las sacudidas, el Nunchuk y la vibración funcionan. El teclado, el ratón y los mandos siguen funcionando.
+it Un telecomando Wii (con il suo Nunchuk) via Bluetooth (associalo con il pulsante qui sotto), oppure una Mayflash DolphinBar in modalità 4. Punta lo schermo con una Barra sensore (la DolphinBar lo è); pulsanti, puntatore, scuotimenti, Nunchuk e vibrazione funzionano tutti. Tastiera, mouse e controller continuano a funzionare.
+nl Een Wii-afstandsbediening (met Nunchuk) via Bluetooth (koppel hem met de knop hieronder), of een Mayflash DolphinBar in modus 4. Richt op het scherm met een sensorbalk (de DolphinBar is er een); knoppen, aanwijzer, schudden, Nunchuk en trillen werken allemaal. Toetsenbord, muis en gamepads blijven ook werken.
+ja Bluetooth 接続の Wiiリモコン（ヌンチャク付き。下のボタンでペアリング）、またはモード 4 の Mayflash DolphinBar です。センサーバー（DolphinBar もその一つ）で画面を指します。ボタン、ポインター、振る操作、ヌンチャク、振動がすべて使えます。キーボード、マウス、ゲームパッドもそのまま使えます。
+
+@ Above the screen
+de Über dem Bildschirm
+fr Au-dessus de l'écran
+es Encima de la pantalla
+it Sopra lo schermo
+nl Boven het scherm
+ja 画面の上
+
+@ Below the screen
+de Unter dem Bildschirm
+fr Sous l'écran
+es Debajo de la pantalla
+it Sotto lo schermo
+nl Onder het scherm
+ja 画面の下
+
+@ Sensor bar
+de Sensorleiste
+fr Sensor Bar
+es Barra de sensores
+it Barra sensore
+nl Sensorbalk
+ja センサーバー
+
+@ Where the sensor bar sits, as in the Wii's own settings: the pointer is aimed for it.
+de Wo die Sensorleiste steht, wie in den Einstellungen der Wii: Der Zeiger wird darauf ausgerichtet.
+fr Emplacement de la Sensor Bar, comme dans les paramètres de la Wii : le pointeur est réglé en conséquence.
+es Dónde está la barra de sensores, como en los ajustes de la Wii: el puntero se ajusta a ella.
+it Dove si trova la Barra sensore, come nelle impostazioni della Wii: il puntatore viene regolato di conseguenza.
+nl Waar de sensorbalk staat, zoals in de instellingen van de Wii: de aanwijzer wordt erop afgestemd.
+ja Wii 本体の設定と同じく、センサーバーの位置です。ポインターはそれに合わせて調整されます。
+
+@ Pair a Wii Remote
+de Wii-Fernbedienung koppeln
+fr Associer une télécommande Wii
+es Vincular un mando de Wii
+it Associa un telecomando Wii
+nl Wii-afstandsbediening koppelen
+ja Wiiリモコンをペアリング
+
+@ Press this, then the red SYNC button under the remote's battery cover. Pairs the remote with this PC (Windows' own "Add a device" asks for a PIN that can't be typed). Pairing again replaces an old pairing of the remote. Not needed for a DolphinBar.
+de Hier klicken, dann die rote SYNC-Taste unter der Batterieabdeckung der Fernbedienung drücken. Koppelt die Fernbedienung mit diesem PC („Gerät hinzufügen“ von Windows verlangt eine PIN, die man nicht eingeben kann). Erneutes Koppeln ersetzt eine alte Kopplung. Für eine DolphinBar nicht nötig.
+fr Cliquez ici, puis appuyez sur le bouton rouge SYNC sous le couvercle des piles de la télécommande. Associe la télécommande à ce PC (« Ajouter un appareil » de Windows demande un code PIN impossible à saisir). Une nouvelle association remplace l'ancienne. Inutile avec une DolphinBar.
+es Pulsa aquí y luego el botón rojo SYNC bajo la tapa de las pilas del mando. Vincula el mando con este PC (el «Agregar un dispositivo» de Windows pide un PIN que no se puede escribir). Vincular de nuevo sustituye la vinculación anterior. No hace falta con una DolphinBar.
+it Premi qui, poi il pulsante rosso SYNC sotto il coperchio delle batterie del telecomando. Associa il telecomando a questo PC («Aggiungi dispositivo» di Windows chiede un PIN che non si può digitare). Associarlo di nuovo sostituisce l'associazione precedente. Non serve con una DolphinBar.
+nl Klik hierop en druk daarna op de rode SYNC-knop onder het batterijklepje van de afstandsbediening. Koppelt de afstandsbediening aan deze pc ('Apparaat toevoegen' van Windows vraagt om een pincode die je niet kunt typen). Opnieuw koppelen vervangt een oude koppeling. Niet nodig voor een DolphinBar.
+ja これを押してから、リモコンの電池カバーの中にある赤い SYNC ボタンを押してください。リモコンをこの PC とペアリングします（Windows の「デバイスの追加」は入力できない PIN を求めます）。もう一度ペアリングすると古いペアリングは置き換わります。DolphinBar では不要です。
+
+@ Motion controller (DSU)
+de Bewegungscontroller (DSU)
+fr Manette à détection de mouvement (DSU)
+es Mando con sensor de movimiento (DSU)
+it Controller di movimento (DSU)
+nl Bewegingscontroller (DSU)
+ja モーションコントローラー (DSU)
+
+@ Use a DSU motion controller
+de Einen DSU-Bewegungscontroller verwenden
+fr Utiliser une manette à détection de mouvement DSU
+es Usar un mando con sensor de movimiento DSU
+it Usa un controller di movimento DSU
+nl Een DSU-bewegingscontroller gebruiken
+ja DSU モーションコントローラーを使う
+
+@ Reads a controller with a gyro through a DSU server, the protocol Dolphin's DSU Client uses: DS4Windows (PlayStation pads), BetterJoy (Joy-Cons, Switch Pro), SteamDeckGyroDSU, or a phone app. Start the server first; it does not need to run on this PC.
+de Liest einen Controller mit Gyroskop über einen DSU-Server, das Protokoll des DSU-Clients von Dolphin: DS4Windows (PlayStation-Controller), BetterJoy (Joy-Cons, Switch Pro), SteamDeckGyroDSU oder eine Handy-App. Zuerst den Server starten; er muss nicht auf diesem PC laufen.
+fr Lit une manette dotée d'un gyroscope via un serveur DSU, le protocole du client DSU de Dolphin : DS4Windows (manettes PlayStation), BetterJoy (Joy-Con, Switch Pro), SteamDeckGyroDSU ou une application de téléphone. Lancez d'abord le serveur ; il n'a pas besoin de tourner sur ce PC.
+es Lee un mando con giroscopio a través de un servidor DSU, el protocolo del cliente DSU de Dolphin: DS4Windows (mandos de PlayStation), BetterJoy (Joy-Con, Switch Pro), SteamDeckGyroDSU o una aplicación de móvil. Inicia primero el servidor; no tiene por qué ejecutarse en este PC.
+it Legge un controller con giroscopio tramite un server DSU, il protocollo del client DSU di Dolphin: DS4Windows (controller PlayStation), BetterJoy (Joy-Con, Switch Pro), SteamDeckGyroDSU o un'app per telefono. Avvia prima il server; non deve per forza girare su questo PC.
+nl Leest een controller met gyroscoop via een DSU-server, het protocol van de DSU-client van Dolphin: DS4Windows (PlayStation-controllers), BetterJoy (Joy-Cons, Switch Pro), SteamDeckGyroDSU of een telefoonapp. Start eerst de server; die hoeft niet op deze pc te draaien.
+ja ジャイロ付きのコントローラーを、Dolphin の DSU クライアントと同じプロトコルの DSU サーバー経由で読み取ります: DS4Windows（PlayStation のコントローラー）、BetterJoy（Joy-Con、Switch Pro）、SteamDeckGyroDSU、スマホアプリなど。先にサーバーを起動してください。この PC で動かす必要はありません。
+
+@ Server
+de Server
+fr Serveur
+es Servidor
+it Server
+nl Server
+ja サーバー
+
+@ Address and port of the DSU server. 127.0.0.1:26760 is this PC with the usual port; for a phone, its address as the app shows it.
+de Adresse und Port des DSU-Servers. 127.0.0.1:26760 ist dieser PC mit dem üblichen Port; bei einem Handy dessen Adresse, wie die App sie anzeigt.
+fr Adresse et port du serveur DSU. 127.0.0.1:26760 désigne ce PC avec le port habituel ; pour un téléphone, son adresse telle que l'application l'affiche.
+es Dirección y puerto del servidor DSU. 127.0.0.1:26760 es este PC con el puerto habitual; para un móvil, su dirección tal como la muestra la aplicación.
+it Indirizzo e porta del server DSU. 127.0.0.1:26760 è questo PC con la porta abituale; per un telefono, il suo indirizzo come lo mostra l'app.
+nl Adres en poort van de DSU-server. 127.0.0.1:26760 is deze pc met de gebruikelijke poort; voor een telefoon het adres dat de app toont.
+ja DSU サーバーのアドレスとポートです。127.0.0.1:26760 はこの PC の標準ポートです。スマホの場合は、アプリに表示されるアドレスを入力します。
+
+@ Controller slot
+de Controller-Steckplatz
+fr Emplacement de la manette
+es Ranura del mando
+it Slot del controller
+nl Controllerslot
+ja コントローラーのスロット
+
+@ Which of the server's controllers to use (most servers put the first in slot 1).
+de Welcher Controller des Servers verwendet wird (die meisten Server legen den ersten auf Steckplatz 1).
+fr Quelle manette du serveur utiliser (la plupart des serveurs mettent la première dans l'emplacement 1).
+es Qué mando del servidor usar (la mayoría de servidores ponen el primero en la ranura 1).
+it Quale controller del server usare (la maggior parte dei server mette il primo nello slot 1).
+nl Welke controller van de server wordt gebruikt (de meeste servers zetten de eerste in slot 1).
+ja サーバーのどのコントローラーを使うかです（たいていのサーバーは 1 台目をスロット 1 に割り当てます）。
+
+@ Buttons and sticks
+de Tasten und Sticks
+fr Boutons et sticks
+es Botones y palancas
+it Pulsanti e levette
+nl Knoppen en sticks
+ja ボタンとスティック
+
+@ Its buttons and sticks work like a gamepad's (the Gamepad bindings above). Turn off when the same controller is also seen as a gamepad (DS4Windows and BetterJoy can do both).
+de Seine Tasten und Sticks funktionieren wie die eines Gamepads (die Gamepad-Belegung oben). Ausschalten, wenn derselbe Controller auch als Gamepad erkannt wird (DS4Windows und BetterJoy können beides).
+fr Ses boutons et sticks fonctionnent comme ceux d'une manette (les assignations Manette ci-dessus). Désactivez si la même manette est aussi vue comme une manette classique (DS4Windows et BetterJoy font les deux).
+es Sus botones y palancas funcionan como los de un mando (las asignaciones de Mando de arriba). Desactívalo si el mismo mando también se detecta como mando normal (DS4Windows y BetterJoy pueden hacer ambas cosas).
+it I suoi pulsanti e levette funzionano come quelli di un controller (le assegnazioni Controller qui sopra). Disattiva se lo stesso controller viene visto anche come controller normale (DS4Windows e BetterJoy possono fare entrambe le cose).
+nl De knoppen en sticks werken als die van een gamepad (de gamepadtoewijzingen hierboven). Zet uit als dezelfde controller ook als gamepad wordt gezien (DS4Windows en BetterJoy kunnen allebei).
+ja ボタンとスティックがゲームパッドと同じように使えます（上のゲームパッドの割り当て）。同じコントローラーがゲームパッドとしても認識される場合はオフにしてください（DS4Windows と BetterJoy は両方できます）。
+
+@ Invert the sticks' up and down
+de Oben und unten der Sticks umkehren
+fr Inverser le haut et le bas des sticks
+es Invertir arriba y abajo de las palancas
+it Inverti su e giù delle levette
+nl Boven en onder van de sticks omkeren
+ja スティックの上下を反転
+
+@ For apps that send the sticks upside down (pushing up walks down), such as DSUController on iPhone.
+de Für Apps, die die Sticks verkehrt herum senden (nach oben drücken läuft nach unten), etwa DSUController auf dem iPhone.
+fr Pour les applications qui envoient les sticks à l'envers (pousser vers le haut fait descendre), comme DSUController sur iPhone.
+es Para aplicaciones que envían las palancas al revés (empujar hacia arriba camina hacia abajo), como DSUController en iPhone.
+it Per le app che inviano le levette al contrario (spingendo in su si va in giù), come DSUController su iPhone.
+nl Voor apps die de sticks omgekeerd sturen (omhoog duwen loopt omlaag), zoals DSUController op de iPhone.
+ja スティックの上下が逆に送られてくるアプリ（上に倒すと下に歩く）用です。iPhone の DSUController などが該当します。
+
+@ Point by turning the controller
+de Durch Drehen des Controllers zeigen
+fr Viser en tournant la manette
+es Apuntar girando el mando
+it Punta ruotando il controller
+nl Aanwijzen door de controller te draaien
+ja コントローラーを傾けてポインターを動かす
+
+@ The gyro moves the Wii Remote pointer: turn left and right, tilt up and down. The touchpad button recentres it.
+de Das Gyroskop bewegt den Zeiger der Wii-Fernbedienung: nach links und rechts drehen, nach oben und unten neigen. Die Touchpad-Taste zentriert ihn wieder.
+fr Le gyroscope déplace le pointeur de la télécommande Wii : tournez à gauche et à droite, inclinez vers le haut et le bas. Le bouton du pavé tactile le recentre.
+es El giroscopio mueve el puntero del mando de Wii: gira a izquierda y derecha, inclina arriba y abajo. El botón del panel táctil lo vuelve a centrar.
+it Il giroscopio muove il puntatore del telecomando Wii: ruota a sinistra e a destra, inclina in su e in giù. Il pulsante del touchpad lo ricentra.
+nl De gyroscoop beweegt de aanwijzer van de Wii-afstandsbediening: draai naar links en rechts, kantel omhoog en omlaag. De touchpadknop centreert hem weer.
+ja ジャイロで Wiiリモコンのポインターを動かします。左右に回し、上下に傾けます。タッチパッドのボタンで中央に戻します。
+
+@ Pointer speed
+de Zeigergeschwindigkeit
+fr Vitesse du pointeur
+es Velocidad del puntero
+it Velocità del puntatore
+nl Aanwijzersnelheid
+ja ポインターの速さ
+
+@ How far the pointer moves for a turn. 100%: about 40 degrees across the screen.
+de Wie weit sich der Zeiger bei einer Drehung bewegt. 100 %: etwa 40 Grad für die ganze Bildschirmbreite.
+fr Distance parcourue par le pointeur pour une rotation. 100 % : environ 40 degrés pour traverser l'écran.
+es Cuánto se mueve el puntero al girar. 100 %: unos 40 grados para cruzar la pantalla.
+it Quanto si sposta il puntatore per una rotazione. 100%: circa 40 gradi per attraversare lo schermo.
+nl Hoe ver de aanwijzer beweegt bij een draai. 100%: ongeveer 40 graden voor het hele scherm.
+ja 回したときのポインターの移動量です。100%: 約 40 度で画面の端から端まで動きます。
+
+@ Shake with the controller
+de Mit dem Controller schütteln
+fr Secouer avec la manette
+es Sacudir con el mando
+it Scuoti con il controller
+nl Schudden met de controller
+ja コントローラーを振って操作
+
+@ Its accelerometer is the Wii Remote's: shake or swing it as you would the remote.
+de Sein Beschleunigungssensor wird zu dem der Wii-Fernbedienung: Schütteln oder schwingen wie die Fernbedienung.
+fr Son accéléromètre devient celui de la télécommande Wii : secouez-la ou balancez-la comme la télécommande.
+es Su acelerómetro hace de el del mando de Wii: sacúdelo o muévelo como harías con el mando.
+it Il suo accelerometro diventa quello del telecomando Wii: scuotilo o agitalo come faresti con il telecomando.
+nl De versnellingsmeter wordt die van de Wii-afstandsbediening: schud of zwaai ermee zoals met de afstandsbediening.
+ja 加速度センサーが Wiiリモコンの代わりになります。リモコンと同じように振ってください。
+
+@ Controller
+de Controller
+fr Manette
+es Mando
+it Controller
+nl Controller
+ja コントローラー
+
+@ Rumble
+de Vibration
+fr Vibrations
+es Vibración
+it Vibrazione
+nl Trillen
+ja 振動
+
+@ Vibrate the controller where the Wii Remote would rumble.
+de Den Controller dort vibrieren lassen, wo die Wii-Fernbedienung vibrieren würde.
+fr Fait vibrer la manette là où la télécommande Wii vibrerait.
+es Hace vibrar el mando donde vibraría el mando de Wii.
+it Fa vibrare il controller dove vibrerebbe il telecomando Wii.
+nl Laat de controller trillen waar de Wii-afstandsbediening zou trillen.
+ja Wiiリモコンが振動する場面でコントローラーを振動させます。
+
+@ Left stick: move the Sim. Right stick: the pointer. Both stick clicks: these settings.
+de Linker Stick: den Sim bewegen. Rechter Stick: der Zeiger. Beide Sticks drücken: diese Einstellungen.
+fr Stick gauche : déplacer le Sim. Stick droit : le pointeur. Clic des deux sticks : ces paramètres.
+es Palanca izquierda: mover al Sim. Palanca derecha: el puntero. Pulsar ambas palancas: estos ajustes.
+it Levetta sinistra: muove il Sim. Levetta destra: il puntatore. Premere entrambe le levette: queste impostazioni.
+nl Linkerstick: de Sim bewegen. Rechterstick: de aanwijzer. Beide sticks indrukken: deze instellingen.
+ja 左スティック: シムの移動。右スティック: ポインター。両方のスティックを押し込む: この設定画面。
+
+@ Mouse camera
+de Mauskamera
+fr Caméra à la souris
+es Cámara con el ratón
+it Telecamera con il mouse
+nl Muiscamera
+ja マウスでカメラ操作
+
+@ Hold the middle mouse button ("Turn camera" in Buttons below) and move the mouse to turn the camera; up and down tilt it. The pointer stays where it was. A click without moving still centres the camera (Nunchuk C). The game's own camera invert option applies too.
+de Die mittlere Maustaste halten („Kamera drehen“ unter Tasten unten) und die Maus bewegen, um die Kamera zu drehen; hoch und runter neigen sie. Der Zeiger bleibt, wo er war. Ein Klick ohne Bewegung zentriert die Kamera weiterhin (Nunchuk C). Die Kamera-Umkehroption des Spiels gilt ebenfalls.
+fr Maintenez le bouton du milieu de la souris (« Tourner la caméra » dans Boutons ci-dessous) et bougez la souris pour tourner la caméra ; haut et bas l'inclinent. Le pointeur reste où il était. Un clic sans bouger recentre toujours la caméra (Nunchuk C). L'option d'inversion de caméra du jeu s'applique aussi.
+es Mantén pulsado el botón central del ratón («Girar la cámara» en Botones, abajo) y mueve el ratón para girar la cámara; arriba y abajo la inclinan. El puntero se queda donde estaba. Un clic sin mover sigue centrando la cámara (Nunchuk C). La opción de invertir la cámara del propio juego también se aplica.
+it Tieni premuto il pulsante centrale del mouse («Ruota la telecamera» in Pulsanti, qui sotto) e muovi il mouse per ruotare la telecamera; su e giù la inclinano. Il puntatore resta dov'era. Un clic senza muovere centra ancora la telecamera (Nunchuk C). Vale anche l'opzione di inversione della telecamera del gioco.
+nl Houd de middelste muisknop ingedrukt ('Camera draaien' bij Knoppen hieronder) en beweeg de muis om de camera te draaien; omhoog en omlaag kantelen hem. De aanwijzer blijft waar hij was. Een klik zonder te bewegen centreert de camera nog steeds (Nunchuk C). De camera-omkeeroptie van het spel zelf geldt ook.
+ja マウスの中ボタン（下の「ボタン」の「カメラを回す」）を押したままマウスを動かすとカメラが回り、上下で傾きます。ポインターはその場にとどまります。動かさずにクリックすると、これまでどおりカメラが正面に戻ります（ヌンチャクの C）。ゲーム側のカメラ反転設定も反映されます。
+
+@ Turn speed
+de Drehgeschwindigkeit
+fr Vitesse de rotation
+es Velocidad de giro
+it Velocità di rotazione
+nl Draaisnelheid
+ja 回転の速さ
+
+@ How far the camera turns for a mouse movement. 100%: a quarter of a degree per pixel.
+de Wie weit sich die Kamera bei einer Mausbewegung dreht. 100 %: ein Viertelgrad pro Pixel.
+fr Rotation de la caméra pour un mouvement de souris. 100 % : un quart de degré par pixel.
+es Cuánto gira la cámara al mover el ratón. 100 %: un cuarto de grado por píxel.
+it Quanto ruota la telecamera per un movimento del mouse. 100%: un quarto di grado per pixel.
+nl Hoe ver de camera draait bij een muisbeweging. 100%: een kwart graad per pixel.
+ja マウスを動かしたときのカメラの回転量です。100%: 1 ピクセルあたり 0.25 度です。
+
+@ Invert up and down
+de Oben und unten umkehren
+fr Inverser le haut et le bas
+es Invertir arriba y abajo
+it Inverti su e giù
+nl Omhoog en omlaag omkeren
+ja 上下を反転
+
+@ Moving the mouse up tilts the camera the other way.
+de Eine Mausbewegung nach oben neigt die Kamera in die andere Richtung.
+fr Bouger la souris vers le haut incline la caméra dans l'autre sens.
+es Mover el ratón hacia arriba inclina la cámara en el otro sentido.
+it Muovendo il mouse in su la telecamera si inclina nell'altro senso.
+nl De muis omhoog bewegen kantelt de camera de andere kant op.
+ja マウスを上に動かすと、カメラが逆向きに傾きます。
+
+@ Buttons
+de Tasten
+fr Boutons
+es Botones
+it Pulsanti
+nl Knoppen
+ja ボタン
+
+@ Wii
+de Wii
+fr Wii
+es Wii
+it Wii
+nl Wii
+ja Wii
+
+@ Gamepad
+de Gamepad
+fr Manette
+es Mando
+it Controller
+nl Gamepad
+ja ゲームパッド
+
+@ Keyboard and mouse
+de Tastatur und Maus
+fr Clavier et souris
+es Teclado y ratón
+it Tastiera e mouse
+nl Toetsenbord en muis
+ja キーボードとマウス
+
+@ (mouse only)
+de (nur Maus)
+fr (souris uniquement)
+es (solo ratón)
+it (solo mouse)
+nl (alleen muis)
+ja （マウスのみ）
+
+@ A gamepad turns the camera with the D-pad, as the Wii Remote does.
+de Ein Gamepad dreht die Kamera mit dem Steuerkreuz, wie die Wii-Fernbedienung.
+fr Une manette tourne la caméra avec la croix directionnelle, comme la télécommande Wii.
+es Un mando gira la cámara con la cruceta, como el mando de Wii.
+it Un controller ruota la telecamera con la croce direzionale, come il telecomando Wii.
+nl Een gamepad draait de camera met de D-pad, zoals de Wii-afstandsbediening.
+ja ゲームパッドでは、Wiiリモコンと同じく十字ボタンでカメラを回します。
+
+@ Gamepad button for this Wii button, by position (A is the bottom face button).
+de Gamepad-Taste für diese Wii-Taste, nach Position (A ist die untere Aktionstaste).
+fr Bouton de la manette pour ce bouton Wii, selon sa position (A est le bouton du bas).
+es Botón del mando para este botón de Wii, por posición (A es el botón frontal inferior).
+it Pulsante del controller per questo pulsante Wii, in base alla posizione (A è il pulsante frontale in basso).
+nl Gamepadknop voor deze Wii-knop, naar positie (A is de onderste actieknop).
+ja この Wii のボタンに対応するゲームパッドのボタンです（位置で決まります。A は右側 4 ボタンの一番下）。
+
+@ Press a key or mouse button (Esc cancels)
+de Eine Taste oder Maustaste drücken (Esc bricht ab)
+fr Appuyez sur une touche ou un bouton de souris (Échap annule)
+es Pulsa una tecla o un botón del ratón (Esc cancela)
+it Premi un tasto o un pulsante del mouse (Esc annulla)
+nl Druk op een toets of muisknop (Esc annuleert)
+ja キーまたはマウスボタンを押してください（Esc で取り消し）
+
+@ Set
+de Festlegen
+fr Définir
+es Asignar
+it Imposta
+nl Instellen
+ja 設定
+
+@ Replace the keys: click, then press a key or mouse button.
+de Tasten ersetzen: klicken, dann eine Taste oder Maustaste drücken.
+fr Remplacer les touches : cliquez, puis appuyez sur une touche ou un bouton de souris.
+es Sustituir las teclas: haz clic y pulsa una tecla o un botón del ratón.
+it Sostituisci i tasti: fai clic, poi premi un tasto o un pulsante del mouse.
+nl De toetsen vervangen: klik en druk daarna op een toets of muisknop.
+ja キーを置き換えます。クリックしてから、キーまたはマウスボタンを押してください。
+
+@ Add another key or mouse button.
+de Eine weitere Taste oder Maustaste hinzufügen.
+fr Ajouter une autre touche ou un autre bouton de souris.
+es Añadir otra tecla o botón del ratón.
+it Aggiungi un altro tasto o pulsante del mouse.
+nl Nog een toets of muisknop toevoegen.
+ja キーまたはマウスボタンを追加します。
+
+@ Clear
+de Löschen
+fr Effacer
+es Borrar
+it Cancella
+nl Wissen
+ja クリア
+
+@ Restore default buttons
+de Standardtasten wiederherstellen
+fr Rétablir les boutons par défaut
+es Restaurar los botones predeterminados
+it Ripristina i pulsanti predefiniti
+nl Standaardknoppen herstellen
+ja ボタンを初期設定に戻す
+
+@ Keyboard: WASD the Nunchuk stick, IJKL the pointer, E shakes the Wii Remote, Q the Nunchuk.
+de Tastatur: WASD der Nunchuk-Stick, IJKL der Zeiger, E schüttelt die Wii-Fernbedienung, Q den Nunchuk.
+fr Clavier : WASD le stick du Nunchuk, IJKL le pointeur, E secoue la télécommande Wii, Q le Nunchuk.
+es Teclado: WASD la palanca del Nunchuk, IJKL el puntero, E sacude el mando de Wii, Q el Nunchuk.
+it Tastiera: WASD la levetta del Nunchuk, IJKL il puntatore, E scuote il telecomando Wii, Q il Nunchuk.
+nl Toetsenbord: WASD de Nunchuk-stick, IJKL de aanwijzer, E schudt de Wii-afstandsbediening, Q de Nunchuk.
+ja キーボード: WASD でヌンチャクのスティック、IJKL でポインター、E で Wiiリモコンを振る、Q でヌンチャクを振る。
+
+# --- settings: audio ---
+@ Audio
+de Audio
+fr Audio
+es Audio
+it Audio
+nl Audio
+ja サウンド
+
+@ Master volume
+de Gesamtlautstärke
+fr Volume général
+es Volumen general
+it Volume generale
+nl Hoofdvolume
+ja 全体の音量
+
+@ Volume of everything the game plays. Music, sound effects and voices have their own sliders in the game's Options menu (pause the game).
+de Lautstärke von allem, was das Spiel abspielt. Musik, Soundeffekte und Stimmen haben eigene Regler im Optionsmenü des Spiels (Spiel pausieren).
+fr Volume de tout ce que joue le jeu. La musique, les effets sonores et les voix ont leurs propres curseurs dans le menu Options du jeu (mettez le jeu en pause).
+es Volumen de todo lo que reproduce el juego. La música, los efectos y las voces tienen sus propios controles en el menú Opciones del juego (pausa el juego).
+it Volume di tutto ciò che il gioco riproduce. Musica, effetti sonori e voci hanno i propri cursori nel menu Opzioni del gioco (metti in pausa il gioco).
+nl Volume van alles wat het spel afspeelt. Muziek, geluidseffecten en stemmen hebben eigen schuifregelaars in het menu Opties van het spel (pauzeer het spel).
+ja ゲームが鳴らすすべての音の音量です。音楽、効果音、ボイスはゲームのオプションメニュー（ポーズ中）でそれぞれ調整できます。
+
+@ System default
+de Systemstandard
+fr Par défaut du système
+es Predeterminado del sistema
+it Predefinito di sistema
+nl Systeemstandaard
+ja システムの既定
+
+@ Output device
+de Ausgabegerät
+fr Périphérique de sortie
+es Dispositivo de salida
+it Dispositivo di uscita
+nl Uitvoerapparaat
+ja 出力デバイス
+
+@ %s is not connected
+de %s ist nicht verbunden
+fr %s n'est pas connecté
+es %s no está conectado
+it %s non è collegato
+nl %s is niet aangesloten
+ja %s は接続されていません
+
+@ Where the game's sound plays. System default follows the device Windows plays on, also when that changes while you play. A chosen device that is unplugged falls back to the default until it is back.
+de Wo der Ton des Spiels ausgegeben wird. „Systemstandard“ folgt dem Gerät, das Windows verwendet, auch wenn es während des Spielens wechselt. Ist ein gewähltes Gerät ausgesteckt, wird bis zu seiner Rückkehr der Standard verwendet.
+fr Où le son du jeu est joué. Par défaut du système suit le périphérique utilisé par Windows, même s'il change pendant la partie. Un périphérique choisi qui est débranché est remplacé par celui par défaut jusqu'à son retour.
+es Dónde suena el juego. Predeterminado del sistema sigue el dispositivo que usa Windows, también si cambia mientras juegas. Si un dispositivo elegido se desconecta, se usa el predeterminado hasta que vuelva.
+it Dove viene riprodotto l'audio del gioco. Predefinito di sistema segue il dispositivo usato da Windows, anche se cambia mentre giochi. Un dispositivo scelto che viene scollegato è sostituito da quello predefinito finché non torna.
+nl Waar het geluid van het spel klinkt. Systeemstandaard volgt het apparaat dat Windows gebruikt, ook als dat tijdens het spelen verandert. Een gekozen apparaat dat wordt losgekoppeld valt terug op de standaard tot het terug is.
+ja ゲームの音を鳴らす場所です。「システムの既定」は Windows が使っているデバイスに従い、プレイ中に変わっても追従します。選んだデバイスが外れると、戻るまで既定のデバイスで鳴らします。
+
+@ Swap left and right
+de Links und rechts tauschen
+fr Inverser gauche et droite
+es Intercambiar izquierda y derecha
+it Scambia sinistra e destra
+nl Links en rechts verwisselen
+ja 左右を入れ替える
+
+@ For speakers or headphones that are wired the wrong way round.
+de Für Lautsprecher oder Kopfhörer, die verkehrt herum angeschlossen sind.
+fr Pour des haut-parleurs ou un casque branchés à l'envers.
+es Para altavoces o auriculares conectados al revés.
+it Per altoparlanti o cuffie collegati al contrario.
+nl Voor luidsprekers of koptelefoons die verkeerd om zijn aangesloten.
+ja 左右が逆に配線されたスピーカーやヘッドホン用です。
+
+@ Report a sound problem
+de Ein Tonproblem melden
+fr Signaler un problème de son
+es Informar de un problema de sonido
+it Segnala un problema audio
+nl Een geluidsprobleem melden
+ja 音の問題を報告
+
+@ Save the last 20 seconds of sound
+de Die letzten 20 Sekunden Ton speichern
+fr Enregistrer les 20 dernières secondes de son
+es Guardar los últimos 20 segundos de sonido
+it Salva gli ultimi 20 secondi di audio
+nl De laatste 20 seconden geluid opslaan
+ja 直前 20 秒の音を保存
+
+@ Heard a glitch? Save right after it (Ctrl+Shift+A does the same without opening this menu). The sound the game made, the sound sent to your speakers and any hiccups go to the audio_captures folder.
+de Einen Aussetzer gehört? Gleich danach speichern (Strg+Umschalt+A tut dasselbe, ohne dieses Menü zu öffnen). Der Ton des Spiels, der an die Lautsprecher gesendete Ton und alle Aussetzer landen im Ordner audio_captures.
+fr Vous avez entendu un défaut ? Enregistrez juste après (Ctrl+Maj+A fait de même sans ouvrir ce menu). Le son produit par le jeu, le son envoyé aux haut-parleurs et les éventuelles coupures vont dans le dossier audio_captures.
+es ¿Has oído un fallo? Guarda justo después (Ctrl+Mayús+A hace lo mismo sin abrir este menú). El sonido que generó el juego, el enviado a los altavoces y los cortes van a la carpeta audio_captures.
+it Hai sentito un difetto? Salva subito dopo (Ctrl+Maiusc+A fa lo stesso senza aprire questo menu). L'audio prodotto dal gioco, quello inviato agli altoparlanti e gli eventuali scatti finiscono nella cartella audio_captures.
+nl Een hapering gehoord? Sla direct daarna op (Ctrl+Shift+A doet hetzelfde zonder dit menu te openen). Het geluid van het spel, het geluid naar je luidsprekers en eventuele haperingen komen in de map audio_captures.
+ja 音の乱れが聞こえたら、すぐ後に保存してください（Ctrl+Shift+A でもこのメニューを開かずに保存できます）。ゲームが出した音、スピーカーに送った音、途切れの記録が audio_captures フォルダーに保存されます。
+
+@ Saved to %s
+de Gespeichert unter %s
+fr Enregistré dans %s
+es Guardado en %s
+it Salvato in %s
+nl Opgeslagen in %s
+ja %s に保存しました
+
+@ Open folder
+de Ordner öffnen
+fr Ouvrir le dossier
+es Abrir la carpeta
+it Apri la cartella
+nl Map openen
+ja フォルダーを開く
+
+# --- settings: saves ---
+@ Save data
+de Spielstände
+fr Sauvegardes
+es Datos de guardado
+it Salvataggi
+nl Opgeslagen spellen
+ja セーブデータ
+
+@ Your saves: %s
+de Deine Spielstände: %s
+fr Vos sauvegardes : %s
+es Tus partidas: %s
+it I tuoi salvataggi: %s
+nl Je opgeslagen spellen: %s
+ja あなたのセーブデータ: %s
+
+@ Open save folder
+de Spielstand-Ordner öffnen
+fr Ouvrir le dossier des sauvegardes
+es Abrir la carpeta de partidas
+it Apri la cartella dei salvataggi
+nl Map met opgeslagen spellen openen
+ja セーブデータのフォルダーを開く
+
+@ Opens the folder with the game's save files (MSM_00.bin to MSM_02.bin for the three slots).
+de Öffnet den Ordner mit den Spielstanddateien (MSM_00.bin bis MSM_02.bin für die drei Plätze).
+fr Ouvre le dossier des fichiers de sauvegarde du jeu (MSM_00.bin à MSM_02.bin pour les trois emplacements).
+es Abre la carpeta con los archivos de guardado del juego (MSM_00.bin a MSM_02.bin para las tres ranuras).
+it Apre la cartella con i file di salvataggio del gioco (da MSM_00.bin a MSM_02.bin per i tre slot).
+nl Opent de map met de opslagbestanden van het spel (MSM_00.bin tot MSM_02.bin voor de drie plekken).
+ja ゲームのセーブファイルがあるフォルダーを開きます（3 つのスロットに対応する MSM_00.bin ～ MSM_02.bin）。
+
+@ Dolphin: %s%s
+de Dolphin: %s%s
+fr Dolphin : %s%s
+es Dolphin: %s%s
+it Dolphin: %s%s
+nl Dolphin: %s%s
+ja Dolphin: %s%s
+
+@  (no MySims Agents save)
+de  (kein MySims-Agents-Spielstand)
+fr  (aucune sauvegarde de MySims Agents)
+es  (sin partida de MySims Agents)
+it  (nessun salvataggio di MySims Agents)
+nl  (geen opgeslagen spel van MySims Agents)
+ja （MySims Agents のセーブデータなし）
+
+@ Import from Dolphin
+de Aus Dolphin importieren
+fr Importer depuis Dolphin
+es Importar desde Dolphin
+it Importa da Dolphin
+nl Importeren uit Dolphin
+ja Dolphin から取り込む
+
+@ Replaces your saves with Dolphin's MySims Agents saves at the next start. Your current saves are copied to save_backups first.
+de Ersetzt deine Spielstände beim nächsten Start durch die MySims-Agents-Spielstände von Dolphin. Deine aktuellen Spielstände werden vorher nach save_backups kopiert.
+fr Remplace vos sauvegardes par celles de MySims Agents dans Dolphin au prochain démarrage. Vos sauvegardes actuelles sont d'abord copiées dans save_backups.
+es Sustituye tus partidas por las de MySims Agents de Dolphin en el siguiente inicio. Tus partidas actuales se copian antes en save_backups.
+it Sostituisce i tuoi salvataggi con quelli di MySims Agents di Dolphin al prossimo avvio. I salvataggi attuali vengono prima copiati in save_backups.
+nl Vervangt je opgeslagen spellen bij de volgende start door die van MySims Agents in Dolphin. Je huidige opgeslagen spellen worden eerst naar save_backups gekopieerd.
+ja 次回の起動時に、セーブデータを Dolphin の MySims Agents のセーブデータで置き換えます。今のセーブデータは先に save_backups にコピーされます。
+
+@ Export to Dolphin
+de Nach Dolphin exportieren
+fr Exporter vers Dolphin
+es Exportar a Dolphin
+it Esporta in Dolphin
+nl Exporteren naar Dolphin
+ja Dolphin に書き出す
+
+@ Copies your saves into this Dolphin folder, so Dolphin continues where you are. Dolphin's own saves for this game are copied to save_backups first. Close Dolphin before exporting.
+de Kopiert deine Spielstände in diesen Dolphin-Ordner, damit Dolphin dort weitermacht, wo du bist. Dolphins eigene Spielstände für dieses Spiel werden vorher nach save_backups kopiert. Dolphin vor dem Exportieren schließen.
+fr Copie vos sauvegardes dans ce dossier de Dolphin, pour que Dolphin reprenne là où vous en êtes. Les sauvegardes de Dolphin pour ce jeu sont d'abord copiées dans save_backups. Fermez Dolphin avant d'exporter.
+es Copia tus partidas en esta carpeta de Dolphin, para que Dolphin continúe donde estás. Las partidas de Dolphin de este juego se copian antes en save_backups. Cierra Dolphin antes de exportar.
+it Copia i tuoi salvataggi in questa cartella di Dolphin, così Dolphin riprende da dove sei. I salvataggi di Dolphin per questo gioco vengono prima copiati in save_backups. Chiudi Dolphin prima di esportare.
+nl Kopieert je opgeslagen spellen naar deze Dolphin-map, zodat Dolphin verdergaat waar jij bent. De eigen opgeslagen spellen van Dolphin voor dit spel worden eerst naar save_backups gekopieerd. Sluit Dolphin voor het exporteren.
+ja セーブデータをこの Dolphin のフォルダーにコピーし、Dolphin で続きから遊べるようにします。Dolphin にあるこのゲームのセーブデータは先に save_backups にコピーされます。書き出す前に Dolphin を閉じてください。
+
+@ Import from a folder...
+de Aus einem Ordner importieren...
+fr Importer depuis un dossier...
+es Importar desde una carpeta...
+it Importa da una cartella...
+nl Importeren uit een map...
+ja フォルダーから取り込む...
+
+@ Pick a Dolphin user folder, a Wii NAND backup (the folder with title/), or the folder with MSM_00.bin. Only saves of the installed release (USA R6QE, Europe R5XP or Japan R5XJ) are found.
+de Einen Dolphin-Benutzerordner, eine Wii-NAND-Sicherung (der Ordner mit title/) oder den Ordner mit MSM_00.bin wählen. Es werden nur Spielstände der installierten Version gefunden (USA R6QE, Europa R5XP oder Japan R5XJ).
+fr Choisissez un dossier utilisateur de Dolphin, une sauvegarde de NAND Wii (le dossier contenant title/) ou le dossier contenant MSM_00.bin. Seules les sauvegardes de la version installée (USA R6QE, Europe R5XP ou Japon R5XJ) sont trouvées.
+es Elige una carpeta de usuario de Dolphin, una copia de la NAND de Wii (la carpeta con title/) o la carpeta con MSM_00.bin. Solo se encuentran partidas de la versión instalada (EE. UU. R6QE, Europa R5XP o Japón R5XJ).
+it Scegli una cartella utente di Dolphin, un backup della NAND Wii (la cartella con title/) o la cartella con MSM_00.bin. Vengono trovati solo i salvataggi della versione installata (USA R6QE, Europa R5XP o Giappone R5XJ).
+nl Kies een gebruikersmap van Dolphin, een Wii-NAND-back-up (de map met title/) of de map met MSM_00.bin. Alleen opgeslagen spellen van de geïnstalleerde versie (VS R6QE, Europa R5XP of Japan R5XJ) worden gevonden.
+ja Dolphin のユーザーフォルダー、Wii の NAND バックアップ（title/ があるフォルダー）、または MSM_00.bin があるフォルダーを選んでください。インストールした版（北米 R6QE、ヨーロッパ R5XP、日本 R5XJ）のセーブデータだけが見つかります。
+
+@ Import saves
+de Spielstände importieren
+fr Importer les sauvegardes
+es Importar partidas
+it Importa i salvataggi
+nl Opgeslagen spellen importeren
+ja セーブデータの取り込み
+
+@ Export saves
+de Spielstände exportieren
+fr Exporter les sauvegardes
+es Exportar partidas
+it Esporta i salvataggi
+nl Opgeslagen spellen exporteren
+ja セーブデータの書き出し
+
+@ Replace your saves with the ones in:
+de Deine Spielstände durch diese ersetzen:
+fr Remplacer vos sauvegardes par celles de :
+es Sustituir tus partidas por las de:
+it Sostituire i tuoi salvataggi con quelli in:
+nl Je opgeslagen spellen vervangen door die in:
+ja セーブデータを次の場所のもので置き換えます:
+
+@ Your current saves are backed up first. The game restarts.
+de Deine aktuellen Spielstände werden vorher gesichert. Das Spiel startet neu.
+fr Vos sauvegardes actuelles sont d'abord sauvegardées. Le jeu redémarre.
+es Tus partidas actuales se respaldan antes. El juego se reinicia.
+it I salvataggi attuali vengono prima copiati. Il gioco si riavvia.
+nl Je huidige opgeslagen spellen worden eerst bewaard. Het spel start opnieuw.
+ja 今のセーブデータは先にバックアップされます。ゲームは再起動します。
+
+@ Your current saves are backed up first, when the game starts.
+de Deine aktuellen Spielstände werden beim Spielstart vorher gesichert.
+fr Vos sauvegardes actuelles sont d'abord sauvegardées, au démarrage du jeu.
+es Tus partidas actuales se respaldan antes, al iniciar el juego.
+it I salvataggi attuali vengono prima copiati, all'avvio del gioco.
+nl Je huidige opgeslagen spellen worden eerst bewaard, bij het starten van het spel.
+ja 今のセーブデータは、ゲームの起動時に先にバックアップされます。
+
+@ Import
+de Importieren
+fr Importer
+es Importar
+it Importa
+nl Importeren
+ja 取り込む
+
+@ Cancel
+de Abbrechen
+fr Annuler
+es Cancelar
+it Annulla
+nl Annuleren
+ja キャンセル
+
+@ Copy your saves into Dolphin's folder?
+de Deine Spielstände in den Dolphin-Ordner kopieren?
+fr Copier vos sauvegardes dans le dossier de Dolphin ?
+es ¿Copiar tus partidas en la carpeta de Dolphin?
+it Copiare i tuoi salvataggi nella cartella di Dolphin?
+nl Je opgeslagen spellen naar de map van Dolphin kopiëren?
+ja セーブデータを Dolphin のフォルダーにコピーしますか？
+
+@ Dolphin's saves for this game are backed up first. Close Dolphin before exporting.
+de Dolphins Spielstände für dieses Spiel werden vorher gesichert. Dolphin vor dem Exportieren schließen.
+fr Les sauvegardes de Dolphin pour ce jeu sont d'abord sauvegardées. Fermez Dolphin avant d'exporter.
+es Las partidas de Dolphin de este juego se respaldan antes. Cierra Dolphin antes de exportar.
+it I salvataggi di Dolphin per questo gioco vengono prima copiati. Chiudi Dolphin prima di esportare.
+nl De opgeslagen spellen van Dolphin voor dit spel worden eerst bewaard. Sluit Dolphin voor het exporteren.
+ja Dolphin にあるこのゲームのセーブデータは先にバックアップされます。書き出す前に Dolphin を閉じてください。
+
+@ Export
+de Exportieren
+fr Exporter
+es Exportar
+it Esporta
+nl Exporteren
+ja 書き出す
+
+# --- settings: updates ---
+@ Download and install
+de Herunterladen und installieren
+fr Télécharger et installer
+es Descargar e instalar
+it Scarica e installa
+nl Downloaden en installeren
+ja ダウンロードしてインストール
+
+@ Downloads the new version from the project's GitHub page, checks it, and installs it when the game starts again (you choose when). Your settings, saves and installed game stay; the game is rebuilt for the new version on the first start, as after any update.
+de Lädt die neue Version von der GitHub-Seite des Projekts herunter, prüft sie und installiert sie beim nächsten Spielstart (du entscheidest, wann). Einstellungen, Spielstände und das installierte Spiel bleiben erhalten; beim ersten Start wird das Spiel für die neue Version neu erstellt, wie nach jedem Update.
+fr Télécharge la nouvelle version depuis la page GitHub du projet, la vérifie et l'installe au prochain démarrage du jeu (vous choisissez quand). Vos paramètres, sauvegardes et le jeu installé sont conservés ; le jeu est reconstruit pour la nouvelle version au premier démarrage, comme après toute mise à jour.
+es Descarga la nueva versión desde la página de GitHub del proyecto, la comprueba y la instala cuando el juego vuelva a iniciarse (tú eliges cuándo). Tus ajustes, partidas y el juego instalado se conservan; el juego se recompila para la nueva versión en el primer inicio, como tras cualquier actualización.
+it Scarica la nuova versione dalla pagina GitHub del progetto, la controlla e la installa al prossimo avvio del gioco (scegli tu quando). Impostazioni, salvataggi e gioco installato restano; al primo avvio il gioco viene ricompilato per la nuova versione, come dopo ogni aggiornamento.
+nl Downloadt de nieuwe versie van de GitHub-pagina van het project, controleert die en installeert hem als het spel opnieuw start (jij kiest wanneer). Je instellingen, opgeslagen spellen en het geïnstalleerde spel blijven; bij de eerste start wordt het spel opnieuw gebouwd voor de nieuwe versie, zoals na elke update.
+ja プロジェクトの GitHub ページから新しいバージョンをダウンロードして確認し、次にゲームを起動したときにインストールします（タイミングは選べます）。設定、セーブデータ、インストール済みのゲームはそのまま残ります。アップデート後はいつもどおり、最初の起動時にゲームが新しいバージョン用にビルドされます。
+
+@ Open the download page
+de Download-Seite öffnen
+fr Ouvrir la page de téléchargement
+es Abrir la página de descarga
+it Apri la pagina di download
+nl Downloadpagina openen
+ja ダウンロードページを開く
+
+@ Opens the release on GitHub in your web browser, to read what changed or to update by hand: download the zip and unpack it over this folder.
+de Öffnet die Version auf GitHub im Webbrowser, um die Änderungen zu lesen oder von Hand zu aktualisieren: das Zip herunterladen und über diesen Ordner entpacken.
+fr Ouvre la version sur GitHub dans votre navigateur, pour lire les changements ou mettre à jour à la main : téléchargez le zip et décompressez-le par-dessus ce dossier.
+es Abre la versión en GitHub en tu navegador, para leer los cambios o actualizar a mano: descarga el zip y descomprímelo sobre esta carpeta.
+it Apre la versione su GitHub nel browser, per leggere le novità o aggiornare a mano: scarica lo zip ed estrailo sopra questa cartella.
+nl Opent de release op GitHub in je webbrowser, om te lezen wat er veranderd is of om met de hand bij te werken: download de zip en pak hem uit over deze map.
+ja Web ブラウザーで GitHub のリリースページを開きます。変更点を読んだり、手動で更新したりできます（zip をダウンロードしてこのフォルダーに上書き展開）。
+
+@ Restart and install
+de Neu starten und installieren
+fr Redémarrer et installer
+es Reiniciar e instalar
+it Riavvia e installa
+nl Herstarten en installeren
+ja 再起動してインストール
+
+@ Install the update?
+de Update installieren?
+fr Installer la mise à jour ?
+es ¿Instalar la actualización?
+it Installare l'aggiornamento?
+nl De update installeren?
+ja アップデートをインストールしますか？
+
+@ Closes the game, installs the new version and starts it again.
+de Schließt das Spiel, installiert die neue Version und startet es neu.
+fr Ferme le jeu, installe la nouvelle version et le relance.
+es Cierra el juego, instala la nueva versión y lo vuelve a iniciar.
+it Chiude il gioco, installa la nuova versione e lo riavvia.
+nl Sluit het spel, installeert de nieuwe versie en start het opnieuw.
+ja ゲームを閉じて新しいバージョンをインストールし、もう一度起動します。
+
+@ The game closes and starts again with the new version.
+de Das Spiel wird geschlossen und mit der neuen Version neu gestartet.
+fr Le jeu se ferme et redémarre avec la nouvelle version.
+es El juego se cierra y vuelve a iniciarse con la nueva versión.
+it Il gioco si chiude e si riavvia con la nuova versione.
+nl Het spel sluit en start opnieuw met de nieuwe versie.
+ja ゲームを閉じて、新しいバージョンで起動し直します。
+
+@ Progress since your last save is lost.
+de Fortschritt seit dem letzten Speichern geht verloren.
+fr La progression depuis votre dernière sauvegarde sera perdue.
+es Se perderá el progreso desde tu último guardado.
+it I progressi dall'ultimo salvataggio andranno persi.
+nl Voortgang sinds je laatste opslag gaat verloren.
+ja 最後にセーブしてからの進行状況は失われます。
+
+@ Restart now
+de Jetzt neu starten
+fr Redémarrer maintenant
+es Reiniciar ahora
+it Riavvia ora
+nl Nu herstarten
+ja 今すぐ再起動
+
+@ Not now
+de Nicht jetzt
+fr Pas maintenant
+es Ahora no
+it Non ora
+nl Niet nu
+ja 後で
+
+@ Updates
+de Updates
+fr Mises à jour
+es Actualizaciones
+it Aggiornamenti
+nl Updates
+ja アップデート
+
+@ Check for updates at start
+de Beim Start nach Updates suchen
+fr Rechercher les mises à jour au démarrage
+es Buscar actualizaciones al iniciar
+it Cerca aggiornamenti all'avvio
+nl Bij het starten naar updates zoeken
+ja 起動時にアップデートを確認
+
+@ Looks for a newer release of MyRecomp - Agents on GitHub when the game starts (one request to api.github.com; nothing about you or your PC is sent). Nothing is downloaded or installed unless you ask.
+de Sucht beim Spielstart auf GitHub nach einer neueren Version von MyRecomp - Agents (eine Anfrage an api.github.com; nichts über dich oder deinen PC wird gesendet). Es wird nichts heruntergeladen oder installiert, solange du es nicht willst.
+fr Recherche une version plus récente de MyRecomp - Agents sur GitHub au démarrage du jeu (une requête à api.github.com ; rien sur vous ou votre PC n'est envoyé). Rien n'est téléchargé ni installé sans votre demande.
+es Busca una versión más reciente de MyRecomp - Agents en GitHub al iniciar el juego (una petición a api.github.com; no se envía nada sobre ti ni tu PC). No se descarga ni se instala nada a menos que lo pidas.
+it Cerca una versione più recente di MyRecomp - Agents su GitHub all'avvio del gioco (una richiesta ad api.github.com; non viene inviato nulla su di te o sul tuo PC). Non viene scaricato né installato nulla se non lo chiedi.
+nl Zoekt bij het starten van het spel op GitHub naar een nieuwere versie van MyRecomp - Agents (één verzoek aan api.github.com; er wordt niets over jou of je pc verstuurd). Er wordt niets gedownload of geïnstalleerd tenzij je erom vraagt.
+ja ゲームの起動時に、GitHub で MyRecomp - Agents の新しいリリースを確認します（api.github.com への 1 回の問い合わせで、あなたや PC の情報は送りません）。指示しない限り、ダウンロードもインストールもしません。
+
+@ Check now
+de Jetzt suchen
+fr Rechercher maintenant
+es Buscar ahora
+it Controlla ora
+nl Nu zoeken
+ja 今すぐ確認
+
+@ Asks GitHub for the latest release now.
+de Fragt GitHub jetzt nach der neuesten Version.
+fr Demande dès maintenant la dernière version à GitHub.
+es Pregunta ahora a GitHub por la última versión.
+it Chiede ora a GitHub l'ultima versione.
+nl Vraagt GitHub nu naar de nieuwste versie.
+ja 今すぐ GitHub に最新リリースを問い合わせます。
+
+@ Skipped
+de Übersprungen
+fr Ignorée
+es Omitida
+it Saltata
+nl Overgeslagen
+ja スキップ済み
+
+@ Skip this version
+de Diese Version überspringen
+fr Ignorer cette version
+es Omitir esta versión
+it Salta questa versione
+nl Deze versie overslaan
+ja このバージョンをスキップ
+
+@ Don't mention this release again; a later one will still be shown.
+de Diese Version nicht mehr anzeigen; eine spätere wird trotzdem angezeigt.
+fr Ne plus signaler cette version ; une version ultérieure sera tout de même affichée.
+es No volver a avisar de esta versión; una posterior sí se mostrará.
+it Non segnalare più questa versione; una successiva verrà comunque mostrata.
+nl Deze versie niet meer melden; een latere wordt nog wel getoond.
+ja このリリースは今後表示しません。それより新しいリリースは表示されます。
+
+@ Version %s, from github.com/%s
+de Version %s, von github.com/%s
+fr Version %s, depuis github.com/%s
+es Versión %s, de github.com/%s
+it Versione %s, da github.com/%s
+nl Versie %s, van github.com/%s
+ja バージョン %s（github.com/%s より）
+
+# --- settings: enhancements ---
+@ Enhancements
+de Verbesserungen
+fr Améliorations
+es Mejoras
+it Miglioramenti
+nl Verbeteringen
+ja 拡張機能
+
+@ Changes to the game itself, for replaying it your way. All are off by default, as on a Wii, and take effect right away.
+de Änderungen am Spiel selbst, um es auf deine Art erneut zu spielen. Alle sind standardmäßig aus, wie auf einer Wii, und wirken sofort.
+fr Des changements du jeu lui-même, pour le rejouer à votre façon. Tous sont désactivés par défaut, comme sur une Wii, et s'appliquent immédiatement.
+es Cambios en el propio juego, para volver a jugarlo a tu manera. Todos están desactivados por defecto, como en una Wii, y se aplican al momento.
+it Modifiche al gioco stesso, per rigiocarlo a modo tuo. Sono tutte disattivate per impostazione predefinita, come su una Wii, e hanno effetto subito.
+nl Wijzigingen aan het spel zelf, om het op jouw manier opnieuw te spelen. Alle staan standaard uit, zoals op een Wii, en werken meteen.
+ja ゲームそのものへの変更で、自分好みに遊び直すためのものです。Wii と同じく初期設定ではすべてオフで、すぐに反映されます。
+
+@ Unlock all minigames at the arcade
+de Alle Minispiele am Spielautomaten freischalten
+fr Débloquer tous les mini-jeux de la borne d'arcade
+es Desbloquear todos los minijuegos de la máquina recreativa
+it Sblocca tutti i minigiochi del cabinato
+nl Alle minigames in de speelautomaat vrijspelen
+ja アーケードのミニゲームをすべて解放
+
+@ The arcade machine offers every lockpicking, forensics and hacking puzzle, not only the ones you have unlocked. Nothing else changes.
+de Der Spielautomat bietet jedes Schlossknack-, Spurensicherungs- und Hacking-Rätsel an, nicht nur die freigeschalteten. Sonst ändert sich nichts.
+fr La borne d'arcade propose toutes les énigmes de crochetage, de police scientifique et de piratage, pas seulement celles que vous avez débloquées. Rien d'autre ne change.
+es La máquina recreativa ofrece todos los puzles de abrir cerraduras, forenses y de hackeo, no solo los que has desbloqueado. Nada más cambia.
+it Il cabinato offre tutti gli enigmi di scasso, scientifica e hacking, non solo quelli che hai sbloccato. Nient'altro cambia.
+nl De speelautomaat biedt elke puzzel voor sloten openen, forensisch onderzoek en hacken, niet alleen de vrijgespeelde. Verder verandert er niets.
+ja アーケード筐体で、解放済みのものだけでなく、すべての鍵開け・鑑識・ハッキングのパズルが遊べます。ほかは何も変わりません。
+
+@ Unlock everything
+de Alles freischalten
+fr Tout débloquer
+es Desbloquearlo todo
+it Sblocca tutto
+nl Alles vrijspelen
+ja すべて解放
+
+@ The game's own developer switch: every arcade minigame and every build-mode item, as if you had earned them all. Turned off again, the arcade and the build menu list only what you have earned.
+de Der Entwicklerschalter des Spiels: jedes Automaten-Minispiel und jedes Objekt im Baumodus, als hättest du alles verdient. Wieder ausgeschaltet, zeigen Automat und Baumenü nur das, was du verdient hast.
+fr L'interrupteur développeur du jeu : tous les mini-jeux d'arcade et tous les objets du mode construction, comme si vous les aviez tous gagnés. Une fois désactivé, la borne et le menu de construction ne proposent que ce que vous avez gagné.
+es El interruptor de desarrollador del propio juego: todos los minijuegos de la recreativa y todos los objetos del modo construcción, como si los hubieras ganado todos. Al desactivarlo, la recreativa y el menú de construcción muestran solo lo que has ganado.
+it L'interruttore sviluppatore del gioco: tutti i minigiochi del cabinato e tutti gli oggetti della modalità costruzione, come se li avessi guadagnati tutti. Disattivandolo, il cabinato e il menu di costruzione mostrano solo ciò che hai guadagnato.
+nl De ontwikkelaarsschakelaar van het spel zelf: elke minigame in de speelautomaat en elk voorwerp in de bouwmodus, alsof je ze allemaal had verdiend. Weer uitgezet tonen de automaat en het bouwmenu alleen wat je hebt verdiend.
+ja ゲームに組み込まれた開発者用スイッチです。すべてを獲得したかのように、アーケードのミニゲームとビルドモードのアイテムがすべて使えます。オフに戻すと、アーケードとビルドメニューには獲得したものだけが並びます。
+
+# --- settings: system ---
+@ System
+de System
+fr Système
+es Sistema
+it Sistema
+nl Systeem
+ja システム
+
+@ Language
+de Sprache
+fr Langue
+es Idioma
+it Lingua
+nl Taal
+ja 言語
+
+@ Language of the game's text and menus (the Wii system language) and of the launcher and this menu. The Japanese release is always in Japanese, as on a Japanese Wii; the European one also asks at every start.
+de Sprache der Texte und Menüs des Spiels (die Systemsprache der Wii) sowie des Launchers und dieses Menüs. Die japanische Version ist immer auf Japanisch, wie auf einer japanischen Wii; die europäische fragt zusätzlich bei jedem Start.
+fr Langue des textes et menus du jeu (la langue du système Wii), ainsi que du lanceur et de ce menu. La version japonaise est toujours en japonais, comme sur une Wii japonaise ; la version européenne la demande aussi à chaque démarrage.
+es Idioma de los textos y menús del juego (el idioma del sistema de la Wii), y del lanzador y este menú. La versión japonesa siempre está en japonés, como en una Wii japonesa; la europea además lo pregunta en cada inicio.
+it Lingua dei testi e dei menu del gioco (la lingua di sistema della Wii), oltre che del launcher e di questo menu. La versione giapponese è sempre in giapponese, come su una Wii giapponese; quella europea lo chiede anche a ogni avvio.
+nl Taal van de teksten en menu's van het spel (de systeemtaal van de Wii) en van de launcher en dit menu. De Japanse versie is altijd in het Japans, zoals op een Japanse Wii; de Europese vraagt het ook bij elke start.
+ja ゲームの文章とメニューの言語（Wii 本体の言語設定）と、ランチャーおよびこのメニューの言語です。日本版は日本の Wii と同じく常に日本語です。ヨーロッパ版は起動のたびに言語も選べます。
+
+@ The Japanese release is always in Japanese; this changes only the launcher and this menu.
+de Die japanische Version ist immer auf Japanisch; dies ändert nur den Launcher und dieses Menü.
+fr La version japonaise est toujours en japonais ; ce réglage ne change que le lanceur et ce menu.
+es La versión japonesa siempre está en japonés; esto solo cambia el lanzador y este menú.
+it La versione giapponese è sempre in giapponese; questo cambia solo il launcher e questo menu.
+nl De Japanse versie is altijd in het Japans; dit verandert alleen de launcher en dit menu.
+ja 日本版は常に日本語です。この設定で変わるのはランチャーとこのメニューだけです。
+
+@ Pause when the window is in the background
+de Pausieren, wenn das Fenster im Hintergrund ist
+fr Mettre en pause quand la fenêtre est en arrière-plan
+es Pausar cuando la ventana está en segundo plano
+it Metti in pausa quando la finestra è in background
+nl Pauzeren als het venster op de achtergrond staat
+ja ウィンドウが背面にあるときは一時停止
+
+@ Freeze the game while another window has focus.
+de Hält das Spiel an, solange ein anderes Fenster aktiv ist.
+fr Fige le jeu tant qu'une autre fenêtre est active.
+es Congela el juego mientras otra ventana está activa.
+it Blocca il gioco mentre un'altra finestra è attiva.
+nl Bevriest het spel zolang een ander venster actief is.
+ja ほかのウィンドウを操作している間、ゲームを止めます。
+
+@ Start-up
+de Start
+fr Démarrage
+es Inicio
+it Avvio
+nl Opstarten
+ja 起動
+
+@ Quick start
+de Schnellstart
+fr Démarrage rapide
+es Inicio rápido
+it Avvio rapido
+nl Snelle start
+ja クイックスタート
+
+@ Skips the EA logo and the intro comic and presses A on the strap and title screens, so the main menu appears in seconds. Takes effect at the next start.
+de Überspringt das EA-Logo und den Intro-Comic und drückt A auf dem Handgelenkschlaufen- und dem Titelbildschirm, sodass das Hauptmenü in Sekunden erscheint. Wirkt beim nächsten Start.
+fr Passe le logo EA et la bande dessinée d'introduction, et appuie sur A aux écrans de la dragonne et du titre, pour que le menu principal apparaisse en quelques secondes. Prend effet au prochain démarrage.
+es Omite el logo de EA y el cómic de introducción, y pulsa A en las pantallas de la correa y del título, para que el menú principal aparezca en segundos. Se aplica en el siguiente inicio.
+it Salta il logo EA e il fumetto introduttivo, e preme A nelle schermate del laccetto e del titolo, così il menu principale appare in pochi secondi. Ha effetto al prossimo avvio.
+nl Slaat het EA-logo en de introstrip over en drukt op A in het polsbandscherm en het titelscherm, zodat het hoofdmenu binnen enkele seconden verschijnt. Werkt bij de volgende start.
+ja EA のロゴとオープニングのコミックを飛ばし、ストラップ画面とタイトル画面で A を押すので、数秒でメインメニューが表示されます。次回の起動から反映されます。
+
+@ Skip the launcher
+de Launcher überspringen
+fr Passer le lanceur
+es Omitir el lanzador
+it Salta il launcher
+nl Launcher overslaan
+ja ランチャーを飛ばす
+
+@ Start straight into the game. The launcher still opens when the game needs installing or rebuilding (after an update), and when you hold Shift while starting the game. Takes effect at the next start.
+de Direkt ins Spiel starten. Der Launcher öffnet sich trotzdem, wenn das Spiel installiert oder neu erstellt werden muss (nach einem Update) und wenn du beim Starten Umschalt gedrückt hältst. Wirkt beim nächsten Start.
+fr Lance directement le jeu. Le lanceur s'ouvre quand même si le jeu doit être installé ou reconstruit (après une mise à jour), et si vous maintenez Maj en lançant le jeu. Prend effet au prochain démarrage.
+es Entra directamente en el juego. El lanzador se abre igualmente cuando hay que instalar o recompilar el juego (tras una actualización) y cuando mantienes pulsado Mayús al iniciarlo. Se aplica en el siguiente inicio.
+it Avvia direttamente il gioco. Il launcher si apre comunque quando il gioco va installato o ricompilato (dopo un aggiornamento) e quando tieni premuto Maiusc mentre avvii il gioco. Ha effetto al prossimo avvio.
+nl Start meteen het spel. De launcher opent toch als het spel moet worden geïnstalleerd of opnieuw gebouwd (na een update), en als je Shift ingedrukt houdt tijdens het starten. Werkt bij de volgende start.
+ja すぐにゲームを始めます。ゲームのインストールや（アップデート後の）再ビルドが必要なとき、または Shift を押しながら起動したときはランチャーが開きます。次回の起動から反映されます。
+
+@ Report a problem
+de Ein Problem melden
+fr Signaler un problème
+es Informar de un problema
+it Segnala un problema
+nl Een probleem melden
+ja 問題を報告
+
+@ Make a bug report
+de Fehlerbericht erstellen
+fr Créer un rapport de bug
+es Crear un informe de error
+it Crea una segnalazione di bug
+nl Een foutrapport maken
+ja バグレポートを作成
+
+@ Puts the game's logs (this run and the one before), your settings and your PC's processor, memory and graphics card into one zip in the bug_reports folder, to send with a few words on what happened. The logs and settings include folder names on your PC.
+de Packt die Protokolle des Spiels (dieser und der vorige Lauf), deine Einstellungen sowie Prozessor, Arbeitsspeicher und Grafikkarte deines PCs in ein Zip im Ordner bug_reports, das du mit ein paar Worten zum Vorfall senden kannst. Protokolle und Einstellungen enthalten Ordnernamen deines PCs.
+fr Regroupe les journaux du jeu (cette session et la précédente), vos paramètres ainsi que le processeur, la mémoire et la carte graphique de votre PC dans un zip du dossier bug_reports, à envoyer avec quelques mots sur ce qui s'est passé. Les journaux et paramètres contiennent des noms de dossiers de votre PC.
+es Reúne los registros del juego (esta sesión y la anterior), tus ajustes y el procesador, la memoria y la tarjeta gráfica de tu PC en un zip en la carpeta bug_reports, para enviarlo con unas palabras sobre lo que pasó. Los registros y ajustes incluyen nombres de carpetas de tu PC.
+it Raccoglie i log del gioco (questa sessione e la precedente), le tue impostazioni e processore, memoria e scheda video del PC in uno zip nella cartella bug_reports, da inviare con due parole su cosa è successo. Log e impostazioni contengono nomi di cartelle del tuo PC.
+nl Zet de logboeken van het spel (deze sessie en de vorige), je instellingen en de processor, het geheugen en de videokaart van je pc in één zip in de map bug_reports, om te versturen met een paar woorden over wat er gebeurde. De logboeken en instellingen bevatten mapnamen van je pc.
+ja ゲームのログ（今回と前回）、設定、PC のプロセッサー・メモリー・グラフィックカードの情報を、bug_reports フォルダーの 1 つの zip にまとめます。何が起きたかを一言添えて送ってください。ログと設定には PC のフォルダー名が含まれます。
+
+@ Include my saves
+de Meine Spielstände beifügen
+fr Inclure mes sauvegardes
+es Incluir mis partidas
+it Includi i miei salvataggi
+nl Mijn opgeslagen spellen toevoegen
+ja セーブデータも含める
+
+@ Adds the save slot you played last, for problems in a particular place of the game.
+de Fügt den zuletzt gespielten Spielstand hinzu, für Probleme an einer bestimmten Stelle im Spiel.
+fr Ajoute l'emplacement de sauvegarde joué en dernier, pour les problèmes à un endroit précis du jeu.
+es Añade la ranura de guardado que jugaste por última vez, para problemas en un punto concreto del juego.
+it Aggiunge l'ultimo slot di salvataggio giocato, per problemi in un punto preciso del gioco.
+nl Voegt de laatst gespeelde opslagplek toe, voor problemen op een bepaalde plek in het spel.
+ja 最後に遊んだセーブスロットを追加します。ゲームの特定の場所で起きる問題に役立ちます。
+
+@ Open bug_reports folder
+de Ordner bug_reports öffnen
+fr Ouvrir le dossier bug_reports
+es Abrir la carpeta bug_reports
+it Apri la cartella bug_reports
+nl Map bug_reports openen
+ja bug_reports フォルダーを開く
+
+@ Interface
+de Oberfläche
+fr Interface
+es Interfaz
+it Interfaccia
+nl Interface
+ja インターフェース
+
+@ Menu size
+de Menügröße
+fr Taille du menu
+es Tamaño del menú
+it Dimensione del menu
+nl Menugrootte
+ja メニューの大きさ
+
+@ Size of this menu, its text and the other overlays. 100% is the automatic size, which grows with the window. Applies when the slider is released.
+de Größe dieses Menüs, seiner Schrift und der anderen Einblendungen. 100 % ist die automatische Größe, die mit dem Fenster wächst. Wird beim Loslassen des Schiebereglers übernommen.
+fr Taille de ce menu, de son texte et des autres superpositions. 100 % est la taille automatique, qui grandit avec la fenêtre. S'applique quand le curseur est relâché.
+es Tamaño de este menú, su texto y las demás superposiciones. 100 % es el tamaño automático, que crece con la ventana. Se aplica al soltar el control deslizante.
+it Dimensione di questo menu, del suo testo e degli altri overlay. 100% è la dimensione automatica, che cresce con la finestra. Si applica quando si rilascia il cursore.
+nl Grootte van dit menu, de tekst en de andere overlays. 100% is de automatische grootte, die met het venster meegroeit. Wordt toegepast als je de schuifregelaar loslaat.
+ja このメニューと文字、ほかのオーバーレイの大きさです。100% は自動の大きさで、ウィンドウに合わせて大きくなります。スライダーを離すと反映されます。
+
+@ Show "Press F1" hint at start
+de Hinweis „F1 drücken“ beim Start zeigen
+fr Afficher l'astuce « Appuyez sur F1 » au démarrage
+es Mostrar el aviso «Pulsa F1» al iniciar
+it Mostra il suggerimento «Premi F1» all'avvio
+nl De tip 'Druk op F1' bij het starten tonen
+ja 起動時に「F1 を押す」のヒントを表示
+
+@ A small notice for the first seconds of play saying that F1 (or both stick clicks) opens this menu. Not shown again once the menu has been opened.
+de Ein kleiner Hinweis in den ersten Sekunden, dass F1 (oder beide Sticks drücken) dieses Menü öffnet. Wird nicht mehr gezeigt, sobald das Menü einmal geöffnet wurde.
+fr Un petit message, pendant les premières secondes de jeu, indiquant que F1 (ou le clic des deux sticks) ouvre ce menu. Il n'apparaît plus une fois le menu ouvert.
+es Un pequeño aviso durante los primeros segundos de juego que indica que F1 (o pulsar ambas palancas) abre este menú. No vuelve a mostrarse una vez abierto el menú.
+it Un piccolo avviso nei primi secondi di gioco che indica che F1 (o premere entrambe le levette) apre questo menu. Non viene più mostrato dopo aver aperto il menu.
+nl Een kleine melding in de eerste seconden van het spel dat F1 (of beide sticks indrukken) dit menu opent. Wordt niet meer getoond zodra het menu een keer is geopend.
+ja プレイ開始から数秒間、F1（または両方のスティックの押し込み）でこのメニューが開くことを小さく表示します。一度メニューを開くと表示されなくなります。
+
+@ Data folder
+de Datenordner
+fr Dossier des données
+es Carpeta de datos
+it Cartella dei dati
+nl Gegevensmap
+ja データフォルダー
+
+@ portable install
+de portable Installation
+fr installation portable
+es instalación portátil
+it installazione portatile
+nl draagbare installatie
+ja ポータブルインストール
+
+@ in AppData
+de in AppData
+fr dans AppData
+es en AppData
+it in AppData
+nl in AppData
+ja AppData 内
+
+@ Open data folder
+de Datenordner öffnen
+fr Ouvrir le dossier des données
+es Abrir la carpeta de datos
+it Apri la cartella dei dati
+nl Gegevensmap openen
+ja データフォルダーを開く
+
+@ Settings, saves, the installed game, screenshots and logs are kept in the game's own folder (portable.txt there makes it portable).
+de Einstellungen, Spielstände, das installierte Spiel, Screenshots und Protokolle liegen im Ordner des Spiels selbst (die Datei portable.txt dort macht es portabel).
+fr Les paramètres, sauvegardes, le jeu installé, captures d'écran et journaux sont conservés dans le dossier du jeu (le fichier portable.txt qui s'y trouve le rend portable).
+es Los ajustes, partidas, el juego instalado, capturas y registros se guardan en la propia carpeta del juego (el archivo portable.txt de allí lo hace portátil).
+it Impostazioni, salvataggi, gioco installato, screenshot e log sono nella cartella del gioco stesso (il file portable.txt al suo interno lo rende portatile).
+nl Instellingen, opgeslagen spellen, het geïnstalleerde spel, schermafbeeldingen en logboeken staan in de map van het spel zelf (portable.txt daar maakt het draagbaar).
+ja 設定、セーブデータ、インストールしたゲーム、スクリーンショット、ログはゲーム本体のフォルダーに保存されます（そこにある portable.txt でポータブルになります）。
+
+@ Settings, saves, the installed game, screenshots and logs are kept here, in your user folder; the game's own folder holds only the program.
+de Einstellungen, Spielstände, das installierte Spiel, Screenshots und Protokolle liegen hier, in deinem Benutzerordner; der Ordner des Spiels enthält nur das Programm.
+fr Les paramètres, sauvegardes, le jeu installé, captures d'écran et journaux sont conservés ici, dans votre dossier utilisateur ; le dossier du jeu ne contient que le programme.
+es Los ajustes, partidas, el juego instalado, capturas y registros se guardan aquí, en tu carpeta de usuario; la carpeta del juego solo contiene el programa.
+it Impostazioni, salvataggi, gioco installato, screenshot e log sono qui, nella tua cartella utente; la cartella del gioco contiene solo il programma.
+nl Instellingen, opgeslagen spellen, het geïnstalleerde spel, schermafbeeldingen en logboeken staan hier, in je gebruikersmap; de map van het spel bevat alleen het programma.
+ja 設定、セーブデータ、インストールしたゲーム、スクリーンショット、ログはここ（ユーザーフォルダー）に保存されます。ゲーム本体のフォルダーにはプログラムだけが入ります。
+
+@ Settings file: %s
+de Einstellungsdatei: %s
+fr Fichier de paramètres : %s
+es Archivo de ajustes: %s
+it File delle impostazioni: %s
+nl Instellingenbestand: %s
+ja 設定ファイル: %s
+
+@ Restart needed
+de Neustart nötig
+fr Redémarrage nécessaire
+es Hace falta reiniciar
+it Riavvio necessario
+nl Herstart nodig
+ja 再起動が必要です
+
+@ This setting needs a restart. Restart the game?
+de Diese Einstellung erfordert einen Neustart. Spiel neu starten?
+fr Ce réglage nécessite un redémarrage. Redémarrer le jeu ?
+es Este ajuste necesita reiniciar. ¿Reiniciar el juego?
+it Questa impostazione richiede un riavvio. Riavviare il gioco?
+nl Deze instelling vereist een herstart. Het spel opnieuw starten?
+ja この設定には再起動が必要です。ゲームを再起動しますか？
+
+@ Your progress is saved whenever the game saves; unsaved progress is lost.
+de Dein Fortschritt wird gespeichert, wann immer das Spiel speichert; nicht gespeicherter Fortschritt geht verloren.
+fr Votre progression est enregistrée à chaque sauvegarde du jeu ; la progression non sauvegardée sera perdue.
+es Tu progreso se guarda cada vez que el juego guarda; el progreso sin guardar se perderá.
+it I progressi vengono salvati ogni volta che il gioco salva; quelli non salvati andranno persi.
+nl Je voortgang wordt bewaard wanneer het spel opslaat; niet-opgeslagen voortgang gaat verloren.
+ja 進行状況はゲームがセーブしたときに保存されます。セーブしていない進行状況は失われます。
+
+@ Later
+de Später
+fr Plus tard
+es Más tarde
+it Più tardi
+nl Later
+ja 後で
+
+# --- launcher ---
+@ Check canceled.
+de Prüfung abgebrochen.
+fr Vérification annulée.
+es Comprobación cancelada.
+it Controllo annullato.
+nl Controle geannuleerd.
+ja 確認を中止しました。
+
+@ All game files are intact.
+de Alle Spieldateien sind intakt.
+fr Tous les fichiers du jeu sont intacts.
+es Todos los archivos del juego están intactos.
+it Tutti i file del gioco sono integri.
+nl Alle spelbestanden zijn in orde.
+ja ゲームのファイルはすべて正常です。
+
+@ Damaged: {0}
+de Beschädigt: {0}
+fr Endommagé : {0}
+es Dañado: {0}
+it Danneggiato: {0}
+nl Beschadigd: {0}
+ja 破損: {0}
+
+@ {0} of {1} parts
+de {0} von {1} Teilen
+fr {0} parties sur {1}
+es {0} de {1} partes
+it {0} di {1} parti
+nl {0} van {1} delen
+ja {1} 個中 {0} 個
+
+@ The game is compiled from your own disc on this PC. This happens only the first time and after an update. It takes about a minute on most PCs and a few minutes on a slow one.
+de Das Spiel wird auf diesem PC aus deiner eigenen Disc kompiliert. Das passiert nur beim ersten Mal und nach einem Update. Es dauert auf den meisten PCs etwa eine Minute, auf einem langsamen ein paar Minuten.
+fr Le jeu est compilé à partir de votre propre disque sur ce PC. Cela n'arrive que la première fois et après une mise à jour. Cela prend environ une minute sur la plupart des PC, et quelques minutes sur un PC lent.
+es El juego se compila a partir de tu propio disco en este PC. Solo ocurre la primera vez y tras una actualización. Tarda alrededor de un minuto en la mayoría de PC y unos minutos en uno lento.
+it Il gioco viene compilato dal tuo disco su questo PC. Succede solo la prima volta e dopo un aggiornamento. Ci vuole circa un minuto sulla maggior parte dei PC e qualche minuto su uno lento.
+nl Het spel wordt op deze pc gecompileerd uit je eigen disc. Dat gebeurt alleen de eerste keer en na een update. Het duurt op de meeste pc's ongeveer een minuut en op een trage pc een paar minuten.
+ja ゲームはこの PC 上で、あなた自身のディスクからコンパイルされます。これは初回とアップデート後だけです。ほとんどの PC で約 1 分、遅い PC では数分かかります。
+
+@ Could not build the game for your PC:
+de Das Spiel konnte nicht für deinen PC erstellt werden:
+fr Impossible de construire le jeu pour votre PC :
+es No se pudo compilar el juego para tu PC:
+it Impossibile compilare il gioco per il tuo PC:
+nl Het spel kon niet voor je pc worden gebouwd:
+ja この PC 用にゲームをビルドできませんでした:
+
+@ Portable install
+de Portable Installation
+fr Installation portable
+es Instalación portátil
+it Installazione portatile
+nl Draagbare installatie
+ja ポータブルインストール
+
+@ Keeps the settings, your saves and the installed game (about 2.2 GB) in this folder, so the whole folder can be moved or copied, to a USB stick or another PC. Without it they go to your user folder (AppData), and this folder holds only the program. Only offered before the first install.
+de Speichert die Einstellungen, deine Spielstände und das installierte Spiel (etwa 2,2 GB) in diesem Ordner, sodass der ganze Ordner verschoben oder kopiert werden kann, etwa auf einen USB-Stick oder einen anderen PC. Ohne diese Option landen sie in deinem Benutzerordner (AppData), und dieser Ordner enthält nur das Programm. Nur vor der ersten Installation verfügbar.
+fr Conserve les paramètres, vos sauvegardes et le jeu installé (environ 2,2 Go) dans ce dossier, pour que le dossier entier puisse être déplacé ou copié, sur une clé USB ou un autre PC. Sinon, ils vont dans votre dossier utilisateur (AppData), et ce dossier ne contient que le programme. Proposé uniquement avant la première installation.
+es Guarda los ajustes, tus partidas y el juego instalado (unos 2,2 GB) en esta carpeta, para que la carpeta entera se pueda mover o copiar, a un USB u otro PC. Sin esta opción van a tu carpeta de usuario (AppData) y esta carpeta solo contiene el programa. Solo se ofrece antes de la primera instalación.
+it Tiene le impostazioni, i salvataggi e il gioco installato (circa 2,2 GB) in questa cartella, così l'intera cartella può essere spostata o copiata, su una chiavetta USB o su un altro PC. Altrimenti vanno nella tua cartella utente (AppData) e questa cartella contiene solo il programma. Offerta solo prima della prima installazione.
+nl Bewaart de instellingen, je opgeslagen spellen en het geïnstalleerde spel (ongeveer 2,2 GB) in deze map, zodat de hele map kan worden verplaatst of gekopieerd, naar een USB-stick of een andere pc. Zonder deze optie komen ze in je gebruikersmap (AppData) en bevat deze map alleen het programma. Alleen beschikbaar vóór de eerste installatie.
+ja 設定、セーブデータ、インストールしたゲーム（約 2.2 GB）をこのフォルダーに置くので、フォルダーごと USB メモリーやほかの PC に移動・コピーできます。オフの場合はユーザーフォルダー（AppData）に置かれ、このフォルダーにはプログラムだけが入ります。最初のインストール前だけ選べます。
+
+@ (settings, saves and game data in this folder)
+de (Einstellungen, Spielstände und Spieldaten in diesem Ordner)
+fr (paramètres, sauvegardes et données du jeu dans ce dossier)
+es (ajustes, partidas y datos del juego en esta carpeta)
+it (impostazioni, salvataggi e dati del gioco in questa cartella)
+nl (instellingen, opgeslagen spellen en spelgegevens in deze map)
+ja （設定、セーブデータ、ゲームデータはこのフォルダー）
+
+@ (settings, saves and game data in AppData)
+de (Einstellungen, Spielstände und Spieldaten in AppData)
+fr (paramètres, sauvegardes et données du jeu dans AppData)
+es (ajustes, partidas y datos del juego en AppData)
+it (impostazioni, salvataggi e dati del gioco in AppData)
+nl (instellingen, opgeslagen spellen en spelgegevens in AppData)
+ja （設定、セーブデータ、ゲームデータは AppData）
+
+@ Game data installed: %s
+de Spieldaten installiert: %s
+fr Données du jeu installées : %s
+es Datos del juego instalados: %s
+it Dati del gioco installati: %s
+nl Spelgegevens geïnstalleerd: %s
+ja ゲームデータ: インストール済み（%s）
+
+@ Welcome! To play, install the game from your own disc image.
+de Willkommen! Installiere zum Spielen das Spiel aus deinem eigenen Disc-Image.
+fr Bienvenue ! Pour jouer, installez le jeu à partir de votre propre image disque.
+es ¡Bienvenido! Para jugar, instala el juego desde tu propia imagen de disco.
+it Benvenuto! Per giocare, installa il gioco dalla tua immagine del disco.
+nl Welkom! Installeer het spel vanaf je eigen schijfkopie om te spelen.
+ja ようこそ！ 遊ぶには、あなた自身のディスクイメージからゲームをインストールしてください。
+
+@ Game data not installed
+de Spieldaten nicht installiert
+fr Données du jeu non installées
+es Datos del juego no instalados
+it Dati del gioco non installati
+nl Spelgegevens niet geïnstalleerd
+ja ゲームデータ: 未インストール
+
+@ Game data damaged: %s
+de Spieldaten beschädigt: %s
+fr Données du jeu endommagées : %s
+es Datos del juego dañados: %s
+it Dati del gioco danneggiati: %s
+nl Spelgegevens beschadigd: %s
+ja ゲームデータが破損しています: %s
+
+@ The game is not built for this PC yet.
+de Das Spiel ist noch nicht für diesen PC erstellt.
+fr Le jeu n'est pas encore construit pour ce PC.
+es El juego aún no está compilado para este PC.
+it Il gioco non è ancora compilato per questo PC.
+nl Het spel is nog niet voor deze pc gebouwd.
+ja ゲームはまだこの PC 用にビルドされていません。
+
+@ Building the game failed: {0}
+de Erstellen des Spiels fehlgeschlagen: {0}
+fr Échec de la construction du jeu : {0}
+es Error al compilar el juego: {0}
+it Compilazione del gioco non riuscita: {0}
+nl Bouwen van het spel mislukt: {0}
+ja ゲームのビルドに失敗しました: {0}
+
+@ Build the game
+de Spiel erstellen
+fr Construire le jeu
+es Compilar el juego
+it Compila il gioco
+nl Spel bouwen
+ja ゲームをビルド
+
+@ Install from disc image...
+de Aus Disc-Image installieren...
+fr Installer depuis une image disque...
+es Instalar desde una imagen de disco...
+it Installa da un'immagine del disco...
+nl Installeren vanaf schijfkopie...
+ja ディスクイメージからインストール...
+
+@ Play
+de Spielen
+fr Jouer
+es Jugar
+it Gioca
+nl Spelen
+ja プレイ
+
+@ Game data
+de Spieldaten
+fr Données du jeu
+es Datos del juego
+it Dati del gioco
+nl Spelgegevens
+ja ゲームデータ
+
+@ Reinstall from disc image...
+de Aus Disc-Image neu installieren...
+fr Réinstaller depuis une image disque...
+es Reinstalar desde una imagen de disco...
+it Reinstalla da un'immagine del disco...
+nl Opnieuw installeren vanaf schijfkopie...
+ja ディスクイメージから再インストール...
+
+@ Check all game files
+de Alle Spieldateien prüfen
+fr Vérifier tous les fichiers du jeu
+es Comprobar todos los archivos del juego
+it Controlla tutti i file del gioco
+nl Alle spelbestanden controleren
+ja ゲームのファイルをすべて確認
+
+@ Checking...
+de Wird geprüft...
+fr Vérification...
+es Comprobando...
+it Controllo in corso...
+nl Bezig met controleren...
+ja 確認中...
+
+@ Install reads your own disc image (ISO, RVZ, WIA, WBFS); it is not needed afterwards.
+de Die Installation liest dein eigenes Disc-Image (ISO, RVZ, WIA, WBFS); danach wird es nicht mehr gebraucht.
+fr L'installation lit votre propre image disque (ISO, RVZ, WIA, WBFS) ; elle n'est plus nécessaire ensuite.
+es La instalación lee tu propia imagen de disco (ISO, RVZ, WIA, WBFS); después ya no hace falta.
+it L'installazione legge la tua immagine del disco (ISO, RVZ, WIA, WBFS); dopo non serve più.
+nl De installatie leest je eigen schijfkopie (ISO, RVZ, WIA, WBFS); daarna is die niet meer nodig.
+ja インストールではあなた自身のディスクイメージ（ISO、RVZ、WIA、WBFS）を読み込みます。インストール後は不要です。
+
+@ Controls
+de Steuerung
+fr Commandes
+es Controles
+it Comandi
+nl Besturing
+ja 操作方法
+
+@ Gamepad: left stick walks, right stick moves the pointer, A interacts, B runs (hold) or cancels, LB jumps, RB centres the camera, X map, Y tasks, Back pause, Start casebook, RT shakes the Wii Remote, D-pad gadgets and camera.
+de Gamepad: linker Stick gehen, rechter Stick bewegt den Zeiger, A interagieren, B rennen (halten) oder abbrechen, LB springen, RB zentriert die Kamera, X Karte, Y Aufgaben, Back Pause, Start Fallakte, RT schüttelt die Wii-Fernbedienung, Steuerkreuz Gadgets und Kamera.
+fr Manette : stick gauche pour marcher, stick droit pour le pointeur, A pour interagir, B pour courir (maintenu) ou annuler, LB pour sauter, RB recentre la caméra, X carte, Y tâches, Back pause, Start dossier d'enquête, RT secoue la télécommande Wii, croix directionnelle pour les gadgets et la caméra.
+es Mando: palanca izquierda para andar, palanca derecha mueve el puntero, A interactúa, B corre (mantener) o cancela, LB salta, RB centra la cámara, X mapa, Y tareas, Back pausa, Start expediente, RT sacude el mando de Wii, cruceta para artilugios y cámara.
+it Controller: levetta sinistra cammina, levetta destra muove il puntatore, A interagisce, B corre (tenendo premuto) o annulla, LB salta, RB centra la telecamera, X mappa, Y compiti, Back pausa, Start fascicolo dei casi, RT scuote il telecomando Wii, croce direzionale gadget e telecamera.
+nl Gamepad: linkerstick lopen, rechterstick beweegt de aanwijzer, A gebruiken, B rennen (ingedrukt houden) of annuleren, LB springen, RB centreert de camera, X kaart, Y taken, Back pauze, Start dossiermap, RT schudt de Wii-afstandsbediening, D-pad gadgets en camera.
+ja ゲームパッド: 左スティックで歩く、右スティックでポインター、A で調べる、B で走る（長押し）またはキャンセル、LB でジャンプ、RB でカメラを正面に、X でマップ、Y でタスク、Back でポーズ、Start で事件ファイル、RT で Wiiリモコンを振る、十字ボタンでガジェットとカメラ。
+
+@ Keyboard and mouse: WASD walks, the mouse points (left click A, right click B), Space A, Left Shift runs, Z jumps, C centres the camera, Esc or Tab pause, Enter casebook, M map, T tasks, E shakes the Wii Remote, arrow keys D-pad, IJKL move the pointer.
+de Tastatur und Maus: WASD gehen, die Maus zeigt (Linksklick A, Rechtsklick B), Leertaste A, linke Umschalttaste rennen, Z springen, C zentriert die Kamera, Esc oder Tab Pause, Eingabe Fallakte, M Karte, T Aufgaben, E schüttelt die Wii-Fernbedienung, Pfeiltasten Steuerkreuz, IJKL bewegen den Zeiger.
+fr Clavier et souris : WASD pour marcher, la souris vise (clic gauche A, clic droit B), Espace A, Maj gauche pour courir, Z pour sauter, C recentre la caméra, Échap ou Tab pause, Entrée dossier d'enquête, M carte, T tâches, E secoue la télécommande Wii, flèches croix directionnelle, IJKL déplacent le pointeur.
+es Teclado y ratón: WASD para andar, el ratón apunta (clic izquierdo A, clic derecho B), Espacio A, Mayús izquierda corre, Z salta, C centra la cámara, Esc o Tab pausa, Intro expediente, M mapa, T tareas, E sacude el mando de Wii, flechas cruceta, IJKL mueven el puntero.
+it Tastiera e mouse: WASD cammina, il mouse punta (clic sinistro A, clic destro B), Spazio A, Maiusc sinistro corre, Z salta, C centra la telecamera, Esc o Tab pausa, Invio fascicolo dei casi, M mappa, T compiti, E scuote il telecomando Wii, frecce croce direzionale, IJKL muovono il puntatore.
+nl Toetsenbord en muis: WASD lopen, de muis wijst aan (linkerklik A, rechterklik B), spatie A, linker Shift rennen, Z springen, C centreert de camera, Esc of Tab pauze, Enter dossiermap, M kaart, T taken, E schudt de Wii-afstandsbediening, pijltjestoetsen D-pad, IJKL bewegen de aanwijzer.
+ja キーボードとマウス: WASD で歩く、マウスで指す（左クリックで A、右クリックで B）、スペースで A、左 Shift で走る、Z でジャンプ、C でカメラを正面に、Esc または Tab でポーズ、Enter で事件ファイル、M でマップ、T でタスク、E で Wiiリモコンを振る、矢印キーで十字ボタン、IJKL でポインター。
+
+@ An unused pointer leaves the screen after a few seconds, like pointing the Wii Remote away.
+de Ein unbenutzter Zeiger verschwindet nach ein paar Sekunden vom Bildschirm, als würde man die Wii-Fernbedienung wegdrehen.
+fr Un pointeur inutilisé quitte l'écran après quelques secondes, comme si l'on détournait la télécommande Wii.
+es Un puntero sin usar sale de la pantalla tras unos segundos, como al dejar de apuntar con el mando de Wii.
+it Un puntatore inutilizzato esce dallo schermo dopo qualche secondo, come quando si distoglie il telecomando Wii.
+nl Een ongebruikte aanwijzer verdwijnt na een paar seconden van het scherm, alsof je de Wii-afstandsbediening wegdraait.
+ja 使っていないポインターは、Wiiリモコンを画面からそらしたときのように、数秒後に画面から消えます。
+
+@ In game: F1 or both stick clicks open the settings. HOME (H, Guide, or Back + Start) asks whether to quit. F2 resets the game.
+de Im Spiel: F1 oder beide Sticks drücken öffnet die Einstellungen. HOME (H, Guide oder Back + Start) fragt, ob beendet werden soll. F2 setzt das Spiel zurück.
+fr En jeu : F1 ou le clic des deux sticks ouvre les paramètres. HOME (H, Guide ou Back + Start) demande s'il faut quitter. F2 réinitialise le jeu.
+es En el juego: F1 o pulsar ambas palancas abre los ajustes. HOME (H, Guide o Back + Start) pregunta si quieres salir. F2 reinicia el juego.
+it In gioco: F1 o premere entrambe le levette apre le impostazioni. HOME (H, Guide o Back + Start) chiede se uscire. F2 resetta il gioco.
+nl In het spel: F1 of beide sticks indrukken opent de instellingen. HOME (H, Guide of Back + Start) vraagt of je wilt stoppen. F2 reset het spel.
+ja ゲーム中: F1 または両方のスティックの押し込みで設定を開きます。HOME（H、Guide、または Back + Start）で終了するか確認します。F2 でゲームをリセットします。
+
+@ Recompiled for PC
+de Für PC rekompiliert
+fr Recompilé pour PC
+es Recompilado para PC
+it Ricompilato per PC
+nl Gehercompileerd voor pc
+ja PC 向けに再コンパイル
+
+@ Settings
+de Einstellungen
+fr Paramètres
+es Ajustes
+it Impostazioni
+nl Instellingen
+ja 設定
+
+@ Quit
+de Beenden
+fr Quitter
+es Salir
+it Esci
+nl Afsluiten
+ja 終了
+
+# --- in-game overlay ---
+@ %.0f fps
+de %.0f fps
+fr %.0f fps
+es %.0f fps
+it %.0f fps
+nl %.0f fps
+ja %.0f fps
+
+@ Press F1 (or both stick clicks) for settings
+de F1 drücken (oder beide Sticks) für die Einstellungen
+fr Appuyez sur F1 (ou cliquez les deux sticks) pour les paramètres
+es Pulsa F1 (o ambas palancas) para los ajustes
+it Premi F1 (o entrambe le levette) per le impostazioni
+nl Druk op F1 (of beide sticks) voor de instellingen
+ja F1（または両方のスティックの押し込み）で設定
+
+@ Quit the game?
+de Spiel beenden?
+fr Quitter le jeu ?
+es ¿Salir del juego?
+it Uscire dal gioco?
+nl Het spel afsluiten?
+ja ゲームを終了しますか？
+
+@ Anything not saved is lost.
+de Alles nicht Gespeicherte geht verloren.
+fr Tout ce qui n'est pas sauvegardé sera perdu.
+es Se perderá todo lo que no esté guardado.
+it Tutto ciò che non è salvato andrà perso.
+nl Alles wat niet is opgeslagen gaat verloren.
+ja セーブしていない内容は失われます。
+
+@ Keep playing
+de Weiterspielen
+fr Continuer à jouer
+es Seguir jugando
+it Continua a giocare
+nl Verder spelen
+ja プレイを続ける
+
+@ Y quits, N / Esc keeps playing (Wii Remote: B or HOME)
+de Y beendet, N / Esc spielt weiter (Wii-Fernbedienung: B oder HOME)
+fr Y quitte, N / Échap continue (télécommande Wii : B ou HOME)
+es Y sale, N / Esc sigue jugando (mando de Wii: B o HOME)
+it Y esce, N / Esc continua a giocare (telecomando Wii: B o HOME)
+nl Y sluit af, N / Esc speelt verder (Wii-afstandsbediening: B of HOME)
+ja Y で終了、N / Esc で続ける（Wiiリモコン: B または HOME）
+
+@ Close
+de Schließen
+fr Fermer
+es Cerrar
+it Chiudi
+nl Sluiten
+ja 閉じる
+
+@ Quit game
+de Spiel beenden
+fr Quitter le jeu
+es Salir del juego
+it Esci dal gioco
+nl Spel afsluiten
+ja ゲームを終了
+
+@ F1 / Esc / both stick clicks close
+de F1 / Esc / beide Sticks drücken schließt
+fr F1 / Échap / clic des deux sticks pour fermer
+es F1 / Esc / pulsar ambas palancas cierra
+it F1 / Esc / premere entrambe le levette chiude
+nl F1 / Esc / beide sticks indrukken sluit
+ja F1 / Esc / 両方のスティックの押し込みで閉じる
+
+# --- installer dialogs ---
+@ Yes
+de Ja
+fr Oui
+es Sí
+it Sì
+nl Ja
+ja はい
+
+@ No
+de Nein
+fr Non
+es No
+it No
+nl Nee
+ja いいえ
+
+@ Wii disc images
+de Wii-Disc-Images
+fr Images disque Wii
+es Imágenes de disco de Wii
+it Immagini del disco Wii
+nl Wii-schijfkopieën
+ja Wii のディスクイメージ
+
+@ All files
+de Alle Dateien
+fr Tous les fichiers
+es Todos los archivos
+it Tutti i file
+nl Alle bestanden
+ja すべてのファイル
+
+@ Installing the game data from {0}...
+de Spieldaten werden aus {0} installiert...
+fr Installation des données du jeu depuis {0}...
+es Instalando los datos del juego desde {0}...
+it Installazione dei dati del gioco da {0}...
+nl Spelgegevens worden geïnstalleerd vanaf {0}...
+ja {0} からゲームデータをインストールしています...
+
+@ The game data is not installed yet.
+de Die Spieldaten sind noch nicht installiert.
+fr Les données du jeu ne sont pas encore installées.
+es Los datos del juego aún no están instalados.
+it I dati del gioco non sono ancora installati.
+nl De spelgegevens zijn nog niet geïnstalleerd.
+ja ゲームデータはまだインストールされていません。
+
+@ The installed game data is damaged ({0}) and needs reinstalling.
+de Die installierten Spieldaten sind beschädigt ({0}) und müssen neu installiert werden.
+fr Les données du jeu installées sont endommagées ({0}) et doivent être réinstallées.
+es Los datos del juego instalados están dañados ({0}) y hay que reinstalarlos.
+it I dati del gioco installati sono danneggiati ({0}) e vanno reinstallati.
+nl De geïnstalleerde spelgegevens zijn beschadigd ({0}) en moeten opnieuw worden geïnstalleerd.
+ja インストール済みのゲームデータが破損しているため（{0}）、再インストールが必要です。
+
+@ Install it from\n\n{0}?\n\nChoose No to select a different disc image.
+de Aus\n\n{0}\n\ninstallieren? Wähle Nein, um ein anderes Disc-Image auszuwählen.
+fr L'installer depuis\n\n{0} ?\n\nChoisissez Non pour sélectionner une autre image disque.
+es ¿Instalarlo desde\n\n{0}?\n\nElige No para seleccionar otra imagen de disco.
+it Installarlo da\n\n{0}?\n\nScegli No per selezionare un'altra immagine del disco.
+nl Installeren vanaf\n\n{0}?\n\nKies Nee om een andere schijfkopie te selecteren.
+ja 次の場所からインストールしますか？\n\n{0}\n\n別のディスクイメージを選ぶには「いいえ」を選んでください。
+
+@ Select your own disc image of MySims Agents (USA, Europe or Japan) to install it. ISO, RVZ, WIA and WBFS images work. This takes a minute and needs about 2.2 GB; the image is not needed afterwards.
+de Wähle dein eigenes Disc-Image von MySims Agents (USA, Europa oder Japan), um es zu installieren. ISO-, RVZ-, WIA- und WBFS-Images funktionieren. Das dauert eine Minute und braucht etwa 2,2 GB; danach wird das Image nicht mehr gebraucht.
+fr Sélectionnez votre propre image disque de MySims Agents (USA, Europe ou Japon) pour l'installer. Les images ISO, RVZ, WIA et WBFS fonctionnent. Cela prend une minute et nécessite environ 2,2 Go ; l'image n'est plus nécessaire ensuite.
+es Selecciona tu propia imagen de disco de MySims Agents (EE. UU., Europa o Japón) para instalarlo. Sirven imágenes ISO, RVZ, WIA y WBFS. Tarda un minuto y necesita unos 2,2 GB; después ya no hace falta la imagen.
+it Seleziona la tua immagine del disco di MySims Agents (USA, Europa o Giappone) per installarlo. Funzionano immagini ISO, RVZ, WIA e WBFS. Ci vuole un minuto e servono circa 2,2 GB; dopo l'immagine non serve più.
+nl Selecteer je eigen schijfkopie van MySims Agents (VS, Europa of Japan) om het te installeren. ISO-, RVZ-, WIA- en WBFS-kopieën werken. Dit duurt een minuut en vraagt ongeveer 2,2 GB; daarna is de kopie niet meer nodig.
+ja インストールするには、あなた自身の MySims Agents（北米版、ヨーロッパ版、日本版）のディスクイメージを選んでください。ISO、RVZ、WIA、WBFS が使えます。約 1 分かかり、約 2.2 GB 必要です。インストール後、イメージは不要です。
+
+@ There is not enough free space for the game data. It needs about 2.2 GB, and the drive with {0} has {1} MB free.\n\nFree some space on that drive, then try again.
+de Es ist nicht genug Speicherplatz für die Spieldaten frei. Sie brauchen etwa 2,2 GB, und auf dem Laufwerk mit {0} sind {1} MB frei.\n\nGib auf diesem Laufwerk Platz frei und versuche es erneut.
+fr Il n'y a pas assez d'espace libre pour les données du jeu. Il faut environ 2,2 Go, et le lecteur contenant {0} a {1} Mo libres.\n\nLibérez de l'espace sur ce lecteur, puis réessayez.
+es No hay espacio libre suficiente para los datos del juego. Necesitan unos 2,2 GB, y la unidad con {0} tiene {1} MB libres.\n\nLibera espacio en esa unidad y vuelve a intentarlo.
+it Non c'è abbastanza spazio libero per i dati del gioco. Servono circa 2,2 GB e l'unità con {0} ha {1} MB liberi.\n\nLibera spazio su quell'unità, poi riprova.
+nl Er is niet genoeg vrije ruimte voor de spelgegevens. Ze hebben ongeveer 2,2 GB nodig, en het station met {0} heeft {1} MB vrij.\n\nMaak ruimte vrij op dat station en probeer het opnieuw.
+ja ゲームデータを入れる空き容量が足りません。約 2.2 GB 必要ですが、{0} があるドライブの空きは {1} MB です。\n\nそのドライブの空き容量を増やしてから、もう一度お試しください。
+
+@ Could not install the game data:
+de Die Spieldaten konnten nicht installiert werden:
+fr Impossible d'installer les données du jeu :
+es No se pudieron instalar los datos del juego:
+it Impossibile installare i dati del gioco:
+nl De spelgegevens konden niet worden geïnstalleerd:
+ja ゲームデータをインストールできませんでした:
+
+@ Windows did not let the game write its data in its own folder (a portable install). Move the whole MyRecompAgents folder to a place you own, such as Documents or Desktop (not Program Files), check that the drive has about 2.2 GB free, and start it again.
+de Windows hat dem Spiel nicht erlaubt, seine Daten in seinen eigenen Ordner zu schreiben (eine portable Installation). Verschiebe den ganzen Ordner MyRecompAgents an einen Ort, der dir gehört, etwa Dokumente oder Desktop (nicht Programme), prüfe, ob auf dem Laufwerk etwa 2,2 GB frei sind, und starte es erneut.
+fr Windows n'a pas laissé le jeu écrire ses données dans son propre dossier (une installation portable). Déplacez tout le dossier MyRecompAgents dans un endroit qui vous appartient, comme Documents ou le Bureau (pas Program Files), vérifiez que le lecteur a environ 2,2 Go libres, puis relancez-le.
+es Windows no dejó que el juego escribiera sus datos en su propia carpeta (una instalación portátil). Mueve toda la carpeta MyRecompAgents a un sitio tuyo, como Documentos o el Escritorio (no Archivos de programa), comprueba que la unidad tenga unos 2,2 GB libres y vuelve a iniciarlo.
+it Windows non ha permesso al gioco di scrivere i dati nella sua cartella (un'installazione portatile). Sposta l'intera cartella MyRecompAgents in un posto tuo, come Documenti o il Desktop (non Programmi), controlla che l'unità abbia circa 2,2 GB liberi e riavvialo.
+nl Windows liet het spel zijn gegevens niet in zijn eigen map schrijven (een draagbare installatie). Verplaats de hele map MyRecompAgents naar een plek van jezelf, zoals Documenten of het bureaublad (niet Program Files), controleer of het station ongeveer 2,2 GB vrij heeft en start het opnieuw.
+ja Windows により、ゲームが自分のフォルダー（ポータブルインストール）にデータを書き込めませんでした。MyRecompAgents フォルダーごと、ドキュメントやデスクトップなど自分の場所（Program Files 以外）に移動し、ドライブに約 2.2 GB の空きがあるか確認してから、もう一度起動してください。
+
+@ Windows did not let the game write its data folder. Check that the drive has about 2.2 GB free, and start it again.
+de Windows hat dem Spiel nicht erlaubt, in seinen Datenordner zu schreiben. Prüfe, ob auf dem Laufwerk etwa 2,2 GB frei sind, und starte es erneut.
+fr Windows n'a pas laissé le jeu écrire dans son dossier des données. Vérifiez que le lecteur a environ 2,2 Go libres, puis relancez-le.
+es Windows no dejó que el juego escribiera en su carpeta de datos. Comprueba que la unidad tenga unos 2,2 GB libres y vuelve a iniciarlo.
+it Windows non ha permesso al gioco di scrivere nella sua cartella dei dati. Controlla che l'unità abbia circa 2,2 GB liberi e riavvialo.
+nl Windows liet het spel niet in zijn gegevensmap schrijven. Controleer of het station ongeveer 2,2 GB vrij heeft en start het opnieuw.
+ja Windows により、ゲームがデータフォルダーに書き込めませんでした。ドライブに約 2.2 GB の空きがあるか確認してから、もう一度起動してください。
+
+@ Select a different disc image?
+de Ein anderes Disc-Image auswählen?
+fr Sélectionner une autre image disque ?
+es ¿Seleccionar otra imagen de disco?
+it Selezionare un'altra immagine del disco?
+nl Een andere schijfkopie selecteren?
+ja 別のディスクイメージを選びますか？
+
+# --- disclaimer (shown under Language) ---
+@ The launcher and settings menu translations were made with AI and may contain mistakes.
+de Die Übersetzungen des Launchers und des Einstellungsmenüs wurden mit KI erstellt und können Fehler enthalten.
+fr Les traductions du lanceur et du menu des paramètres ont été réalisées par IA et peuvent contenir des erreurs.
+es Las traducciones del lanzador y del menú de ajustes se hicieron con IA y pueden contener errores.
+it Le traduzioni del launcher e del menu delle impostazioni sono state realizzate con l'IA e possono contenere errori.
+nl De vertalingen van de launcher en het instellingenmenu zijn met AI gemaakt en kunnen fouten bevatten.
+ja ランチャーと設定メニューの翻訳は AI によるもので、誤りを含む場合があります。
+
+# --- control names (input/bindings.cpp, drawn translated in the Buttons table) ---
+@ HOME (quit)
+de HOME (beenden)
+fr HOME (quitter)
+es HOME (salir)
+it HOME (esci)
+nl HOME (afsluiten)
+ja HOME（終了）
+
+@ D-pad up
+de Steuerkreuz oben
+fr Croix haut
+es Cruceta arriba
+it Croce su
+nl D-pad omhoog
+ja 十字ボタン上
+
+@ D-pad down
+de Steuerkreuz unten
+fr Croix bas
+es Cruceta abajo
+it Croce giù
+nl D-pad omlaag
+ja 十字ボタン下
+
+@ D-pad left
+de Steuerkreuz links
+fr Croix gauche
+es Cruceta izquierda
+it Croce sinistra
+nl D-pad links
+ja 十字ボタン左
+
+@ D-pad right
+de Steuerkreuz rechts
+fr Croix droite
+es Cruceta derecha
+it Croce destra
+nl D-pad rechts
+ja 十字ボタン右
+
+@ Reset (console)
+de Reset (Konsole)
+fr Reset (console)
+es Reset (consola)
+it Reset (console)
+nl Reset (console)
+ja リセット（本体）
+
+@ Screenshot
+de Screenshot
+fr Capture d'écran
+es Captura de pantalla
+it Screenshot
+nl Schermafbeelding
+ja スクリーンショット
+
+@ Turn camera (hold)
+de Kamera drehen (halten)
+fr Tourner la caméra (maintenir)
+es Girar la cámara (mantener)
+it Ruota la telecamera (tieni premuto)
+nl Camera draaien (ingedrukt houden)
+ja カメラを回す（長押し）
+
+# --- gamepad button names ---
+@ A (bottom)
+de A (unten)
+fr A (bas)
+es A (abajo)
+it A (in basso)
+nl A (onder)
+ja A（下）
+
+@ B (right)
+de B (rechts)
+fr B (droite)
+es B (derecha)
+it B (destra)
+nl B (rechts)
+ja B（右）
+
+@ X (left)
+de X (links)
+fr X (gauche)
+es X (izquierda)
+it X (sinistra)
+nl X (links)
+ja X（左）
+
+@ Y (top)
+de Y (oben)
+fr Y (haut)
+es Y (arriba)
+it Y (in alto)
+nl Y (boven)
+ja Y（上）
+
+@ Left stick click
+de Linken Stick drücken
+fr Clic du stick gauche
+es Pulsar palanca izquierda
+it Pressione levetta sinistra
+nl Linkerstick indrukken
+ja 左スティック押し込み
+
+@ Right stick click
+de Rechten Stick drücken
+fr Clic du stick droit
+es Pulsar palanca derecha
+it Pressione levetta destra
+nl Rechterstick indrukken
+ja 右スティック押し込み
+
+@ None
+de Keine
+fr Aucun
+es Ninguno
+it Nessuno
+nl Geen
+ja なし
+
+# --- settings tab names (drawn translated from the English names) ---
+@ Video
+de Video
+fr Vidéo
+es Vídeo
+it Video
+nl Video
+ja 映像
+
+@ Input
+de Steuerung
+fr Commandes
+es Controles
+it Comandi
+nl Besturing
+ja 操作

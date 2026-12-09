@@ -1,0 +1,7 @@
+// The exe's icon (made by the project's author). The first icon resource is also the icon
+// SDL gives the game and launcher windows.
+1 ICON "MyRecompAgents.ico"
+
+// The manifest: a UTF-8 code page for the program (see the file). 1 = the exe's own manifest,
+// 24 = RT_MANIFEST; the linker's default manifest is off (CMakeLists.txt).
+1 24 "MyRecompAgents.manifest"

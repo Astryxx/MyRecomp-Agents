@@ -1,0 +1,207 @@
+# new game: NEW GAME, the first save slot, Buddy's intro, Create-a-Sim (gender: the left head),
+# the check (voice reminder; dismissed), voice & pitch, its check, the check again, YES (skip body
+# edits), the name keyboard's check (default SAM), YES to confirm, A through the story comic, walk with the stick, - to pause, Save Game
+4100 point -0.2 -0.17
+4150 shot ng_menu
+4160 press A
+4166 release A
+4280 point 0 -0.3
+4330 shot ng_slots
+4340 press A
+4346 release A
+6560 point -0.28 -0.08
+6620 shot ng_gender
+6630 press A
+6636 release A
+7200 shot cas_00
+7300 point 0.55 0.69
+7550 shot cas_check
+7560 press A
+7570 release A
+7800 shot after_7800
+7900 press A
+7910 release A
+8250 shot ng_reminder
+8300 point 0.0 0.43
+8500 shot ng_reminder_hover
+8510 press A
+8520 release A
+8600 point 0.62 -0.19
+8630 point 0.63 -0.185
+8660 point 0.62 -0.19
+8690 point 0.625 -0.19
+8850 shot ng_vox_hover
+8860 press A
+8870 release A
+9100 shot ng_vox_0
+9150 point 0.6 0.73
+9180 point 0.61 0.735
+9210 point 0.6 0.73
+9350 shot ng_vox_accept
+9360 press A
+9370 release A
+9600 point 0.6 0.69
+9630 point 0.61 0.695
+9660 point 0.6 0.69
+9850 shot ng_check3
+9860 press A
+9870 release A
+10200 shot ng_popup2
+10220 point 0.38 0.42
+10250 point 0.39 0.425
+10280 point 0.38 0.42
+10400 shot ng_yes_hover
+10410 press A
+10420 release A
+10700 shot ng_kbd_0
+10720 point 0.56 0.64
+10750 point 0.57 0.645
+10780 point 0.56 0.64
+10900 shot ng_kbd_ok
+10910 press A
+10920 release A
+11200 shot ng_confirm
+11220 point 0.38 0.42
+11250 point 0.39 0.425
+11280 point 0.38 0.42
+11400 shot ng_confirm_hover
+11410 press A
+11420 release A
+12000 press A
+12008 release A
+12200 press A
+12208 release A
+12400 press A
+12408 release A
+12600 press A
+12608 release A
+12800 press A
+12808 release A
+13000 press A
+13008 release A
+13200 press A
+13208 release A
+13400 press A
+13408 release A
+13600 press A
+13608 release A
+13800 press A
+13808 release A
+14000 press A
+14008 release A
+14200 press A
+14208 release A
+14400 press A
+14408 release A
+14600 press A
+14608 release A
+14800 press A
+14808 release A
+15000 press A
+15008 release A
+15200 press A
+15208 release A
+15400 press A
+15408 release A
+15600 press A
+15608 release A
+15800 press A
+15808 release A
+16000 press A
+16008 release A
+16200 press A
+16208 release A
+16400 press A
+16408 release A
+16600 press A
+16608 release A
+16800 press A
+16808 release A
+17000 press A
+17008 release A
+17200 press A
+17208 release A
+17400 press A
+17408 release A
+17600 press A
+17608 release A
+17800 press A
+17808 release A
+18000 press A
+18008 release A
+18200 press A
+18208 release A
+18400 press A
+18408 release A
+18600 press A
+18608 release A
+18800 press A
+18808 release A
+19000 press A
+19008 release A
+19200 press A
+19208 release A
+19400 press A
+19408 release A
+19600 press A
+19608 release A
+19800 press A
+19808 release A
+20000 press A
+20008 release A
+20200 press A
+20208 release A
+20400 press A
+20408 release A
+20600 press A
+20608 release A
+20800 press A
+20808 release A
+21000 press A
+21008 release A
+21200 press A
+21208 release A
+21400 press A
+21408 release A
+21600 press A
+21608 release A
+21800 press A
+21808 release A
+22000 press A
+22008 release A
+22200 press A
+22208 release A
+22400 press A
+22408 release A
+22600 press A
+22608 release A
+22700 nopoint
+22900 shot walk_0
+23000 stick 0 100
+23120 shot walk_up
+23200 stick 0 0
+23300 stick 100 0
+23420 shot walk_right
+23500 stick 0 0
+23600 stick 0 -100
+23720 shot walk_down
+23800 stick 0 0
+23900 stick -100 0
+24020 shot walk_left
+24100 stick 0 0
+24300 shot walk_end
+24400 press MINUS
+24410 release MINUS
+24500 point 0 0
+24700 shot pause_0
+24720 point 0.04 0.10
+24750 point 0.05 0.105
+24780 point 0.04 0.10
+24890 shot save_hover
+24900 press A
+24910 release A
+25100 shot save_0
+25400 shot save_1
+25700 shot save_2
+26000 shot save_3
+26100 quit

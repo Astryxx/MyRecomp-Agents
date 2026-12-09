@@ -1,0 +1,33 @@
+# Game data, game code and anything made from them: never commit these.
+/game/
+/generated/
+/module/
+/staging/
+/nand/
+/textures/
+/dump/
+/screenshots/
+/save_backups/
+/bug_reports/
+/audio_captures/
+/shadercache/
+
+# Build output and packages
+/build/
+/build2/
+/out/
+/dist/
+*.zip
+*.zip.sha256
+
+# Local settings and logs of a game run from the repository folder
+/config.ini
+/portable.txt
+*.log
+
+# Python and editor files
+__pycache__/
+*.pyc
+.claude/
+.vs/
+.vscode/

@@ -1,0 +1,20 @@
+# boot without input: a screenshot every 4 seconds (comparison run for boot_press_a.txt)
+298 shot idle_00
+498 shot idle_01
+698 shot idle_02
+898 shot idle_03
+1098 shot idle_04
+1298 shot idle_05
+1498 shot idle_06
+1698 shot idle_07
+1898 shot idle_08
+2098 shot idle_09
+2298 shot idle_10
+2498 shot idle_11
+2698 shot idle_12
+2898 shot idle_13
+3098 shot idle_14
+3298 shot idle_15
+3498 shot idle_16
+3698 shot idle_17
+3898 shot idle_18

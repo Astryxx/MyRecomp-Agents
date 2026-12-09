@@ -1,0 +1,16 @@
+# pointer calibration on the main menu: three heights (KPAD pos is logged), then the
+# NEW GAME bubble is pointed at and A pressed
+3480 point 0 -0.8
+3600 point 0 0
+3720 point 0 0.8
+3840 point -0.2 -0.17
+3900 shot cal_00
+3910 press A
+3916 release A
+3980 shot cal_01
+4080 shot cal_02
+4230 shot cal_03
+4380 shot cal_04
+4530 shot cal_05
+4680 shot cal_06
+4830 shot cal_07

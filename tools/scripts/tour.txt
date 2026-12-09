@@ -1,0 +1,169 @@
+# tour: load_game route to the park, then the HUD screens and D-pad tools (map, tasks, casebook, pause, tools)
+4100 point 0.5 -0.3
+4130 point 0.51 -0.29
+4160 point 0.5 -0.3
+4250 shot lg_menu
+4260 press A
+4266 release A
+4400 point 0.05 -0.3
+4430 point 0.06 -0.29
+4460 point 0.05 -0.3
+4560 shot lg_slots
+4570 press A
+4576 release A
+5400 shot lg_ingame
+5410 nopoint
+5500 press A
+5510 release A
+6300 shot st_0
+6400 point -0.25 -0.78
+6430 point -0.24 -0.77
+6460 point -0.25 -0.78
+6600 shot st_hover
+6610 press A
+6620 release A
+6900 shot st_card
+7000 press A
+7010 release A
+7100 nopoint
+7200 shot st_closed
+7300 stick -100 0
+7450 stick 0 100
+8000 stick 0 0
+8200 press A
+8208 release A
+8390 shot park_08400
+8400 press A
+8408 release A
+8600 press A
+8608 release A
+8790 shot park_08800
+8800 press A
+8808 release A
+9000 press A
+9008 release A
+9190 shot park_09200
+9200 press A
+9208 release A
+9400 press A
+9408 release A
+9590 shot park_09600
+9600 press A
+9608 release A
+9800 press A
+9808 release A
+9990 shot park_10000
+10000 press A
+10008 release A
+10200 press A
+10208 release A
+10390 shot park_10400
+10400 press A
+10408 release A
+10600 press A
+10608 release A
+10790 shot park_10800
+10800 press A
+10808 release A
+11000 press A
+11008 release A
+11190 shot park_11200
+11200 press A
+11208 release A
+11400 press A
+11408 release A
+11590 shot park_11600
+11600 press A
+11608 release A
+11800 press A
+11808 release A
+11990 shot park_12000
+12000 press A
+12008 release A
+12200 press A
+12208 release A
+12390 shot park_12400
+12400 press A
+12408 release A
+12600 press A
+12608 release A
+12790 shot park_12800
+12800 press A
+12808 release A
+13000 press A
+13008 release A
+13190 shot park_13200
+13200 press A
+13208 release A
+13400 press A
+13408 release A
+13590 shot park_13600
+13600 press A
+13608 release A
+13800 press A
+13808 release A
+13990 shot park_14000
+14000 press A
+14008 release A
+14200 press A
+14208 release A
+14390 shot park_14400
+14400 press A
+14408 release A
+14600 press A
+14608 release A
+14790 shot park_14800
+14800 press A
+14808 release A
+15000 press A
+15008 release A
+15100 shot park_end
+15200 press 1
+15206 release 1
+15440 shot tour_map
+15460 press B
+15466 release B
+15700 shot tour_map_closed
+15730 press 2
+15736 release 2
+15970 shot tour_tasks
+15990 press B
+15996 release B
+16230 shot tour_tasks_closed
+16260 press PLUS
+16266 release PLUS
+16500 shot tour_casebook
+16520 press B
+16526 release B
+16760 shot tour_casebook_closed
+16790 press MINUS
+16796 release MINUS
+17030 shot tour_pause
+17050 press MINUS
+17056 release MINUS
+17290 shot tour_pause_closed
+17320 press UP
+17326 release UP
+17560 shot tour_dup
+17580 press B
+17586 release B
+17820 shot tour_dup_closed
+17850 press LEFT
+17856 release LEFT
+18090 shot tour_dleft
+18110 press B
+18116 release B
+18350 shot tour_dleft_closed
+18380 press RIGHT
+18386 release RIGHT
+18620 shot tour_dright
+18640 press B
+18646 release B
+18880 shot tour_dright_closed
+18910 press DOWN
+18916 release DOWN
+19150 shot tour_ddown
+19170 press B
+19176 release B
+19410 shot tour_ddown_closed
+19440 quit

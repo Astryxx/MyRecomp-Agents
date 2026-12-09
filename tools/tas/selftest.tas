@@ -1,0 +1,24 @@
+# Checks the TAS language itself on the first seconds of boot (docs/tas.md), with the USA
+# release (R6QE69): every check here should pass.
+#   powershell -ExecutionPolicy Bypass -File tools/tas_run.ps1 -Script tools/tas/selftest.tas -Seconds 120
+alias gameid 0x80000000
+alias gameid2 gameid+4
+
+# the disc header at 0x80000000: "R6QE" "69"
+check u32 gameid == 0x52365145 msg game ID "R6QE" in memory
+check u16 gameid2 == 0x3639 msg maker code "69", through an alias of an alias
+check u32 0x0 == 0 or u32 gameid == 0x52365145 msg an address outside guest RAM is false, "or" still passes
+check u32 gameid == 1 and u32 gameid == 0x52365145 or u8 gameid == 0x52 msg "a and b or c" is "(a and b) or c"
+check u32 VIGetRetraceCount != 0 msg a tools/game_addrs.txt name (its first instruction)
+
+# variables and loops
+let id u32 gameid
+check u32 gameid == $id msg let
+check u32 gameid > $id-1 and u32 gameid < $id+1 msg $NAME+N and $NAME-N
+repeat 1000
+wait 0.1
+breakif file .thp
+end
+check file .thp msg breakif leaves the loop when the first movie (THP) is read
+mark
+until file .thp mash A timeout 60 msg a movie read after mark (A on the strap screen)

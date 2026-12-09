@@ -1,0 +1,15 @@
+# find the main menu at 60 Hz: screenshots every 100 fields from 3300
+3300 shot find_00
+3400 shot find_01
+3500 shot find_02
+3600 shot find_03
+3700 shot find_04
+3800 shot find_05
+3900 shot find_06
+4000 shot find_07
+4100 shot find_08
+4200 shot find_09
+4300 shot find_10
+4400 shot find_11
+4500 shot find_12
+4650 quit
