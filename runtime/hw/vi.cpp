@@ -9,6 +9,7 @@ static uint16_t s_regs[0x80];   // 0x100 bytes of 16-bit registers
 static uint64_t s_t0;           // timebase at half-line 0 of the current timing config
 static int s_evt = -1;
 uint32_t g_viFieldCount = 0;
+static int s_extraEvt = -1;     // the extra retrace (VI_RequestRetrace)
 
 static uint16_t& R(uint32_t off) { return s_regs[(off & 0xFF) / 2]; }
 
@@ -28,11 +29,13 @@ static uint32_t TotalHalfLines()
     return t ? t : 1050;
 }
 
-// A half-line lasts HLW samples of the video clock: 27 MHz, or 54 MHz for progressive scan
-// (VICLK, 0x6C bit 0), as in Dolphin's GetTicksPerHalfLine. NTSC interlaced: 429 x 2 / 27 MHz
-// x 1050 half-lines = 29.97 frames/s; PAL: 432, 1250 -> 25; NTSC 480p (54 MHz): each field is
-// a whole 1050-half-line frame -> 59.94. The rate was once guessed from the line count alone,
-// which took 480p (twice the half-lines of interlaced) for PAL and ran it at 50 Hz.
+// A half-line is HLW samples of the video clock: 27 MHz, or 54 MHz for progressive scan (VICLK,
+// 0x6C bit 0). GetTicksPerHalfLine in Dolphin uses the same rule.
+//   NTSC interlaced: 429 x 2 / 27 MHz x 1050 half-lines = 29.97 frames/s
+//   PAL:             432 x 2 / 27 MHz x 1250 half-lines = 25 frames/s
+//   NTSC 480p:       54 MHz, one frame of 1050 half-lines for each field = 59.94 frames/s
+// The number of lines is not sufficient to find the rate: 480p has two times the half-lines of
+// interlaced video.
 static double TicksPerHalfLine()
 {
     uint32_t hlw = R(0x06) & 0x1FF;
@@ -126,6 +129,31 @@ static void OnEvent(uint64_t absHl, int64_t)
     ScheduleNext();
 }
 
+// 120 fps (kernel/frame_pacing.cpp): an extra retrace interrupt at timebase `at` (at once if that
+// has passed). If a real one gives the frame back first, this one finds nothing to do. It raises the flag of an enabled retrace interrupt
+// (DI0 or DI1), which the game's retrace handler takes as a retrace.
+static int RetraceDI()
+{
+    for (int i = 0; i < 2; i++)
+        if ((R(0x30 + 4 * i) & 0x1000) && TargetHalfLine(i) < TotalHalfLines()) return i;
+    return -1;
+}
+
+static void OnExtraRetrace(uint64_t, int64_t)
+{
+    const int di = RetraceDI();
+    if (di < 0) return;
+    R(0x30 + 4 * di) |= 0x8000;
+    UpdateInterrupts();
+}
+
+void VI_RequestRetrace(uint64_t at)
+{
+    Sched_Cancel(s_extraEvt);
+    if (at <= Timebase_Now()) OnExtraRetrace(0, 0);
+    else Sched_ScheduleAt(s_extraEvt, at);
+}
+
 uint16_t VI_Read16(uint32_t off)
 {
     off &= 0xFF;
@@ -209,5 +237,6 @@ void VI_Init()
     R(0x6E) = 1;                                   // component cable plugged (progressive capable)
     s_t0 = Timebase_Now();
     s_evt = Sched_RegisterEvent("VI", OnEvent);
+    s_extraEvt = Sched_RegisterEvent("VI extra retrace", OnExtraRetrace);
     ScheduleNext();
 }

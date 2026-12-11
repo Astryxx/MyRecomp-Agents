@@ -1,10 +1,11 @@
-// BKR_FADE_TRACE=1: logs every screen fade the game starts (GameManager_StartFadeTo/From),
-// with the video field, colour, length in frames and the two callers above it, each step of
-// the world-change process (kernel/fps60.cpp), whose end fades the screen back in, the Flash
-// screens loaded and unloaded (kernel/world_change.cpp; a world change waits until none is
-// loaded) and the ActionScript functions scripts call on them (UIEngineUtils:AptCallFunction). Test aid for
-// fades that never end (a black screen where the game waits for something). Off by default:
-// the overrides then only add one flag check per fade.
+// BKR_FADE_TRACE=1 helps to find fades that do not end, for example a black screen while the game
+// waits. It writes these events to the log:
+// - each screen fade (GameManager_StartFadeTo/From) with the video field, color, length in frames
+//   and the two callers
+// - each step of the world-change process (kernel/world_change.cpp)
+// - each Flash screen that loads or unloads
+// - the ActionScript functions that scripts call (UIEngineUtils:AptCallFunction)
+// If it is off, the cost is one check for each fade.
 #include "memory.h"
 #include "../log.h"
 #include "../game_addrs.h"

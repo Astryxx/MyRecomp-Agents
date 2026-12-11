@@ -28,8 +28,8 @@ static bool KeepPreviousLog(const std::filesystem::path& log)
     return !ec;
 }
 
-// continueRun: the game restarted itself (a setting that needs a restart): add to this run's
-// log instead of starting a new one, so the restart doesn't push out the previous run's log.
+// continueRun: the program restarted itself to apply a setting. Continue the current log, so that
+// the log of the previous session is not lost.
 void Log_Open(const char* path, bool continueRun)
 {
     s_logStart = SDL_GetTicks();
@@ -77,8 +77,8 @@ void Fatal(const std::string& s)
     _Exit(1);
 }
 
-// The data folder changed (the launcher's first-run choice, kernel/paths.cpp): this run's log
-// continues at newPath, with what was written so far.
+// The data folder changed (the selection at the first start, kernel/paths.cpp). Move the log of
+// this session to newPath and continue there.
 void Log_MoveTo(const char* newPath)
 {
     namespace fs = std::filesystem;
@@ -91,7 +91,7 @@ void Log_MoveTo(const char* newPath)
     }
     if (!s_logPath.empty())
     {
-        // another drive can't take a rename: copy, then delete
+        // a rename to a different drive is not possible: copy the file, then delete it
         std::error_code ec;
         fs::rename(s_logPath, newPath, ec);
         if (ec && fs::copy_file(s_logPath, newPath, fs::copy_options::overwrite_existing, ec)) fs::remove(s_logPath, ec);

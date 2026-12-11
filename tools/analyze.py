@@ -72,7 +72,7 @@ class Analyzer:
         return self.words.get(a)
 
     def find_jumptable(self, bctr_addr, fstart):
-        """Recognise CodeWarrior switch dispatch preceding a bctr."""
+        """Recognize CodeWarrior switch dispatch preceding a bctr."""
         # Walk back looking for mtctr rX and the lwzx rX, rT, rI that produced it.
         regs = {}
         lwzx = None

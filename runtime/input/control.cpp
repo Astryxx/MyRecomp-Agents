@@ -1,15 +1,15 @@
-// Live control for test runs (--control <port>): a TCP server on 127.0.0.1 that takes script
-// lines (the input script language: "press A", "point 0.1 -0.2", "shot name", "+30 release A")
-// and queues them at the current video field. Extra commands:
-//   frame          replies with the current field
-//   luab <hex>     runs a compiled Lua 5.1 chunk (tools/luamini.py; the game has no Lua
-//                  parser) in the game's script state at the next frame (kernel/debug_lua.cpp)
-//   peek <addr> [n] replies with n (default 1, at most 64) big-endian words of guest memory from
-//                  addr (hex, MEM1 or MEM2 only), read without stopping the game
-//   screens        replies with the Flash screens loaded now (tag=swf, comma-separated;
-//                  kernel/world_change.cpp tracks them): shows open popups, dialogs and menus
-// Every line gets one reply: "ok <field it runs at>" or the field number.
-// Debug aid only: it is off unless --control is given, and it listens on loopback only.
+// Live control for test runs (--control <port>). A TCP server on 127.0.0.1 accepts lines of the
+// input script language, for example "press A", "point 0.1 -0.2", "shot name" and "+30 release A".
+// It adds them to the queue at the current video field. These commands are also available:
+//   frame           replies with the current field
+//   luab <hex>      runs a compiled Lua 5.1 chunk (tools/luamini.py) in the game at the next
+//                   frame (kernel/debug_lua.cpp)
+//   peek <addr> [n] replies with n big-endian words of guest memory (default 1, maximum 64).
+//                   addr is hexadecimal, in MEM1 or MEM2. The game does not stop.
+//   screens         replies with the loaded Flash screens as tag=swf, separated by commas. This
+//                   shows open dialogs and menus.
+// Each line gets one reply: "ok <field>" or the field number. The server is off unless --control
+// is given.
 #include "input.h"
 #include "../log.h"
 #include "../kernel/memory.h"

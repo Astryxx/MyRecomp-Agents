@@ -1,9 +1,11 @@
 #pragma once
-// "Make a bug report" (F1 > System, also in the launcher): one zip for a tester to send, in
-// bug_reports/ next to the exe. It holds the log and the previous run's log, config.ini, a
-// system.txt (version, game release, Windows, processor, memory, graphics card), this run's
-// last sound capture if there is one, and the save slot played last only when the player
-// asks for it.
+// "Make a bug report" (F1 > System and the launcher): writes one zip file to bug_reports/ in the
+// data folder. The file contains:
+// - the logs of this session and of the previous session
+// - config.ini
+// - system.txt: the versions of the program, the game and Windows, and the hardware
+// - the last sound recording of this session, if there is one
+// - the last used save slot, only if the player selects this option
 #include <string>
 
 // Starts writing a report on its own thread; false if one is already being written.

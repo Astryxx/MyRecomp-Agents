@@ -43,8 +43,8 @@ std::string Unescape(std::string_view s)
 
 using Table = std::unordered_map<std::string, std::array<std::string, kLanguages>>;
 
-// "@ English" starts an entry; "de Text" (two-letter code, a space, the text) gives a language;
-// '#' lines are comments
+// "@ English" starts an entry. "de Text" (language code, space, text) is a translation. Lines that
+// start with '#' are comments.
 Table Parse()
 {
     Table t;
@@ -115,5 +115,5 @@ std::string TRF(const char* english, std::initializer_list<std::string> args)
 
 const char* I18n_Disclaimer()
 {
-    return TR("The launcher and settings menu translations were made with AI and may contain mistakes.");
+    return TR("AI made the translations of the launcher and this menu. They can contain errors.");
 }

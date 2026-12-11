@@ -1,25 +1,24 @@
-// Typing the Sim's name with the PC keyboard (text_entry.h).
+// Enters the name of the Sim with the PC keyboard (text_entry.h). The on-screen keyboard is a
+// Flash screen (swf 0x0FEC306EF81EE78A), and UIKeyboard.lua controls it. The runtime calls the
+// functions of the movie in the same way as UIEngineUtils:AptCallFunction in Lua
+// (UIEngine_CallScreenFunction). The Lua binding at 0x80270000 first converts each argument with
+// AptValue_FromString.
+// - AddCharacter(c) adds a character. ASCII characters go in directly. The movie replaces an
+//   argument "$KEY_<set>_<nn>$" with the text of that key from the string table. The runtime uses
+//   this for accented letters, as the on-screen keys do (UIKeyboard:AddChar). The movie applies
+//   the length limit, which is 12 for the name.
+// - SubCharacter() deletes the last character.
+// - To accept or cancel, the runtime does the same as the check mark and the X. setVar of the
+//   movie stores String (from buildString) and Hit (0 or -1) in the Lua table of the screen and
+//   wakes its Lua loop (UIEngine_SetVariable). A change of the table from Lua does not wake it.
+// The sounds are the sounds of the on-screen buttons.
 //
-// The on-screen keyboard is a Flash screen (swf 0x0FEC306EF81EE78A) driven by UIKeyboard.lua.
-// Its keys go into the name field through the movie's own functions, called the way Lua's
-// UIEngineUtils:AptCallFunction calls them (UIEngine_CallScreenFunction; the Lua binding at
-// 0x80270000 converts each argument with AptValue_FromString first):
-//  - AddCharacter(c): ASCII goes in as itself; a "$KEY_<set>_<nn>$" argument is replaced by
-//    that key's text from the game's string table, which is how its own keys add letters
-//    (UIKeyboard:AddChar), and how the accented ones go in here. The movie keeps the length
-//    limit (12 for the name) and dims its keys when full.
-//  - SubCharacter(): deletes the last character.
-//  - accepting and cancelling do what its check mark and X do: the movie's setVar stores
-//    String (from its buildString; the result travels as a Flash value reference) and Hit
-//    (0 or -1) in the screen's Lua table and wakes its Lua loop (UIEngine_SetVariable;
-//    setting the table from Lua does not wake it).
-// The sounds are the ones its buttons play.
-// Only the characters the game's own keyboard can enter are typed (the KEY_1..4 strings of all
-// 33 language files of the three releases). Its accented letters are lower case, so a typed
-// accented capital goes in as its small letter; the game's font only draws capitals anyway.
+// The runtime accepts only characters that the on-screen keyboard can enter (the KEY_1 to KEY_4
+// strings in the 33 language files of the three discs). Its accented letters are lower case, so an
+// accented capital becomes a small letter. The font of the game draws all letters as capitals.
 //
-// With the game's language set to Japanese, Create-a-Sim opens a kana keyboard instead
-// (UIKeyboardJapan.lua, another swf): this does not apply to it.
+// If the language of the game is Japanese, Create-a-Sim opens a kana keyboard
+// (UIKeyboardJapan.lua, a different swf). This code does not apply to it.
 #include "text_entry.h"
 #include "../game_addrs.h"
 #include "../kernel/memory.h"

@@ -17,6 +17,7 @@
 #include "../save_transfer.h"
 #include "../audio/audio_out.h"
 #include "../bug_report.h"
+#include "../kernel/travel.h"
 #include "../log.h"
 
 #include <SDL3/SDL.h>
@@ -38,6 +39,7 @@ void Renderer_ResetSamplers();
 namespace
 {
 bool s_restartRequested = false;
+bool s_closeRequested = false;
 bool s_askRestart = false;          // open the "needs a restart" prompt next frame
 const char* s_help = nullptr;      // description of the hovered setting
 
@@ -122,21 +124,33 @@ void VideoTab(SettingsHost host)
 {
     Config& c = g_config;
     ImGui::SeparatorText(TR("Display"));
-    Check(host, TR("Fullscreen"), c.fullscreen, false, TR("Borderless fullscreen. F11 or Alt+Enter also toggle it."));
-    Check(host, "VSync", c.vsync, false, TR("Wait for the monitor's refresh. The game paces itself, so this is only needed against tearing."));
-    Check(host, TR("Widescreen (16:9)"), c.widescreen, true, TR("16:9 like the Wii's widescreen setting. Off: 4:3."));
-    // only the European release has a 50 Hz mode; greyed out once another release is installed
+    Check(host, TR("Fullscreen"), c.fullscreen, false, TR("Fills the screen without a window border. F11 and Alt+Enter "
+                                                          "change this setting during play."));
+    Check(host, "VSync", c.vsync, false, TR("Synchronizes the picture with the monitor to prevent tearing. The game does not "
+                                            "need it for its speed."));
+    Check(host, TR("Widescreen (16:9)"), c.widescreen, true, TR("Shows a 16:9 picture, as the widescreen setting of the Wii. "
+                                                                "Off: 4:3."));
+    ImGui::BeginDisabled(!c.widescreen);
+    Check(host, TR("Fill ultrawide screens"), c.ultrawide, false,
+          TR("Shows more of the world at the sides if the window is wider than 16:9 (21:9, 32:9), instead of black bars. The "
+             "HUD and menus stay 16:9 in the middle. Cutscenes keep their 16:9 picture."));
+    ImGui::EndDisabled();
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
+    ImGui::SliderInt(TR("Field of view"), &c.fovPercent, 75, 150, "%d%%", ImGuiSliderFlags_AlwaysClamp);
+    Help(TR("The angle of the camera. 100% is the view of the Wii. A higher value shows more of the world. Cutscenes do not "
+            "change. You do not need to restart the game."));
+    if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
+    // only the European release has a 50 Hz mode; grayed out once another release is installed
     const bool notPal = Region_Selected() && !IsPal();
     ImGui::BeginDisabled(notPal);
     Check(host, TR("PAL mode (50 Hz)"), c.pal50, true,
-          TR("European release only: the Wii's video runs at 50 Hz, interlaced, as on a PAL TV (the 60 fps option then "
-          "gives 50). Off (the default) is the Wii's PAL60 (EuRGB60) setting: 60 Hz, progressive. Dolphin has the same "
-          "setting."));
+          TR("European disc only. On: interlaced video at 50 Hz, as on a PAL television. The 60 fps option then gives 50 "
+             "fps. Off (default): progressive video at 60 Hz, as the PAL60 setting of the Wii."));
     ImGui::EndDisabled();
     if (notPal)
     {
         ImGui::SameLine();
-        ImGui::TextDisabled(TR("(European release only)"));
+        ImGui::TextDisabled("%s", TR("(European disc only)"));
     }
     static const int sizes[][2] = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 }, { 2560, 1440 }, { 3840, 2160 } };
     int sizeIdx = 0;
@@ -155,65 +169,69 @@ void VideoTab(SettingsHost host)
     const int scales[] = { 0, 1, 2, 3, 4, 5, 6 };
     const char* scaleNames[] = { TR("Auto (window size)"), "1x (640 x 528)", "2x (1280 x 1056)", "3x (1920 x 1584)", "4x (2560 x 2112)", "5x (3200 x 2640)", "6x (3840 x 3168)" };
     if (Combo(host, TR("Internal resolution"), c.internalScale, scales, scaleNames, 7, false,
-              TR("Resolution the game is rendered at. Auto: at least the size of the window, so the picture is never "
-              "stretched (as Dolphin's Auto). 1x is the Wii's own resolution and looks blocky in a large window.")))
+              TR("The resolution of the game picture. Auto uses at least the size of the window. 1x is the resolution of the "
+                 "Wii.")))
         Changed(host, false);
     Check(host, TR("Lower it when the graphics card falls behind"), c.autoResolution, false,
-          TR("Steps the internal resolution down while the graphics card can't keep the frame rate, and back up when "
-          "it can. Only the graphics card counts: a slow processor doesn't lower it."));
+          TR("Decreases the internal resolution while the graphics card cannot hold the frame rate, and increases it again "
+             "later. A slow processor does not change the resolution."));
     if (host == SettingsHost::InGame && c.autoResolution)
         if (int from = AutoRes_LoweredFrom())
             ImGui::TextDisabled(TR("Lowered for now: %dx instead of %dx."), AutoRes_CurrentScale(), from);
     const int msaas[] = { 1, 2, 4, 8 };
     const char* msaaNames[] = { TR("Off"), "2x", "4x", "8x" };
     if (Combo(host, TR("Anti-aliasing (MSAA)"), c.msaa, msaas, msaaNames, 4, false,
-              TR("Smooths the jagged edges of 3D objects. Costs graphics card time, more at high internal resolutions.")))
+              TR("Smooths the edges of 3D objects. This uses more of the graphics card. The cost increases with the internal "
+                 "resolution.")))
         Changed(host, false);
-    const int rates[] = { 30, 60 };
-    const char* rateNames[] = { TR("30 fps (as on a Wii)"), "60 fps" };
-    if (Combo(host, TR("Frame rate"), c.frameRate, rates, rateNames, 2, true,
-              TR("The Wii version is capped at 30 fps. 60 fps doubles the game's frame limit; game speed stays the same.")))
+    const int rates[] = { 30, 60, 120 };
+    const char* rateNames[] = { TR("30 fps (as on a Wii)"), "60 fps", "120 fps" };
+    if (Combo(host, TR("Frame rate"), c.frameRate, rates, rateNames, 3, true,
+              TR("The Wii game runs at 30 fps. 60 and 120 fps do not change the game speed. 120 fps needs a fast processor "
+                 "and a monitor with 120 Hz or more. Movies keep their own frame rate.")))
         Changed(host, true);
     const int anis[] = { 1, 2, 4, 8, 16 };
     const char* anisNames[] = { TR("Off (as the game sets it)"), "2x", "4x", "8x", "16x" };
     if (Combo(host, TR("Anisotropic filtering"), c.anisotropy, anis, anisNames, 5, false, TR("Sharper textures at grazing angles.")))
         Changed(host, false);
     Check(host, TR("Edge smoothing (FXAA)"), c.fxaa, false,
-          TR("Smooths the jagged edges anti-aliasing doesn't reach: leaves, fences, hair. Costs a little graphics time; "
-          "softens the picture slightly."));
+          TR("Smooths the edges that anti-aliasing does not change, for example leaves, fences and hair. The picture becomes "
+             "a little softer."));
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
     ImGui::SliderInt(TR("Sharpening"), &c.sharpen, 0, 100, c.sharpen ? "%d%%" : TR("Off"), ImGuiSliderFlags_AlwaysClamp);
-    Help(TR("Crisper textures and text, strongest where the picture is soft (low resolutions, FXAA). Applies when the "
-         "slider is released."));
+    Help(TR("Makes textures and text sharper. The effect is strongest at low resolutions and with FXAA. This applies when "
+            "you release the slider."));
     if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
     Check(host, TR("Compile shaders in the background"), c.asyncShaders, false,
-          TR("Avoids hitches when new effects appear; an object may then show up a frame late."));
+          TR("Compiles new shaders in the background, so the game does not stop when new effects appear. An object can then "
+             "appear one frame late."));
     Check(host, TR("Console copy filter"), c.copyFilter, false,
-          TR("Blends each line slightly with the lines above and below, as the Wii and Dolphin do. Off: sharper picture."));
-    Check(host, TR("Graphics on a second CPU core"), c.gpuThread, true, TR("Like Dolphin's dual core mode. Leave on unless debugging."));
+          TR("Blends each line with the lines above and below, as the Wii does. If it is off, the picture is sharper."));
+    Check(host, TR("Graphics on a second CPU core"), c.gpuThread, true, TR("Uses a separate CPU thread for graphics, as the dual core "
+                                                                           "mode of Dolphin. Keep this setting on."));
     {
         const int gpus[] = { 0, 1 };
         const char* gpuNames[] = { TR("High performance"), TR("Power saving") };
         int gpu = c.gpuPowerSaving ? 1 : 0;
         if (Combo(host, TR("Graphics card"), gpu, gpus, gpuNames, 2, true,
-                  TR("On a PC with two graphics cards (most gaming laptops): High performance uses the dedicated one, "
-                  "Power saving the one built into the processor (slower, but easier on the battery).")))
+                  TR("For a PC with two graphics cards, for example a laptop. High performance uses the dedicated card. "
+                     "Power saving uses the integrated card, which is slower and uses less power.")))
         {
             c.gpuPowerSaving = gpu == 1;
             Changed(host, true);
         }
     }
     Check(host, TR("HD texture packs"), c.texturePack, true,
-          TR("Dolphin-format packs in textures/<game ID> (e.g. R6QE69) next to the game, game/textures or Dolphin's Load/Textures."));
+          TR("Uses texture packs for Dolphin. Put them in textures/<game ID> (for example R6QE69) in the data folder, or in the Load/Textures folder of Dolphin."));
     if (ImGui::Button(TR("Open texture pack folder"))) OpenFolder(HiRes_PackFolder());
-    Help(TR("Opens the folder a downloaded pack goes in (it is made if it isn't there yet). Packs made for Dolphin "
-         "work as they are. Restart the game after adding one."));
+    Help(TR("Opens the folder for texture packs. If the folder does not exist, the program makes it. Packs for Dolphin work "
+            "without changes. Restart the game after you add a pack."));
     if (host == SettingsHost::InGame)
     {
         bool dump = g_dumpTextures;
         if (ImGui::Checkbox(TR("Dump textures"), &dump)) g_dumpTextures = dump;
-        Help(TR("For making texture packs: saves every texture the game shows, once each, as a PNG named the way "
-             "packs expect. Only while the game runs; it is off again at the next start."));
+        Help(TR("For texture pack authors: saves each texture one time as a PNG file with the correct name for a pack. This "
+                "option is off again at the next start."));
         if (dump || std::filesystem::exists(HiRes_DumpFolder()))
         {
             ImGui::SameLine();
@@ -223,7 +241,7 @@ void VideoTab(SettingsHost host)
 
     ImGui::SeparatorText(TR("Frame-rate counter"));
     Check(host, TR("Show frame rate"), c.showFps, false,
-          TR("Frames per second the game draws (30 or 60 with the Frame rate setting), in a corner of the window."));
+          TR("Shows the number of frames each second in a corner of the window."));
     ImGui::BeginDisabled(!c.showFps);
     const int corners[] = { 0, 1 };
     const char* cornerNames[] = { TR("Top left"), TR("Top right") };
@@ -255,16 +273,16 @@ void WiiRemoteSection(SettingsHost host)
     ImGui::SeparatorText(TR("Wii Remote"));
     bool was = c.realRemote;
     Check(host, TR("Use a real Wii Remote"), c.realRemote, false,
-          TR("A Wii Remote (with its Nunchuk) over Bluetooth (pair it with the button below), or a Mayflash DolphinBar in "
-          "mode 4. Point at the screen with a sensor bar (the DolphinBar is one); the buttons, pointer, shakes, Nunchuk "
-          "and rumble all work. The keyboard, mouse and gamepads keep working too."));
+          TR("Uses a Wii Remote and Nunchuk over Bluetooth, or a Mayflash DolphinBar in mode 4. Press the button below to "
+             "pair a Wii Remote. You need a sensor bar for the pointer (the DolphinBar is one). The keyboard, mouse and "
+             "gamepads continue to work."));
     if (was != c.realRemote) RealRemote_Apply();
     ImGui::BeginDisabled(!c.realRemote);
     const int bar[] = { 1, 0 };
     const char* barNames[] = { TR("Above the screen"), TR("Below the screen") };
     int above = c.sensorBarAbove ? 1 : 0;
     if (Combo(host, TR("Sensor bar"), above, bar, barNames, 2, false,
-              TR("Where the sensor bar sits, as in the Wii's own settings: the pointer is aimed for it.")))
+              TR("The position of the sensor bar, as in the settings of the Wii. The game uses it to calculate the pointer.")))
         c.sensorBarAbove = above != 0;
     ImGui::EndDisabled();
     if (WiimotePair_Supported())
@@ -281,9 +299,9 @@ void WiiRemoteSection(SettingsHost host)
             WiimotePair_Start();
         }
         ImGui::EndDisabled();
-        Help(TR("Press this, then the red SYNC button under the remote's battery cover. Pairs the remote with this PC "
-             "(Windows' own \"Add a device\" asks for a PIN that can't be typed). Pairing again replaces an old "
-             "pairing of the remote. Not needed for a DolphinBar."));
+        Help(TR("Press this button, then press the red SYNC button below the battery cover of the Wii Remote. This replaces "
+                "an old pairing. Windows cannot pair a Wii Remote in its own settings, because it asks for a PIN. A "
+                "DolphinBar does not need this step."));
         const std::string pair = WiimotePair_Status();
         if (!pair.empty()) ImGui::TextWrapped("%s", pair.c_str());
     }
@@ -296,9 +314,8 @@ void DsuSection(SettingsHost host)
     ImGui::SeparatorText(TR("Motion controller (DSU)"));
     bool was = c.dsuEnabled;
     Check(host, TR("Use a DSU motion controller"), c.dsuEnabled, false,
-          TR("Reads a controller with a gyro through a DSU server, the protocol Dolphin's DSU Client uses: DS4Windows "
-          "(PlayStation pads), BetterJoy (Joy-Cons, Switch Pro), SteamDeckGyroDSU, or a phone app. Start the server "
-          "first; it does not need to run on this PC."));
+          TR("Uses a motion controller through a DSU server, as Dolphin does: DS4Windows (PlayStation), BetterJoy (Nintendo "
+             "Switch), SteamDeckGyroDSU, or a phone app. Start the server first. It can run on a different device."));
     if (was != c.dsuEnabled) Dsu_Apply();
     ImGui::BeginDisabled(!c.dsuEnabled);
     static char server[128] = {};
@@ -312,30 +329,32 @@ void DsuSection(SettingsHost host)
         Changed(host, false);
         Dsu_Apply();
     }
-    Help(TR("Address and port of the DSU server. 127.0.0.1:26760 is this PC with the usual port; for a phone, its "
-         "address as the app shows it."));
+    Help(TR("The address and port of the DSU server. 127.0.0.1:26760 is this PC with the default port. For a phone, enter "
+            "the address that the app shows."));
     const int slots[] = { 1, 2, 3, 4 };
     const char* slotNames[] = { "1", "2", "3", "4" };
-    if (Combo(host, TR("Controller slot"), c.dsuSlot, slots, slotNames, 4, false, TR("Which of the server's controllers to use (most servers put the first in slot 1).")))
+    if (Combo(host, TR("Controller slot"), c.dsuSlot, slots, slotNames, 4, false, TR("The controller slot on the server. Most servers put the "
+                                                                                     "first controller in slot 1.")))
         Dsu_Apply();
     Check(host, TR("Buttons and sticks"), c.dsuButtons, false,
-          TR("Its buttons and sticks work like a gamepad's (the Gamepad bindings above). Turn off when the same controller "
-          "is also seen as a gamepad (DS4Windows and BetterJoy can do both)."));
+          TR("The buttons and sticks operate as a gamepad (the Gamepad bindings above). Turn this off if the PC also detects "
+             "the same controller as a gamepad. This can occur with DS4Windows and BetterJoy."));
     ImGui::BeginDisabled(!c.dsuButtons);
     Check(host, TR("Invert the sticks' up and down"), c.dsuInvertY, false,
-          TR("For apps that send the sticks upside down (pushing up walks down), such as DSUController on iPhone."));
+          TR("For apps that send inverted sticks, for example DSUController on iPhone."));
     ImGui::EndDisabled();
     Check(host, TR("Point by turning the controller"), c.dsuPointer, false,
-          TR("The gyro moves the Wii Remote pointer: turn left and right, tilt up and down. The touchpad button "
-          "recentres it."));
+          TR("The gyro moves the pointer. Turn the controller left and right, and tilt it up and down. The touchpad button "
+             "centers the pointer."));
     ImGui::BeginDisabled(!c.dsuPointer);
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
     ImGui::SliderInt(TR("Pointer speed"), &c.dsuPointerSpeed, 25, 300, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    Help(TR("How far the pointer moves for a turn. 100%: about 40 degrees across the screen."));
+    Help(TR("The pointer speed. At 100%, a turn of about 40 degrees moves the pointer across the screen."));
     if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
     ImGui::EndDisabled();
     Check(host, TR("Shake with the controller"), c.dsuMotion, false,
-          TR("Its accelerometer is the Wii Remote's: shake or swing it as you would the remote."));
+          TR("The accelerometer of the controller replaces the accelerometer of the Wii Remote. Shake or swing the "
+             "controller as you would the remote."));
     ImGui::EndDisabled();
     if (c.dsuEnabled) ImGui::TextDisabled("%s", Dsu_Status().c_str());
 }
@@ -345,14 +364,14 @@ void InputTab(SettingsHost host)
     Config& c = g_config;
     ImGui::SeparatorText(TR("Controller"));
     Check(host, TR("Rumble"), c.rumble, false, TR("Vibrate the controller where the Wii Remote would rumble."));
-    ImGui::TextDisabled(TR("Left stick: move the Sim. Right stick: the pointer. Both stick clicks: these settings."));
+    ImGui::TextDisabled("%s", TR("Left stick: move the Sim. Right stick: the pointer. Both stick clicks: these settings."));
     ImGui::SeparatorText(TR("Mouse camera"));
-    ImGui::TextWrapped(TR("Hold the middle mouse button (\"Turn camera\" in Buttons below) and move the mouse to turn the "
-                       "camera; up and down tilt it. The pointer stays where it was. A click without moving still "
-                       "centres the camera (Nunchuk C). The game's own camera invert option applies too."));
+    ImGui::TextWrapped("%s", TR("To turn the camera, hold the middle mouse button (\"Turn camera\" in Buttons below) and move the "
+                          "mouse. The pointer does not move. A click without a movement centers the camera (Nunchuk C). The "
+                          "camera invert option of the game also applies."));
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
     ImGui::SliderInt(TR("Turn speed"), &c.mouseCameraSpeed, 25, 300, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    Help(TR("How far the camera turns for a mouse movement. 100%: a quarter of a degree per pixel."));
+    Help(TR("The camera speed. At 100%, the camera turns a quarter of a degree for each pixel of mouse movement."));
     if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
     Check(host, TR("Invert up and down"), c.mouseCameraInvertY, false, TR("Moving the mouse up tilts the camera the other way."));
     WiiRemoteSection(host);
@@ -406,7 +425,7 @@ void InputTab(SettingsHost host)
             if (i == kCameraDragControl)
             {
                 ImGui::AlignTextToFramePadding();
-                ImGui::TextDisabled(TR("(mouse only)"));
+                ImGui::TextDisabled("%s", TR("(mouse only)"));
             }
             else if (ImGui::BeginCombo("##pad", TR(kPadButtonLabels[cur])))
             {
@@ -423,7 +442,7 @@ void InputTab(SettingsHost host)
 
             ImGui::TableNextColumn();
             if (s_keyCapture == i)
-                ImGui::TextColored(ImGui::GetStyle().Colors[ImGuiCol_CheckMark], TR("Press a key or mouse button (Esc cancels)"));
+                ImGui::TextColored(ImGui::GetStyle().Colors[ImGuiCol_CheckMark], "%s", TR("Press a key or mouse button (Esc cancels)"));
             else
             {
                 if (ImGui::Button(TR("Set"))) { s_keyCapture = i; s_keyCaptureAdd = false; s_keyCaptureArmed = false; }
@@ -445,7 +464,7 @@ void InputTab(SettingsHost host)
         for (int i = 0; i < kControlCount; i++) c.padBind[i].clear(), c.keyBind[i].clear();
         BindingsChanged(host);
     }
-    ImGui::TextDisabled(TR("Keyboard: WASD the Nunchuk stick, IJKL the pointer, E shakes the Wii Remote, Q the Nunchuk."));
+    ImGui::TextDisabled("%s", TR("Keyboard: WASD the Nunchuk stick, IJKL the pointer, E shakes the Wii Remote, Q the Nunchuk."));
 }
 
 void AudioTab(SettingsHost host)
@@ -454,8 +473,7 @@ void AudioTab(SettingsHost host)
     ImGui::SeparatorText(TR("Audio"));
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
     ImGui::SliderInt(TR("Master volume"), &c.masterVolume, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    Help(TR("Volume of everything the game plays. Music, sound effects and voices have their own sliders in the game's "
-         "Options menu (pause the game)."));
+    Help(TR("The volume of all sound. The Options menu of the game has separate volumes for music, effects and voices."));
     if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
     {
         // the list is read when it opens (devices can come and go while the game runs)
@@ -483,8 +501,8 @@ void AudioTab(SettingsHost host)
         }
         else
             listOpen = false;
-        Help(TR("Where the game's sound plays. System default follows the device Windows plays on, also when that "
-             "changes while you play. A chosen device that is unplugged falls back to the default until it is back."));
+        Help(TR("The device that plays the sound. System default uses the default device of Windows and follows its changes. "
+                "If you disconnect the selected device, the game uses the default device until you connect it again."));
         if (changed)
         {
             AudioOut_SetDevice(c.audioDevice);
@@ -492,14 +510,14 @@ void AudioTab(SettingsHost host)
         }
     }
     Check(host, TR("Swap left and right"), c.audioSwap, false,
-          TR("For speakers or headphones that are wired the wrong way round."));
+          TR("Exchanges the left and right channels, for speakers or headphones with reversed wiring."));
 
     if (host == SettingsHost::InGame)
     {
         ImGui::SeparatorText(TR("Report a sound problem"));
         if (ImGui::Button(TR("Save the last 20 seconds of sound"))) AudioOut_RequestCapture();
-        Help(TR("Heard a glitch? Save right after it (Ctrl+Shift+A does the same without opening this menu). The sound "
-             "the game made, the sound sent to your speakers and any hiccups go to the audio_captures folder."));
+        Help(TR("Saves the last seconds of sound to the audio_captures folder, for a report about a sound problem. Use it "
+                "within some seconds of the problem. Ctrl+Shift+A does the same without this menu."));
         std::string last = AudioOut_LastCapture();
         if (!last.empty())
         {
@@ -535,7 +553,7 @@ void SaveDataSection(SettingsHost host)
         for (auto& ch : url) if (ch == '\\') ch = '/';
         SDL_OpenURL(url.c_str());
     }
-    Help(TR("Opens the folder with the game's save files (MSM_00.bin to MSM_02.bin for the three slots)."));
+    Help(TR("Opens the folder that contains the save files (MSM_00.bin to MSM_02.bin for the three slots)."));
     for (size_t i = 0; i < s_dolphins.size(); i++)
     {
         const auto& d = s_dolphins[i];
@@ -545,12 +563,12 @@ void SaveDataSection(SettingsHost host)
         ImGui::BeginDisabled(!d.hasSave);
         if (ImGui::Button(TR("Import from Dolphin"))) s_confirmImport = d.dir;
         ImGui::EndDisabled();
-        Help(TR("Replaces your saves with Dolphin's MySims Agents saves at the next start. Your current saves are copied to "
-             "save_backups first."));
+        Help(TR("Replaces your saves with the Dolphin saves at the next start. The program first makes a backup of your "
+                "saves in save_backups."));
         ImGui::SameLine();
         if (ImGui::Button(TR("Export to Dolphin"))) s_confirmExport = d.dir;
-        Help(TR("Copies your saves into this Dolphin folder, so Dolphin continues where you are. Dolphin's own saves for "
-             "this game are copied to save_backups first. Close Dolphin before exporting."));
+        Help(TR("Copies your saves to this Dolphin folder. The program first makes a backup of the Dolphin saves in "
+                "save_backups. Close Dolphin before you export."));
         ImGui::PopID();
     }
     ImGui::BeginDisabled(s_picking);
@@ -569,8 +587,8 @@ void SaveDataSection(SettingsHost host)
             nullptr, SDL_GetKeyboardFocus(), nullptr, false);
     }
     ImGui::EndDisabled();
-    Help(TR("Pick a Dolphin user folder, a Wii NAND backup (the folder with title/), or the folder with MSM_00.bin. Only "
-         "saves of the installed release (USA R6QE, Europe R5XP or Japan R5XJ) are found."));
+    Help(TR("Select a Dolphin user folder, a Wii NAND backup (the folder that contains title/), or the folder that contains "
+            "MSM_00.bin. The saves must be for the installed disc (USA R6QE, Europe R5XP or Japan R5XJ)."));
     if (!s_saveMessage.empty()) ImGui::TextWrapped("%s", s_saveMessage.c_str());
 
     if (!s_confirmImport.empty()) ImGui::OpenPopup(TR("Import saves"));
@@ -580,8 +598,10 @@ void SaveDataSection(SettingsHost host)
     {
         ImGui::TextUnformatted(TR("Replace your saves with the ones in:"));
         ImGui::TextDisabled("%s", s_confirmImport.c_str());
-        ImGui::TextUnformatted(host == SettingsHost::InGame ? TR("Your current saves are backed up first. The game restarts.")
-                                                            : TR("Your current saves are backed up first, when the game starts."));
+        ImGui::TextUnformatted(host == SettingsHost::InGame ? TR("The program first makes a backup of your current saves. "
+                                                                 "Then the game restarts.")
+                                                            : TR("The program makes a backup of your current saves when the "
+                                                                 "game starts."));
         if (ImGui::Button(TR("Import")))
         {
             if (SaveTransfer_StageImport(s_confirmImport, s_saveMessage) && host == SettingsHost::InGame) s_restartRequested = true;
@@ -595,9 +615,10 @@ void SaveDataSection(SettingsHost host)
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(TR("Export saves"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::TextUnformatted(TR("Copy your saves into Dolphin's folder?"));
+        ImGui::TextUnformatted(TR("Copy your saves to the Dolphin folder?"));
         ImGui::TextDisabled("%s", s_confirmExport.c_str());
-        ImGui::TextUnformatted(TR("Dolphin's saves for this game are backed up first. Close Dolphin before exporting."));
+        ImGui::TextUnformatted(TR("The program first makes a backup of the Dolphin saves for this game. Close Dolphin before "
+                                  "you export."));
         if (ImGui::Button(TR("Export")))
         {
             SaveTransfer_Export(s_confirmExport, s_saveMessage);
@@ -635,13 +656,13 @@ void UpdateInstallControls(SettingsHost host, bool banner)
         else if (!in.message.empty()) ImGui::TextDisabled("%s", in.message.c_str());
         if (Update_Get().state != UpdateState::Available) break;
         if (ImGui::Button(TR("Download and install"))) Update_Download();
-        tip(TR("Downloads the new version from the project's GitHub page, checks it, and installs it when the game "
-            "starts again (you choose when). Your settings, saves and installed game stay; the game is rebuilt "
-            "for the new version on the first start, as after any update."));
+        tip(TR("Downloads the new version from GitHub and checks it. The program installs it at the next start. Your "
+               "settings, saves and installed game do not change. The launcher then builds the game again for the new "
+               "version."));
         ImGui::SameLine();
         if (ImGui::Button(TR("Open the download page"))) Update_OpenPage();
-        tip(TR("Opens the release on GitHub in your web browser, to read what changed or to update by hand: download "
-            "the zip and unpack it over this folder."));
+        tip(TR("Opens the release on GitHub in your web browser. You can read the changes there. To update without the "
+               "updater, download the zip file and extract it over this folder."));
         break;
     case InstallState::Downloading:
     {
@@ -673,7 +694,7 @@ void UpdateInstallControls(SettingsHost host, bool banner)
         if (ImGui::BeginPopupModal(TR("Install the update?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::TextUnformatted(TR("The game closes and starts again with the new version."));
-            ImGui::TextColored(orange, TR("Progress since your last save is lost."));
+            ImGui::TextColored(orange, "%s", TR("Progress since your last save is lost."));
             if (ImGui::Button(TR("Restart now")))
             {
                 std::string err;
@@ -693,8 +714,8 @@ void UpdatesSection(SettingsHost host)
     Config& c = g_config;
     ImGui::SeparatorText(TR("Updates"));
     Check(host, TR("Check for updates at start"), c.updateCheck, false,
-          TR("Looks for a newer release of MyRecomp - Agents on GitHub when the game starts (one request to "
-          "api.github.com; nothing about you or your PC is sent). Nothing is downloaded or installed unless you ask."));
+          TR("Looks for a new release on GitHub when the game starts. The program sends one request to api.github.com, "
+             "without data about you or your PC. It downloads and installs an update only when you tell it to."));
     UpdateInfo u = Update_Get();
     ImGui::BeginDisabled(u.state == UpdateState::Checking);
     if (ImGui::Button(TR("Check now"))) Update_CheckNow();
@@ -715,24 +736,70 @@ void UpdatesSection(SettingsHost host)
         ImGui::BeginDisabled(skipped);
         if (ImGui::Button(skipped ? TR("Skipped") : TR("Skip this version"))) Update_SkipThisVersion();
         ImGui::EndDisabled();
-        Help(TR("Don't mention this release again; a later one will still be shown."));
+        Help(TR("Hides the notice for this release. The program shows newer releases."));
     }
     ImGui::TextDisabled(TR("Version %s, from github.com/%s"), g_version, Update_RepoName());
+}
+
+// Enhancements > Travel, in game: one button per place (kernel/travel.cpp)
+void TravelControls()
+{
+    TravelState t = Travel_GetState();
+    ImGui::Indent();
+    if (!t.reported)
+        ImGui::TextDisabled("%s", TR("Asking the game..."));
+    else if (!t.storyDone)
+        ImGui::TextDisabled("%s", TR("Finish the story first: these places open after the ending."));
+    else
+    {
+        ImGui::BeginDisabled(!t.canTravel);
+        for (int i = 0; i < kTravelPlaceCount; i++)
+        {
+            if (i) ImGui::SameLine();
+            bool here = t.here == kTravelPlaces[i].refspec;
+            ImGui::BeginDisabled(here);
+            if (ImGui::Button((std::string(TR(kTravelPlaces[i].name)) + "##travel" + std::to_string(i)).c_str()))
+            {
+                Travel_Go(i);
+                s_closeRequested = true;
+            }
+            ImGui::EndDisabled();
+        }
+        ImGui::EndDisabled();
+        if (!t.canTravel)
+            ImGui::TextDisabled("%s", TR("Not right now: wait until the cutscene, menu or loading screen is over."));
+    }
+    ImGui::Unindent();
 }
 
 void EnhancementsTab(SettingsHost host)
 {
     Config& c = g_config;
     ImGui::SeparatorText(TR("Enhancements"));
-    ImGui::TextWrapped(TR("Changes to the game itself, for replaying it your way. All are off by default, as on a Wii, "
-                       "and take effect right away."));
+    ImGui::TextWrapped("%s", TR("These options change the game. All of them are off by default. You do not need to restart the "
+                          "game."));
     ImGui::Spacing();
     Check(host, TR("Unlock all minigames at the arcade"), c.unlockArcade, false,
-          TR("The arcade machine offers every lockpicking, forensics and hacking puzzle, not only the ones you have "
-          "unlocked. Nothing else changes."));
+          TR("The arcade machine offers all lockpicking, forensics and hacking puzzles, not only the unlocked puzzles."));
     Check(host, TR("Unlock everything"), c.unlockEverything, false,
-          TR("The game's own developer switch: every arcade minigame and every build-mode item, as if you had "
-          "earned them all. Turned off again, the arcade and the build menu list only what you have earned."));
+          TR("Uses the developer switch of the game to unlock all arcade minigames and all build-mode items. If you turn it "
+             "off, the game shows only the items that you unlocked."));
+    // the story places have no way back of their own: keep the way home while the player is at one
+    bool away = false;
+    if (host == SettingsHost::InGame && c.travelStoryPlaces)
+    {
+        TravelState t = Travel_GetState();
+        for (int i = 0; t.reported && i < kTravelPlaceCount - 1; i++) away |= t.here == kTravelPlaces[i].refspec;
+    }
+    ImGui::BeginDisabled(away);
+    Check(host, TR("Travel to the story places after the story"), c.travelStoryPlaces, false,
+          TR("After the story, the Harrier on the HQ roof can take you back to Zoe's mansion, the temple and the ski lodge. "
+             "In the game, this tab has buttons that take you there from all places, and back to HQ. A save that you make at "
+             "one of these places loads there. This option has no effect before the end of the story."));
+    ImGui::EndDisabled();
+    if (away) ImGui::TextDisabled("%s", TR("Go back to HQ before you turn this off. These places have no other way back to "
+                                           "HQ."));
+    if (host == SettingsHost::InGame && c.travelStoryPlaces) TravelControls();
 }
 
 void SystemTab(SettingsHost host)
@@ -746,11 +813,11 @@ void SystemTab(SettingsHost host)
     const bool japan = Region_Selected() && IsJapan();
     // the launcher and this menu switch at once; the game's own text at the next start
     if (Combo(host, TR("Language"), c.language, langs, langNames, 7, true,
-              TR("Language of the game's text and menus (the Wii system language) and of the launcher and this menu. "
-                 "The Japanese release is always in Japanese, as on a Japanese Wii; the European one also asks at "
-                 "every start.")))
+              TR("Language of the game, the launcher and this menu. The Japanese disc is always in Japanese. The European "
+                 "disc also asks for a language at each start.")))
         Changed(host, true);
-    if (japan) ImGui::TextDisabled(TR("The Japanese release is always in Japanese; this changes only the launcher and this menu."));
+    if (japan) ImGui::TextDisabled("%s", TR("The Japanese disc always uses Japanese. This setting changes the launcher and this "
+                                      "menu."));
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", I18n_Disclaimer());
     ImGui::PopTextWrapPos();
@@ -759,11 +826,11 @@ void SystemTab(SettingsHost host)
 
     ImGui::SeparatorText(TR("Start-up"));
     Check(host, TR("Quick start"), c.quickStart, false,
-          TR("Skips the EA logo and the intro comic and presses A on the strap and title screens, so the main menu "
-          "appears in seconds. Takes effect at the next start."));
+          TR("Skips the EA logo and the intro comic, and presses A on the strap and title screens. The main menu opens after "
+             "some seconds. This applies from the next start."));
     Check(host, TR("Skip the launcher"), c.skipLauncher, false,
-          TR("Start straight into the game. The launcher still opens when the game needs installing or rebuilding "
-          "(after an update), and when you hold Shift while starting the game. Takes effect at the next start."));
+          TR("Starts the game without the launcher. The launcher opens if the game must be installed or built, or if you "
+             "hold Shift at the start. This applies from the next start."));
 
     ImGui::SeparatorText(TR("Report a problem"));
     {
@@ -771,9 +838,9 @@ void SystemTab(SettingsHost host)
         ImGui::BeginDisabled(BugReport_Busy());
         if (ImGui::Button(TR("Make a bug report"))) BugReport_Start(withSaves);
         ImGui::EndDisabled();
-        Help(TR("Puts the game's logs (this run and the one before), your settings and your PC's processor, memory "
-             "and graphics card into one zip in the bug_reports folder, to send with a few words on what happened. "
-             "The logs and settings include folder names on your PC."));
+        Help(TR("Makes a zip file in the bug_reports folder. It contains the logs of the last two sessions, your settings, "
+                "and the processor, memory and graphics card of your PC. Send it with a short description of the problem. "
+                "The logs and settings contain folder names of your PC."));
         ImGui::SameLine();
         ImGui::Checkbox(TR("Include my saves"), &withSaves);
         Help(TR("Adds the save slot you played last, for problems in a particular place of the game."));
@@ -788,12 +855,12 @@ void SystemTab(SettingsHost host)
     ImGui::SeparatorText(TR("Interface"));
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
     ImGui::SliderInt(TR("Menu size"), &c.menuSize, 50, 200, "%d%%", ImGuiSliderFlags_AlwaysClamp);
-    Help(TR("Size of this menu, its text and the other overlays. 100% is the automatic size, which grows with the window. "
-         "Applies when the slider is released."));
+    Help(TR("The size of this menu and the other overlays. 100% is the automatic size for the window. This applies when you "
+            "release the slider."));
     if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
     Check(host, TR("Show \"Press F1\" hint at start"), c.startHint, false,
-          TR("A small notice for the first seconds of play saying that F1 (or both stick clicks) opens this menu. "
-          "Not shown again once the menu has been opened."));
+          TR("Shows at the start of the game that F1, or a click of the two sticks, opens this menu. The hint does not "
+             "appear again after you open the menu."));
     UpdatesSection(host);
     SaveDataSection(host);
     ImGui::Spacing();
@@ -801,10 +868,10 @@ void SystemTab(SettingsHost host)
     ImGui::TextDisabled("%s (%s)", Paths_Data().string().c_str(), Paths_Portable() ? TR("portable install") : TR("in AppData"));
     if (ImGui::Button(TR("Open data folder"))) OpenFolder(Paths_Data());
     Help(Paths_Portable()
-             ? TR("Settings, saves, the installed game, screenshots and logs are kept in the game's own folder "
-                  "(portable.txt there makes it portable).")
-             : TR("Settings, saves, the installed game, screenshots and logs are kept here, in your user folder; "
-               "the game's own folder holds only the program."));
+             ? TR("The game folder contains the settings, the saves, the installed game, the screenshots and the logs "
+                  "(portable installation).")
+             : TR("This folder in your user folder contains the settings, the saves, the installed game, the screenshots and "
+                  "the logs. The game folder contains only the program."));
     ImGui::TextDisabled(TR("Settings file: %s"), Config_Path().c_str());
 }
 }   // namespace
@@ -847,8 +914,8 @@ void SettingsUI_Draw(SettingsHost host)
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(TR("Restart needed"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::Text(TR("This setting needs a restart. Restart the game?"));
-        ImGui::TextDisabled(TR("Your progress is saved whenever the game saves; unsaved progress is lost."));
+        ImGui::Text("%s", TR("This setting needs a restart. Restart the game?"));
+        ImGui::TextDisabled("%s", TR("You keep the progress of your last save. You lose the progress after it."));
         ImGui::Spacing();
         if (ImGui::Button(TR("Restart now")))
         {
@@ -863,6 +930,13 @@ void SettingsUI_Draw(SettingsHost host)
 
 bool SettingsUI_CapturingKey() { return s_keyCapture >= 0; }
 
+bool SettingsUI_TakeCloseRequest()
+{
+    bool r = s_closeRequested;
+    s_closeRequested = false;
+    return r;
+}
+
 bool SettingsUI_TakeRestartRequest()
 {
     bool r = s_restartRequested;
@@ -872,8 +946,8 @@ bool SettingsUI_TakeRestartRequest()
 
 void SettingsUI_DrawVersion()
 {
-    // right-aligned after the footer's last item; left out when it does not fit (font widths
-    // differ between systems; the log and the launcher show it too)
+    // Right-aligned after the last item of the footer. If there is no space, it is not shown. The
+    // log and the launcher also show the version.
     ImGui::SameLine();
     float pad = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(g_version).x;
     if (pad < 0) return;
@@ -902,10 +976,10 @@ void SettingsUI_LoadFont()
             break;
         }
     if (!loaded) fonts->AddFontDefault();
-    // Japanese (the Japanese translation, Japanese file names): Noto Sans JP from the fonts folder
-    // shipped with the program (in a dev build, packaging/fonts), else one of Windows' own. It is
-    // merged into the font above, which keeps the Latin letters; ImGui 1.92 rasterizes glyphs when
-    // they are first drawn, so the large font costs nothing until Japanese text appears.
+    // Japanese text: Noto Sans JP from the fonts folder (development build: packaging/fonts), or
+    // else a Windows font. It is merged into the font above, which supplies the Latin letters.
+    // ImGui creates a glyph when it draws it for the first time, so the size of the font has no
+    // cost until Japanese text appears.
     const std::filesystem::path exe = Paths_Exe();
     std::vector<std::filesystem::path> jp = { exe / "fonts" / "NotoSansJP-Regular.otf",
                                               exe.parent_path() / "packaging" / "fonts" / "NotoSansJP-Regular.otf" };

@@ -1,16 +1,17 @@
-# Game addresses the runtime and the recompiler use: MySims Agents R6QE69 (USA, rev 0),
-# R5XP69 (Europe, rev 0) and R5XJ13 (Japan, rev 0).
-# tools/game_addrs.py writes runtime/game_addrs.inc from this; refer to them by name, never
-# by number. The discs have no ELF: every R6QE69 entry is a hex address found by reading the
-# game's code; the R5XP69 and R5XJ13 columns were matched from R6QE69 by code.
+# Game addresses that the runtime and the recompiler use, for revision 0 of the three discs: R6QE69
+# (USA), R5XP69 (Europe) and R5XJ13 (Japan). tools/game_addrs.py writes runtime/game_addrs.inc from
+# this file. The code uses the names, not the numbers.
+#
+# The discs have no symbols. The R6QE69 addresses come from an analysis of the game code. The other
+# two columns come from a comparison of the code with R6QE69.
 #
 #   NAME  KIND  R6QE69  R5XP69  R5XJ13  [description]
 #
-# One address per release, in tools/regions.py order. (A single non-hex word instead names
-# a function in each release's dtk symbols.txt.)
-# KIND: func  function start, overridden in the runtime (PPC_OVERRIDE(NAME)) or called
+# The columns have the sequence of tools/regions.py. A single word that is not a hexadecimal number
+# is the name of a function in symbols.txt of each disc.
+# KIND: func  start of a function that the runtime overrides (PPC_OVERRIDE(NAME)) or calls
 #       code  instruction (recompiler patches and probes)
-#       data  variable in main.dol's data or bss
+#       data  variable in the data or bss section of main.dol
 
 # ---------------------------------------------------------------- OS (runtime/kernel)
 OSSaveContext             func 0x80400EE8 0x80400EFC 0x80400DA8
@@ -70,7 +71,7 @@ WPADStartFastSimpleSync   func 0x8046C164 0x8046C178 0x8046C024   b WUD fast sim
 WPADStopSimpleSync        func 0x8046C168 0x8046C17C 0x8046C028   b WUDStopSyncSimple
 KPADRead                  func 0x8046756C 0x80467580 0x8046742C   li r6,0; li r7,0; b KPADiRead
 
-# ---------------------------------------------------------------- Not hooked by Castaway, but useful
+# ---------------------------------------------------------------- Controller library, not used by the runtime
 # WPADStartSimpleSync?     0x8046C160 0x8046C174 0x8046C020  b __wudStartSyncDevice(0, 3, 0, 0); called by the game (0x8008571C)
 # WPADStartClearDevice     0x8046C16C 0x8046C180 0x8046C02C  b WUDStartClearDevice ("WUDStartClearDevice()" log)
 # WPADSet?SyncCallback     0x8046C174 0x8046C188 0x8046C034  b WUD setter for slot +4 (logs "WUDSetSyncDeviceCallback")
@@ -78,14 +79,13 @@ KPADRead                  func 0x8046756C 0x80467580 0x8046742C   li r6,0; li r7
 # WPADRegisterAllocator    0x8046C17C 0x8046C190 0x8046C03C  b WUDRegisterAllocator
 # WPADSetAutoSamplingBuf   0x8046DE4C 0x8046DE60 0x8046DD0C
 # WPADSetCallbackByKPAD    0x804717F0 0x80471804 0x804716B0
-# KPADiRead                0x80467578 0x8046758C 0x80467438  (KPADRead and the game's input update funnel here)
+# KPADiRead                0x80467578 0x8046758C 0x80467438  (KPADRead and the input update of the game call it)
 # KPADInit                 0x80467E80 0x80467E94 0x80467D40  li r3,0; li r4,0; b KPADInitEx
 # KPADInitEx               0x80467E8C 0x80467EA0 0x80467D4C
 # KPADiSamplingCallback    0x80468588 0x8046859C 0x80468448  (the only caller of WPADRead)
 # WUDInit                  0x80479E84 0x80479E98 0x80479D44
 
-# ---------------------------------------------------------------- Game code (EA engine), to find later
-# Castaway's EWiiController / ENgc* / music-streamer entries don't carry over. MySims equivalents:
+# ---------------------------------------------------------------- Input code of the game, not used by the runtime
 # GameInputInit            0x80086128 0x80086128 0x80086128  calls KPADInit, WPADRegisterAllocator, the sync/clear callbacks
 # GameInputUpdate          0x80085904 0x80085904 0x80085904  calls KPADRead and WPADGetInfoAsync every frame
 # GameSyncButton           0x8008571C 0x8008571C 0x8008571C  calls WPADStartSimpleSync? / WPADStartClearDevice
@@ -113,8 +113,8 @@ MoviePlayer_FileName      func 0x803390B8 0x803390CC 0x80338FC0   (player, movie
 MoviePlayer_PlayLoop      func 0x8033873C 0x80338750 0x80338644   (player, button mask): decodes and shows frames until the end or a button in the mask
 # 60 fps option: float 33.33 ms minimum frame time, written at boot instead of an li patch.
 FrameMinMs                data 0x8058CE5C 0x8058CE7C 0x8058CD1C
-GameManager_StartFadeTo func 0x8029F2DC 0x8029F2F0 0x8029F1E4   (GameManager, r, g, b, frames, delay): fade to a colour (fade state at GameManager+0x320)
-GameManager_StartFadeFrom func 0x8029F320 0x8029F334 0x8029F228   the same, fading back from the colour
+GameManager_StartFadeTo func 0x8029F2DC 0x8029F2F0 0x8029F1E4   (GameManager, r, g, b, frames, delay): fade to a color (fade state at GameManager+0x320)
+GameManager_StartFadeFrom func 0x8029F320 0x8029F334 0x8029F228   the same, fading back from the color
 WorldChange_Update func 0x802B981C 0x802B9830 0x802B9724   the world-change process's per-frame update: step at +0x10 (0..0x17), phase at +0x14; the last step's exit fades the screen back in
 UIEngine_LoadScreen func 0x80265B1C 0x80265B1C 0x80265B04   (ui, tag, swf name, layer): asks the Flash UI to load a screen
 UIEngine_UnloadScreen func 0x8026601C 0x8026601C 0x80266004   (ui, tag): unloads it (the world change waits for "AreAnyScreensLoaded" to be false)
@@ -126,5 +126,34 @@ AptValue_FromString       func 0x800ED94C 0x800ED94C 0x800ED934   (C string): a 
 # rotate_camera input trigger (fnv1 0xEDF54FD6, logical input 4 = the D-pad as a direction).
 CameraRotateInput         func 0x80152978 0x80152978 0x80152960   (camera, float* x, float* y): reads rotate_camera; its caller turns the yaw (camera+0x88, degrees, -180..180) by -90*x a second when |x| > 0.3, else the tilt (+0x84, -1..1) by 3*y a second when |y| > 0.8; no yaw while +0x18A is set
 CameraInvertX             data 0x80588FEC 0x8058900C 0x80588EAC   u8: the game's camera invert option (one of the six option bytes the options loader 0x8016882C sets); the caller turns x over when it is set
-# 60 fps option (kernel/fps60.cpp): the talk box's typing effect, one step per frame.
+# Field of view (kernel/fov.cpp). Camera object: 2*tan(fov/2) at +0xC, the same value divided by
+# the aspect at +0x10, the angle in radians at +0x14, the aspect at +0x18, near at +0x1C, far at
+# +0x20. The angle applies to the width of a 3:2 film frame, and the picture keeps the height of
+# that frame.
+Camera_SetFovDegrees      func 0x8014B0DC 0x8014B0DC 0x8014B0C4   (camera, f1 = FOV in degrees): sets +0xC, +0x10 and +0x14; CameraController_Update calls it only while its current FOV (controller +0xD0) moves to the target (+0x1C, 45 in play)
+g_CameraController        data 0x80588F34 0x80588F54 0x80588DF4   pointer to the camera controller; its camera object is at +0x8
+Lua_SetFixedCamera        func 0x801537A0 0x801537A0 0x80153788   (lua_State*): CameraController:SetFixedCamera, the cutscene director's placed shots; runtime/lua/fov.lua also calls it with a marker string at each cutscene's start and end
+# Ultrawide (kernel/ultrawide.cpp)
+Camera_SetAspect          func 0x8014B134 0x8014B134 0x8014B11C   (camera, f1 = aspect): the scene renderer (0x80261668) sets the play camera's aspect each frame, 1.8246 in widescreen (4:3: 1.3333)
+GXSetProjection           func 0x8042C4C8 0x8042C4DC 0x8042C388   (Mtx44*, type 0 perspective / 1 orthographic)
+Camera_UpdateMatrices     func 0x8014B87C 0x8014B87C 0x8014B864   (camera): rebuilds its view and projection matrices (+0x68 projection) and frustum planes from its fields
+Camera_ScreenToRay        func 0x8014BE04 0x8014BE04 0x8014BDEC   (camera, x, y, ...): a screen point to a world ray through the projection's +0x68 and +0x7C (pointer picking, CameraController:GetScreenToWorldPositionAtY)
+HudCanvasProjectionRet    code 0x80259EA8 0x80259EA8 0x80259E90   return address of the UI canvas's GXSetProjection call (853 x 480 orthographic: the HUD's pictures and boxes)
+HudTextProjectionRet      code 0x802EC558 0x802EC56C 0x802EC460   return address of the text renderer's GXSetProjection call (640 x 480 orthographic: the HUD's text)
+# 60 and 120 fps options (kernel/frame_pacing.cpp). The frame queue of the game holds two frames.
+# If it is full, the end of the frame (0x802E689C) sleeps. The draw-done callback (0x802E5CB4)
+# marks a drawn frame, and the draw-sync callback (0x802E5D70) counts its XFB copy. The pre-retrace
+# callback changes the XFB (VISetNextFrameBuffer, VIFlush), and the post-retrace callback returns
+# the frame to the queue. Thus a 60 Hz video signal limits the game to 60 fps (120 fps: hw/vi.cpp).
+Frame_DrawDoneCallback    func 0x802E5CB4 0x802E5CC8 0x802E5BBC   set with GXSetDrawDoneCallback (fn_804272F4) at video init
+Frame_DrawSyncCallback    func 0x802E5D70 0x802E5D84 0x802E5C78   set with GXSetDrawSyncCallback (fn_80428840) at video init: FrameCopiesPending += 1
+FrameWaitsForRetrace      data 0x805897E1 0x80589801 0x805896A1   u8: a drawn frame waits for the retrace to give it back (set by the draw-done callback)
+FrameCopiesPending        data 0x805897F0 0x80589810 0x805896B0   u32: XFB copies the pre-retrace callback has yet to switch in
+Frame_PreRetraceCallback  func 0x802E5D04 0x802E5D18 0x802E5C0C   set with VISetPreRetraceCallback (fn_80416700) at video init
+Frame_PostRetraceCallback func 0x802E5DA4 0x802E5DB8 0x802E5CAC   set with VISetPostRetraceCallback (fn_80416744) at video init
+VIPreRetraceCallback      data 0x8058A380 0x8058A3A0 0x8058A240   the VI library's pre-retrace callback pointer
+VIPostRetraceCallback     data 0x8058A37C 0x8058A39C 0x8058A23C   the VI library's post-retrace callback pointer (the movie player sets its own)
+# C library math done by the host CPU (kernel/fast_math.cpp).
+ieee754_sqrt              func 0x803F5CD0 0x803F5CE4 0x803F5B90   fdlibm's __ieee754_sqrt(double), bit by bit; errno = 33 for a negative, infinite or NaN argument
+# The talk box's typing effect, one step per frame.
 TextTyping_Tick           func 0x8025E19C 0x8025E19C 0x8025E184   (typing state): shown characters (float +0x24) += characters a frame (float +0x28) until the total (+0x20), then the movie's DoneTyping; once a frame from the UI text update

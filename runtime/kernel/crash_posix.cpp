@@ -17,7 +17,7 @@
 extern bool g_noMessageBox;
 extern uint32_t g_framesPresented;
 void Crash_CpuUsage(double& game, double& gx, double& process) { game = gx = process = 0; }
-bool g_profileGX = false;   // --profile-gx (Windows only for now)
+bool g_profileGX = false;   // --profile-gx (Windows only)
 
 namespace
 {

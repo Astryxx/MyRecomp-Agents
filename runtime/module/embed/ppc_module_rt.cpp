@@ -35,11 +35,23 @@ double ppc_frsqrte(double v) { return s_api->frsqrte(v); }
 void ppc_setjmp_register(uint32_t guestBuf, PPCHostJmp* host) { s_api->setjmp_register(guestBuf, host); }
 void ppc_longjmp_landed(PPCContext& ctx) { s_api->longjmp_landed(ctx); }
 
-// setjmp must run in its caller's frame: a jump (not a call) to the C library's _setjmp
+// setjmp must run in its caller's frame: a jump (not a call) to the C library's setjmp
 // leaves the return address and every register as the generated code set them.
+#ifdef _WIN32
 __attribute__((naked)) int _setjmp(void*, void*)
+#else
+__attribute__((naked)) int ppc_host_setjmp(void*)
+#endif
 {
+#if defined(__x86_64__)
     asm volatile("jmpq *g_ppcHostSetjmp(%rip)");
+#elif defined(__aarch64__)
+    asm volatile("adrp x16, g_ppcHostSetjmp\n\t"
+                 "ldr x16, [x16, :lo12:g_ppcHostSetjmp]\n\t"
+                 "br x16");
+#else
+#error "no host setjmp for this CPU"
+#endif
 }
 
 // The compiler may lower struct copies and builtins to these calls (the names in parentheses:
@@ -82,6 +94,7 @@ double(trunc)(double v) { return (s_api->trunc)(v); }
 double(nearbyint)(double v) { return (s_api->nearbyint)(v); }
 double(fma)(double a, double b, double c) { return s_api->fma(a, b, c); }
 
+#ifdef _WIN32
 // referenced by MSVC-ABI objects that use floating point
 int _fltused = 0;
 
@@ -109,6 +122,7 @@ __attribute__((naked)) void __chkstk()
         "popq %rcx\n\t"
         "retq");
 }
+#endif   // _WIN32
 }   // extern "C"
 
 // generated (ppc_module_ovr.cpp): the module's code, and binds the ovr_NAME forwarders
@@ -116,7 +130,12 @@ __attribute__((naked)) void __chkstk()
 extern const PPCRegionCode& ppc_module_code();
 extern bool ppc_module_bind_overrides(const PPCFunc* overrides);
 
-extern "C" __declspec(dllexport) const PPCRegionCode* ppc_module_init(const PPCRuntimeApi* api)
+#ifdef _WIN32
+#define PPC_MODULE_EXPORT __declspec(dllexport)
+#else
+#define PPC_MODULE_EXPORT __attribute__((visibility("default")))
+#endif
+extern "C" PPC_MODULE_EXPORT const PPCRegionCode* ppc_module_init(const PPCRuntimeApi* api)
 {
     if (!api || api->abi != kPPCModuleAbi || api->size != sizeof(PPCRuntimeApi)) return nullptr;
     s_api = api;

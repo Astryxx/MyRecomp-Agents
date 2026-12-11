@@ -34,7 +34,7 @@ struct PSKey
     uint32_t pixelFormat;
     uint32_t dstAlphaEnable;
     uint32_t perPixelDepth;    // ztexture or late z
-    uint32_t texIsDepth;       // bit per texmap: sample from depth copy (unused for now)
+    uint32_t texIsDepth;       // one bit for each texture map: sample from the depth copy (not used)
     bool operator==(const PSKey& o) const { return memcmp(this, &o, sizeof(*this)) == 0; }
 };
 

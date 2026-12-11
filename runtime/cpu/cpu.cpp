@@ -103,8 +103,8 @@ extern "C" void ppc_call_indirect(PPCContext& ctx, uint8_t* base, uint32_t addr)
                 if (FILE* f = fopen("mem2_dump.bin", "wb")) { fwrite(base + 0x90000000, 1, 0x100000, f); fclose(f); }
             }
         }
-        // Module import trampoline (stw r12,4(r1); lis/addi r12,target; mtctr r12;
-        // lwz r12,4(r1); bctr): jump straight to the (recompiled) target.
+        // Import trampoline of a module (stw r12,4(r1); lis/addi r12,target; mtctr r12; lwz
+        // r12,4(r1); bctr). Jump directly to the recompiled target.
         const uint8_t* p = base + addr;
         auto w = [&](int i) { return ppc_bswap32(*(const uint32_t*)(p + 4 * i)); };
         if (w(0) == 0x91810004 && (w(1) >> 16) == 0x3D80 && (w(2) >> 16) == 0x398C && w(3) == 0x7D8903A6 && w(4) == 0x81810004 &&
@@ -348,7 +348,7 @@ extern "C" void ppc_mtmsr(PPCContext& ctx, uint8_t* base, uint32_t v)
 
 extern "C" void ppc_sc(PPCContext& ctx, uint8_t* base, uint32_t addr)
 {
-    // The SDK's system call only synchronises caches (PPCSync); nothing to do.
+    // The SDK's system call only synchronizes caches (PPCSync); nothing to do.
 }
 
 // rfi: used by the SDK's RealMode() helper to jump to a function with translation

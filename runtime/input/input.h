@@ -38,7 +38,7 @@ struct PadState
     bool connected;
 };
 
-// Wii Remote pointer, in KPAD's pos coordinates: (0, 0) is the window centre, +-1 its
+// Wii Remote pointer, in KPAD's pos coordinates: (0, 0) is the window center, +-1 its
 // edges, y grows downwards. motion.cpp turns it into sensor bar dots.
 constexpr float kPointerAway = -1000.0f;   // what the game uses for "pointed away from the screen"
 struct PointerState

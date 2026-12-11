@@ -95,10 +95,10 @@ class FuncGen:
     def call(self, target, ret_addr):
         self.calls.add(target)
         if target == self.rc.setjmp:
-            # The guest setjmp fills its buffer and returns 0. A guest longjmp to that buffer
-            # comes back here through a host longjmp (runtime/kernel/guest_setjmp.cpp), with
-            # the registers restored and r3 = the value; the opaque call after landing makes
-            # the compiler read ctx from memory again.
+            # The guest setjmp fills its buffer and returns 0. A guest longjmp to that buffer comes
+            # back here through a host longjmp (runtime/kernel/guest_setjmp.cpp). The registers are
+            # then restored, and r3 contains the value. The call after the longjmp makes the
+            # compiler read ctx from memory again.
             n = self.setjmps
             self.setjmps += 1
             self.emit(f'{{ uint32_t sjbuf_ = ctx.r[3]; ctx.lr = {h(ret_addr)}; fn_{target:08X}(ctx, base); '

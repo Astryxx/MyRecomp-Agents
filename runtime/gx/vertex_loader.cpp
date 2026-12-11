@@ -1,7 +1,7 @@
 // GX vertex stream -> HostVertex
 //
 // Hot path: per draw, attribute formats are fixed, so all per-format decisions are
-// hoisted out of the vertex loop into small specialised readers.
+// hoisted out of the vertex loop into small specialized readers.
 #include "vertex_loader.h"
 #include "../kernel/memory.h"
 

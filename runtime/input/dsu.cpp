@@ -1,10 +1,10 @@
-// DSU (cemuhook) client: see dsu.h. Protocol (little-endian), as servers and Dolphin use it:
-//   header (16 bytes): "DSUC" (client) / "DSUS" (server), u16 version 1001, u16 length of
-//   the rest (from the message type on), u32 CRC-32 of the whole packet with this field 0,
-//   u32 sender id; then u32 message type: 0x100001 controller info, 0x100002 pad data.
-//   Pad-data request: u8 registration (1 = by slot), u8 slot, u8 mac[6]. Servers stop sending
-//   when a client hasn't asked again for a few seconds, so the request repeats every second.
-//   Pad-data reply (100 bytes): slot 20, state 21 (2 = connected), model 22 (2 = full gyro),
+// DSU client (dsu.h). All values in the protocol are little-endian.
+//   Header (16 bytes): "DSUC" (client) or "DSUS" (server), u16 version 1001, u16 length from the
+//   message type to the end, u32 CRC-32 of the packet with this field set to 0, u32 sender ID.
+//   Message type (u32): 0x100001 controller data, 0x100002 pad data.
+//   Pad data request: u8 registration (1 = by slot), u8 slot, u8 mac[6]. A server stops after some
+//   seconds without a request, so the client sends one each second.
+//   Pad data reply (100 bytes): slot 20, state 21 (2 = connected), model 22 (2 = full gyro),
 //   buttons 36/37, PS 38, touch 39, sticks 40-43, analog buttons 44-55, touches 56-67,
 //   motion timestamp 68 (u64 us), accel 76/80/84 (g), gyro 88/92/96 (deg/s pitch, yaw, roll).
 #include "dsu.h"

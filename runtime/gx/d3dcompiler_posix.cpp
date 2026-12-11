@@ -1,9 +1,7 @@
-// D3DCompile for DXVK-native builds. vkd3d-utils provides the HLSL compiler, but it is built
-// with the Windows x64 calling convention (its WINAPI and COM methods are ms_abi) while
-// DXVK-native's headers, which the rest of the runtime uses, declare everything with the
-// platform convention. CMakeLists.txt renames D3DCompile / D3DCreateBlob to these
-// Host_ functions; they call vkd3d with the right convention and hand back blobs with
-// DXVK's ABI.
+// D3DCompile for DXVK-native. vkd3d-utils supplies the HLSL compiler, but it uses the Windows x64
+// calling convention (ms_abi). The headers of DXVK-native use the convention of the platform.
+// CMakeLists.txt renames D3DCompile and D3DCreateBlob to the Host_ functions in this file. They
+// call vkd3d with the correct convention and return blobs with the ABI of DXVK.
 #include <d3dcompiler.h>
 
 #include <atomic>

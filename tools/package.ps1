@@ -1,17 +1,20 @@
-# Collects a playable build into dist/MyRecompAgents: no game code and no game data.
+# Collects a playable build in dist/MyRecompAgents and makes the release zip. They contain no game
+# code and no game data (docs/release.md).
 #   powershell -ExecutionPolicy Bypass -File tools/package.ps1
-# On first run the exe asks for the player's disc image, installs the data into game/, and
-# builds the game code from it with the bundled compiler (llvm/) into module/.
-# -Version names the zip (default: the version the build was made with, "dev" without a tag).
+# -Version sets the name of the zip. The default is the version of the build, or "dev" without a
+# tag.
 param([string]$Version = "", [switch]$AllowVsLlvm)
 $root = Split-Path $PSScriptRoot
 $dist = Join-Path $root "dist\MyRecompAgents"
 $exe = Join-Path $root "out\MyRecompAgents.exe"
 if (-not (Test-Path $exe)) { throw "build first (cmake --build --preset windows-clang)" }
-# Never package an exe with the game's code in it (BKR_STATIC_GAME links generated/)
+# Never package an exe with the game's code in it (BKR_STATIC_GAME links generated/). Only an
+# explicit false value in the cache passes (CMake keeps ON, 1, TRUE, ... as they were typed).
 $cache = Join-Path $root "build\windows-clang\CMakeCache.txt"
-if (-not (Test-Path $cache) -or (Select-String -Path $cache -Pattern '^BKR_STATIC_GAME:BOOL=ON' -Quiet)) {
-    throw "out\MyRecompAgents.exe was not built with BKR_STATIC_GAME=OFF: it may contain game code"
+$m = if (Test-Path $cache) { Select-String -Path $cache -Pattern '^BKR_STATIC_GAME:[A-Z]*=(.*)$' | Select-Object -First 1 } else { $null }
+$static = if ($m) { $m.Matches[0].Groups[1].Value.Trim().ToUpper() } else { "" }
+if ($static -notin @("OFF", "0", "FALSE", "NO", "N")) {
+    throw "out\MyRecompAgents.exe was not built with BKR_STATIC_GAME=OFF (cache: '$static'): it may contain game code"
 }
 if ((Get-Item $exe).Length -gt 20MB) { throw "out\MyRecompAgents.exe is $([int]((Get-Item $exe).Length / 1MB)) MB: does it contain game code?" }
 foreach ($t in "clang.exe", "lld-link.exe") {
@@ -24,19 +27,64 @@ $signer = (Get-AuthenticodeSignature $clang).SignerCertificate
 if (-not $AllowVsLlvm -and $signer -and $signer.Subject -like "*Microsoft*") {
     throw "out\llvm\bin\clang.exe is Visual Studio's LLVM; set BKR_LLVM_DIR to an official LLVM release (or pass -AllowVsLlvm for a local test zip)"
 }
-Write-Host "bundled: $((& $clang --version | Select-Object -First 1))"
+$clangVersion = (& $clang --version | Select-Object -First 1)
+$lldVersion = (& (Join-Path $root "out\llvm\bin\lld-link.exe") --version | Select-Object -First 1)
+Write-Host "bundled: $clangVersion"
+# packaging\NOTICES-windows.txt lists the third-party code in the LLVM 23.1.7 release binaries
+if (-not $AllowVsLlvm -and ($clangVersion -notlike "clang version 23.1.7 (*" -or $lldVersion -notlike "LLD 23.1.7 (*")) {
+    throw "out\llvm\bin is not LLVM 23.1.7 ($clangVersion; $lldVersion): packaging\NOTICES-windows.txt describes the third-party code of LLVM 23.1.7 (docs/release.md)"
+}
+# the license files of the package (untracked files are not in a fresh clone of a tag)
+foreach ($f in "LLVM-LICENSE.TXT", "nod-LICENSES.txt", "NOTICES-windows.txt", "fonts\NotoSansJP-OFL.txt", "fonts\NotoSansJP-Regular.otf") {
+    if (-not (Test-Path (Join-Path $root "packaging\$f"))) { throw "packaging\$f is missing" }
+}
 # from scratch, so nothing of a test run (module/, nand/, logs) gets in
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force $dist | Out-Null
 Copy-Item $exe $dist -Force
-Copy-Item (Join-Path $root "out\SDL3.dll") $dist -Force   # gamepads (zlib licence)
+Copy-Item (Join-Path $root "out\SDL3.dll") $dist -Force   # gamepads (zlib license)
 Copy-Item (Join-Path $root "README.md") $dist -Force
-Copy-Item (Join-Path $root "LICENSE") $dist -Force   # GPL-2.0: the licence travels with the binary
+Copy-Item (Join-Path $root "LICENSE") $dist -Force   # GPL-2.0: the license goes with the binary
 # the compiler that builds the game code on the player's PC (LLVM: Apache-2.0 with LLVM exceptions)
 New-Item -ItemType Directory -Force (Join-Path $dist "llvm\bin") | Out-Null
 Copy-Item (Join-Path $root "out\llvm\bin\clang.exe"), (Join-Path $root "out\llvm\bin\lld-link.exe") (Join-Path $dist "llvm\bin") -Force
 Copy-Item (Join-Path $root "packaging\LLVM-LICENSE.TXT") (Join-Path $dist "llvm") -Force
-# the Japanese font of the launcher and F1 (Noto Sans JP, SIL Open Font License; its licence goes with it)
+# the licenses of the libraries in the exe (Dear ImGui, nod) and of SDL3.dll, and the notices for
+# the code of other projects in these files and in the LLVM binaries
+$lic = Join-Path $dist "licenses"
+foreach ($l in @(@("imgui", "imgui-src"), @("SDL3", "sdl3_prebuilt-src"))) {
+    $src = Join-Path $root "build\windows-clang\_deps\$($l[1])\LICENSE.txt"
+    if (-not (Test-Path $src)) { throw "no license file $src" }
+    New-Item -ItemType Directory -Force (Join-Path $lic $l[0]) | Out-Null
+    Copy-Item $src (Join-Path $lic $l[0]) -Force
+}
+New-Item -ItemType Directory -Force (Join-Path $lic "nod") | Out-Null
+Copy-Item (Join-Path $root "packaging\nod-LICENSES.txt") (Join-Path $lic "nod\LICENSES.txt") -Force
+Copy-Item (Join-Path $root "packaging\NOTICES-windows.txt") (Join-Path $lic "NOTICES.txt") -Force
+@"
+Third-party software in this package
+
+MyRecompAgents.exe (linked into the program)
+    Dear ImGui (the launcher and the settings). MIT license: imgui\LICENSE.txt.
+    nod (the disc image reader), with the Rust crates and the C libraries in it (bzip2,
+    liblzma, zlib, zstd): nod\LICENSES.txt. Source code: https://github.com/encounter/nod
+
+SDL3.dll
+    SDL 3. zlib license: SDL3\LICENSE.txt.
+
+llvm\bin\clang.exe, llvm\bin\lld-link.exe
+    LLVM. Apache License 2.0 with LLVM exceptions: ..\llvm\LLVM-LICENSE.TXT.
+
+fonts\NotoSansJP-Regular.otf
+    Noto Sans JP. SIL Open Font License 1.1: ..\fonts\NotoSansJP-OFL.txt.
+
+NOTICES.txt
+    The notices for code from other projects in the files above: the fonts of Dear
+    ImGui, the FXAA and CAS shaders and the Unicode tables of the C++ standard library
+    in the program, parts of SDL, the Rust standard library in nod, parts of LLVM and
+    the Microsoft C runtime.
+"@ -replace "`r?`n", "`r`n" | Set-Content -Encoding ascii (Join-Path $lic "README.txt")
+# the Japanese font of the launcher and F1 (Noto Sans JP, SIL Open Font License; its license goes with it)
 New-Item -ItemType Directory -Force (Join-Path $dist "fonts") | Out-Null
 Copy-Item (Join-Path $root "packaging\fonts\NotoSansJP-Regular.otf"), (Join-Path $root "packaging\fonts\NotoSansJP-OFL.txt") (Join-Path $dist "fonts") -Force
 # Ship a precompiled shader cache: the GX states recorded in data/shadercache (plus any the
@@ -62,28 +110,30 @@ if ((Get-Item (Join-Path $dstCache "vs_keys.bin")).Length -gt 0) {
 @"
 MySims Agents - recompiled for PC (MyRecomp - Agents)
 
-1. Extract this zip ("Extract All...") into a folder you own, such as Documents or
-   Desktop. Not Program Files, and don't start the game from inside the zip.
-2. Start MyRecompAgents.exe. The first time, press "Install from disc image..." and
-   pick your own disc image of MySims Agents (USA, Europe or Japan; ISO, RVZ, WIA or
-   WBFS). It copies the game data (about 2.2 GB, under a minute on most PCs) into
-   your user folder: %LOCALAPPDATA%\MyRecompAgents. The image isn't needed afterwards.
-   Tick "Portable install" first to keep everything in this folder instead (to carry
-   it on a USB stick, say).
-3. Then it builds the game for your PC from that data, with the compiler in the llvm
-   folder. This takes about a minute on most PCs and a few minutes on a slow one, and
-   happens again only after an update. Nothing else needs to be installed.
-4. Press Play.
+You need your own copy of the game. This package contains no game files and no game code.
 
-Settings: the launcher's Settings tab, or F1 in game.
-Controls: listed in the launcher. Gamepads work; so do keyboard and mouse.
-Wii Remote: F1 > Input > "Pair a Wii Remote", then the red SYNC button under the
-   battery cover. Point with a sensor bar (a Wii's own, or a USB one).
-Phone or gyro controller: F1 > Input > Motion controller (DSU); see README.md.
-Saves and settings: in %LOCALAPPDATA%\MyRecompAgents (portable install: this folder);
-   F1 > System > "Open data folder" shows it. Updates keep them.
+INSTALLATION
 
-No game files and no game code are included. You need your own copy of the game.
+1. Extract the zip file into a folder that you own, for example Documents. Do not use
+   Program Files. Do not start the game from inside the zip file.
+2. Start MyRecompAgents.exe.
+3. To keep all data in this folder, for example on a USB drive, select "Portable install".
+   If not, the data goes to %LOCALAPPDATA%\MyRecompAgents.
+4. Press "Install from disc image..." and select your disc image of MySims Agents (USA,
+   Europe or Japan; ISO, RVZ, WIA or WBFS). The installation needs 2.2 GB of disk space.
+   You do not need the disc image after this step.
+5. Wait while the launcher builds the game. This takes about one minute on most PCs. The
+   launcher does this again only after an update.
+6. Press Play.
+
+USE
+
+Settings:        the Settings tab of the launcher, or F1 in the game
+Controls:        the launcher shows the controls for keyboard, mouse and gamepad
+Wii Remote:      F1 > Input > "Pair a Wii Remote", then press the red SYNC button below the
+                 battery cover. You need a sensor bar for the pointer.
+Motion control:  F1 > Input > Motion controller (DSU). See README.md.
+Saves:           F1 > System > "Open data folder". An update does not change your saves.
 "@ | Set-Content (Join-Path $dist "HOW TO PLAY.txt")
 "packaged to $dist"
 # The zip players download: the folder above, nothing else (no game data, no debug info).

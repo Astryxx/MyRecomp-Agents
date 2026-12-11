@@ -38,6 +38,8 @@ inline uint32_t _rotl(uint32_t v, int n)
 
 #if defined(__x86_64__) || defined(__i386__)
 #define YieldProcessor() __builtin_ia32_pause()
+#elif defined(__aarch64__)
+#define YieldProcessor() __asm__ volatile("yield")
 #else
 #define YieldProcessor() ((void)0)
 #endif

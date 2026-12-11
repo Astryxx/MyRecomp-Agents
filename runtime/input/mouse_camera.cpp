@@ -100,9 +100,9 @@ bool MouseCamera_Dragging() { return s_dragging; }
 
 int MouseCamera_TakeClick() { return s_click.exchange(0); }
 
-// The follow camera's turn input, once per camera update: the D-pad as the game reads it, then
-// the mouse's movement since the last update, applied to the camera as the D-pad's turn would
-// be (mouse right = D-pad right; the game's invert option turns both over).
+// The turn input of the follow camera, one time for each camera update: the D-pad of the game and
+// the movement of the mouse since the last update. A movement to the right is the same as D-pad
+// right. The invert option of the game applies to the two.
 PPC_OVERRIDE(CameraRotateInput)
 {
     const uint32_t cam = ctx.r[3];

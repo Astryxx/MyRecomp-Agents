@@ -9,12 +9,14 @@ struct Config
     // [Video]
     int internalScale = 0;       // 0 = Auto (window size, the default); else the EFB multiplier (1 = 640x528)
     int msaa = 1;                // anti-aliasing samples: 1 (off), 2, 4, 8
-    int frameRate = 30;          // 30 (as on a Wii) or 60: the game's frame limiter target
+    int frameRate = 30;          // 30 (as on a Wii), 60 or 120: the game's frame limiter target
     int windowWidth = 1280;
     int windowHeight = 720;
     bool fullscreen = false;
     bool vsync = false;
     bool widescreen = true;
+    bool ultrawide = false;      // wider windows than 16:9 show more at the sides, HUD kept at 16:9 (kernel/ultrawide.cpp)
+    int fovPercent = 100;        // the game camera's field of view in percent of its own (kernel/fov.cpp)
     bool pal50 = false;              // European release's video at 50 Hz (Dolphin's PAL60 off)
     int anisotropy = 1;          // forced anisotropic filtering (1 = as the game sets it)
     bool fxaa = false;           // post-processing: FXAA edge smoothing (gx/postfx.cpp)
@@ -42,6 +44,7 @@ struct Config
     // [Enhancements]: changes to the game itself, off by default (kernel/enhancements.cpp)
     bool unlockArcade = false;       // the arcade machine offers every minigame
     bool unlockEverything = false;   // the game's own UnlockEverything: the arcade and every build item
+    bool travelStoryPlaces = false;  // after the story: the HQ Harrier and F1 travel to the story places (kernel/travel.cpp)
     // [Audio]
     int masterVolume = 100;          // 0..100, on top of the game's own music/effects/voice options
     std::string audioDevice;         // output device name (SDL's); empty = the system default

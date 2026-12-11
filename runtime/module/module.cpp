@@ -1,8 +1,12 @@
-// Builds and loads the game module (module.h). The build: recompile main.dol (recompiler.cpp),
-// write the sources and the module's support files to module/build/, compile them in
-// parallel with the bundled clang (largest first, as many at once as the CPU threads and
-// memory allow), link with lld-link into module/<id>.dll, then delete the sources.
+// Builds and loads the game module (module.h). The build has these steps:
+//  1. Recompile main.dol (recompiler.cpp).
+//  2. Write the sources and the support files to module/build/.
+//  3. Compile the sources with the bundled clang. The largest files are first. The number of
+//     compilers depends on the CPU threads and the free memory (process.h).
+//  4. Link the objects with lld into module/<id>.dll (.so on Linux).
+//  5. Delete the sources.
 #include "module.h"
+#include "process.h"
 #include "recompiler.h"
 #include "../cpu/ppc_module_abi.h"
 #include "../game_addrs.h"
@@ -12,16 +16,16 @@
 #include "../region.h"
 
 #include <algorithm>
-#include <bit>
 #include <cmath>
 #include <cstring>
 #include <fstream>
 #include <format>
-#include <thread>
 #include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -56,17 +60,36 @@ const char* const kAddrNames[] = {
 };
 
 // Compile and link flags. The same code the development build compiles with clang-cl /O2
-// (optimized, no strict aliasing, no exceptions or stack cookies), for the baseline x86-64
-// CPU: nothing tuned to the PC that builds it, so a module copied to another PC still runs.
-const char* const kCompileFlags[] = { "--target=x86_64-pc-windows-msvc", "-std=c++20", "-O2", "-DPPC_MODULE",
-                                      "-ffreestanding", "-nostdinc", "-fno-exceptions", "-fno-rtti",
-                                      "-fno-threadsafe-statics", "-fno-math-errno", "-fno-strict-aliasing",
-                                      "-fno-stack-protector", "-funwind-tables", "-ffunction-sections",
-                                      "-Wno-unused-label", "-Wno-unused-variable" };
+// (optimized, no strict aliasing, no exceptions or stack cookies), for the baseline CPU:
+// nothing tuned to the PC that builds it, so a module copied to another PC still runs.
+const char* const kCompileFlags[] = {
+#if defined(_WIN32)
+    "--target=x86_64-pc-windows-msvc",
+#elif defined(__aarch64__)
+    // x86-64 code has no fused multiply-add and char is signed there: keep both the same
+    "--target=aarch64-unknown-linux-gnu", "-fPIC", "-fvisibility=hidden", "-ffp-contract=off", "-fsigned-char",
+#else
+    "--target=x86_64-unknown-linux-gnu", "-fPIC", "-fvisibility=hidden",
+#endif
+    "-std=c++20", "-O2", "-DPPC_MODULE", "-ffreestanding", "-nostdinc", "-fno-exceptions", "-fno-rtti",
+    "-fno-threadsafe-statics", "-fno-math-errno", "-fno-strict-aliasing", "-fno-stack-protector", "-funwind-tables",
+    "-ffunction-sections", "-Wno-unused-label", "-Wno-unused-variable"
+};
+#ifdef _WIN32
 const char* const kLinkFlags[] = { "/dll", "/noentry", "/nodefaultlib", "/machine:x64", "/opt:ref", "/incremental:no" };
+constexpr const char* kClangName = "clang.exe";
+constexpr const char* kLinkerName = "lld-link.exe";
+constexpr const char* kModuleExt = ".dll";
+#else
+// -z defs: an unresolved symbol is a link error, not a failure when the game starts
+const char* const kLinkFlags[] = { "-shared", "-nostdlib", "--gc-sections", "--eh-frame-hdr", "-z", "defs", "-z", "noexecstack" };
+constexpr const char* kClangName = "clang";
+constexpr const char* kLinkerName = "ld.lld";
+constexpr const char* kModuleExt = ".so";
+#endif
 
 fs::path ModuleDir(const fs::path& root) { return root / "module"; }
-fs::path DllPath(const fs::path& root) { return ModuleDir(root) / (std::string(Region_Current().gameId) + ".dll"); }
+fs::path DllPath(const fs::path& root) { return ModuleDir(root) / (std::string(Region_Current().gameId) + kModuleExt); }
 fs::path KeyPath(const fs::path& root) { return ModuleDir(root) / (std::string(Region_Current().gameId) + ".key"); }
 
 const FuncTable* TableFor(const std::string& gameId)
@@ -158,59 +181,6 @@ fs::path FindTool(const char* exe)
     return {};
 }
 
-#ifdef _WIN32
-std::wstring Quote(const std::wstring& s)
-{
-    if (!s.empty() && s.find_first_of(L" \t\"") == std::wstring::npos) return s;
-    std::wstring r = L"\"";
-    for (size_t i = 0; i < s.size(); i++)
-    {
-        size_t bs = 0;
-        while (i < s.size() && s[i] == L'\\') { bs++; i++; }
-        if (i == s.size()) { r.append(bs * 2, L'\\'); break; }
-        if (s[i] == L'"') r.append(bs * 2 + 1, L'\\');
-        else r.append(bs, L'\\');
-        r += s[i];
-    }
-    return r + L"\"";
-}
-
-std::wstring Widen(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())).wstring(); }
-
-// A running tool: its process and the file its output goes to.
-struct Proc
-{
-    HANDLE process = nullptr;
-    fs::path log;
-    std::string what;
-};
-
-bool Start(HANDLE job, const fs::path& exe, const std::vector<std::wstring>& args, const fs::path& log, Proc& p)
-{
-    std::wstring cmd = Quote(exe.wstring());
-    for (const std::wstring& a : args) cmd += L" " + Quote(a);
-    SECURITY_ATTRIBUTES sa{ sizeof sa, nullptr, TRUE };
-    HANDLE out = CreateFileW(log.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (out == INVALID_HANDLE_VALUE) return false;
-    STARTUPINFOW si{ sizeof si };
-    si.dwFlags = STARTF_USESTDHANDLES;
-    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
-    si.hStdOutput = out;
-    si.hStdError = out;
-    PROCESS_INFORMATION pi{};
-    // below normal priority: the launcher (and anything else the player does) stays responsive
-    BOOL ok = CreateProcessW(exe.wstring().c_str(), cmd.data(), nullptr, nullptr, TRUE,
-                             CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS | CREATE_SUSPENDED, nullptr, nullptr, &si, &pi);
-    CloseHandle(out);
-    if (!ok) return false;
-    AssignProcessToJobObject(job, pi.hProcess);   // closed with the job if the exe goes away
-    ResumeThread(pi.hThread);
-    CloseHandle(pi.hThread);
-    p.process = pi.hProcess;
-    p.log = log;
-    return true;
-}
-
 std::string Tail(const fs::path& log, size_t max = 1500)
 {
     std::vector<uint8_t> b;
@@ -218,20 +188,6 @@ std::string Tail(const fs::path& log, size_t max = 1500)
     std::string s(b.begin(), b.end());
     return s.size() > max ? "..." + s.substr(s.size() - max) : s;
 }
-
-// How many compilers at once: one per CPU thread, but at most one per ~700 MB of free
-// memory (the largest sources need about that much), at least one.
-int JobCount()
-{
-    // the CPU threads this process may use (all of them unless its affinity is restricted)
-    int n = (int)std::max(1u, std::thread::hardware_concurrency());
-    DWORD_PTR mask = 0, sys = 0;
-    if (GetProcessAffinityMask(GetCurrentProcess(), &mask, &sys) && mask) n = std::min(n, (int)std::popcount((uint64_t)mask));
-    MEMORYSTATUSEX ms{ sizeof ms };
-    if (GlobalMemoryStatusEx(&ms)) n = std::min<int>(n, (int)std::max<uint64_t>(1, ms.ullAvailPhys / (700ull << 20)));
-    return std::clamp(n, 1, MAXIMUM_WAIT_OBJECTS);
-}
-#endif
 }   // namespace
 
 bool Module_UpToDate(const fs::path& root, const fs::path& dataDir, std::string& why)
@@ -243,7 +199,7 @@ bool Module_UpToDate(const fs::path& root, const fs::path& dataDir, std::string&
     std::string error;
     if (!MakeInput(dataDir, dol, in, error)) { why = error; return false; }
     if (!ReadFile(KeyPath(root), key)) { why = "no build record"; return false; }
-    if (std::string(key.begin(), key.end()) != ComputeKey(dol, in, FindTool("clang.exe")))
+    if (std::string(key.begin(), key.end()) != ComputeKey(dol, in, FindTool(kClangName)))
     {
         why = "built by a different version of the game or from a different main.dol";
         return false;
@@ -272,17 +228,18 @@ bool Module_DumpSources(const fs::path& dataDir, const fs::path& outDir, std::st
 
 bool Module_Build(const fs::path& root, const fs::path& dataDir, ModuleProgress& progress, std::string& error)
 {
-#ifndef _WIN32
-    error = "building the game module is only supported on Windows";
-    return false;
-#else
     uint64_t t0 = Host_Counter();
     auto secs = [&] { return (double)(Host_Counter() - t0) / Host_CounterFreq(); };
-    const fs::path clang = FindTool("clang.exe"), lld = FindTool("lld-link.exe");
+    const fs::path clang = FindTool(kClangName), lld = FindTool(kLinkerName);
     if (clang.empty() || lld.empty())
     {
+#ifdef _WIN32
         error = "The compiler that comes with the game is missing (llvm\\bin\\clang.exe and lld-link.exe next to "
                 "MyRecompAgents.exe). Extract the whole zip again, keeping all its folders together.";
+#else
+        error = "The compiler that comes with the game is missing (llvm/bin/clang and ld.lld next to MyRecompAgents). "
+                "Extract the whole archive again, keeping all its folders together.";
+#endif
         return false;
     }
     progress.SetStage("Preparing the game code...");
@@ -323,100 +280,80 @@ bool Module_Build(const fs::path& root, const fs::path& dataDir, ModuleProgress&
     files.shrink_to_fit();
     std::stable_sort(sources.begin(), sources.end(), [](auto& a, auto& b) { return a.second > b.second; });   // largest first
 
-    HANDLE job = CreateJobObjectW(nullptr, nullptr);
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION lim{};
-    lim.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    SetInformationJobObject(job, JobObjectExtendedLimitInformation, &lim, sizeof lim);
-    struct JobGuard { HANDLE h; ~JobGuard() { CloseHandle(h); } } guard{ job };   // kills what still runs
-
-    const int jobs = JobCount();
+    const int jobs = ToolRunner::JobCount();
     progress.total = (int)sources.size() + 1;
     progress.done = 0;
     progress.SetStage("Building the game for your PC...");
     LOG_INFO("module: compiling {} sources with {} at a time ({})", sources.size(), jobs, clang.string());
-    std::vector<Proc> running;
-    size_t next = 0;
+    ToolRunner tools;   // stops what still runs when this function returns
+    std::string why;
     auto fail = [&](const std::string& msg) {
-        for (Proc& p : running) { TerminateProcess(p.process, 1); CloseHandle(p.process); }
-        running.clear();
+        tools.StopAll();
         error = msg;
         return false;
     };
-    while (next < sources.size() || !running.empty())
+    size_t next = 0;
+    while (next < sources.size() || tools.Running() > 0)
     {
         if (progress.cancel) return fail("canceled");
-        while (next < sources.size() && (int)running.size() < jobs)
+        while (next < sources.size() && (int)tools.Running() < jobs)
         {
             const std::string& name = sources[next++].first;
-            std::vector<std::wstring> args;
-            for (const char* f : kCompileFlags) args.push_back(Widen(f));
-            args.push_back(L"-I" + work.wstring());
-            args.push_back(L"-c");
-            args.push_back((work / name).wstring());
-            args.push_back(L"-o");
-            args.push_back((work / (name + ".obj")).wstring());
-            Proc p;
-            p.what = name;
-            if (!Start(job, clang, args, work / (name + ".log"), p))
-                return fail(std::format("Cannot start the compiler ({}, error {}).", clang.string(), GetLastError()));
-            running.push_back(p);
+            std::vector<std::string> args(std::begin(kCompileFlags), std::end(kCompileFlags));
+            args.push_back("-I" + PathArg(work));
+            args.push_back("-c");
+            args.push_back(PathArg(work / name));
+            args.push_back("-o");
+            args.push_back(PathArg(work / (name + ".obj")));
+            if (!tools.Start(clang, args, work / (name + ".log"), name, why))
+                return fail(std::format("Cannot start the compiler ({}).", why));
         }
-        std::vector<HANDLE> hs;
-        for (Proc& p : running) hs.push_back(p.process);
-        DWORD w = WaitForMultipleObjects((DWORD)hs.size(), hs.data(), FALSE, 200);
-        if (w == WAIT_TIMEOUT) continue;
-        if (w >= WAIT_OBJECT_0 + hs.size()) return fail(std::format("waiting for the compiler failed (error {})", GetLastError()));
-        Proc p = running[w - WAIT_OBJECT_0];
-        running.erase(running.begin() + (w - WAIT_OBJECT_0));
-        DWORD code = 1;
-        GetExitCodeProcess(p.process, &code);
-        CloseHandle(p.process);
-        if (code != 0)
+        ToolRunner::Result r;
+        ToolRunner::Wait w = tools.WaitAny(200, r, why);
+        if (w == ToolRunner::Wait::Timeout) continue;
+        if (w == ToolRunner::Wait::Failed) return fail(std::format("waiting for the compiler failed ({})", why));
+        if (r.exitCode != 0)
         {
-            std::string out = Tail(p.log);
-            LOG_ERROR("module: compiling {} failed ({}):\n{}", p.what, code, out);
-            return fail(std::format("Compiling the game code failed ({}, exit code {}). Details are in MyRecompAgents.log.", p.what,
-                                    code));
+            LOG_ERROR("module: compiling {} failed ({}):\n{}", r.name, r.exitCode, Tail(r.log));
+            return fail(std::format("Compiling the game code failed ({}, exit code {}). Details are in MyRecompAgents.log.", r.name,
+                                    r.exitCode));
         }
         progress.done++;
     }
     LOG_INFO("module: compiled in {:.1f} s", secs());
 
     progress.SetStage("Linking the game...");
-    const fs::path tmp = dir / (std::string(Region_Current().gameId) + ".tmp.dll");
-    std::vector<std::wstring> args;
-    for (const char* f : kLinkFlags) args.push_back(Widen(f));
-    args.push_back(L"/out:" + tmp.wstring());
-    args.push_back(L"/implib:" + (work / "module.lib").wstring());
-    for (auto& [name, size] : sources) args.push_back((work / (name + ".obj")).wstring());
+    const fs::path tmp = dir / (std::string(Region_Current().gameId) + ".tmp" + kModuleExt);
+    std::vector<std::string> args(std::begin(kLinkFlags), std::end(kLinkFlags));
+#ifdef _WIN32
+    args.push_back("/out:" + PathArg(tmp));
+    args.push_back("/implib:" + PathArg(work / "module.lib"));
+#else
+    args.push_back("-o");
+    args.push_back(PathArg(tmp));
+#endif
+    for (auto& [name, size] : sources) args.push_back(PathArg(work / (name + ".obj")));
     // the object list as a response file: the command line would be too long
-    std::wstring rsp;
-    for (size_t i = 0; i < args.size(); i++) rsp += Quote(args[i]) + L"\n";
+    const std::string rsp = ResponseFile(args);
+    if (!WriteFile(work / "link.rsp", rsp.data(), rsp.size())) return fail("cannot write " + (work / "link.rsp").string());
+    if (!tools.Start(lld, { "@" + PathArg(work / "link.rsp") }, work / "link.log", "link", why))
+        return fail(std::format("Cannot start the linker ({}).", why));
+    ToolRunner::Result linked;
+    for (;;)
     {
-        // UTF-8, so folders with any name work
-        int n = WideCharToMultiByte(CP_UTF8, 0, rsp.data(), (int)rsp.size(), nullptr, 0, nullptr, nullptr);
-        std::string u((size_t)n, '\0');
-        WideCharToMultiByte(CP_UTF8, 0, rsp.data(), (int)rsp.size(), u.data(), n, nullptr, nullptr);
-        if (!WriteFile(work / "link.rsp", u.data(), u.size())) return fail("cannot write " + (work / "link.rsp").string());
-    }
-    Proc lp;
-    if (!Start(job, lld, { L"@" + (work / "link.rsp").wstring() }, work / "link.log", lp))
-        return fail(std::format("Cannot start the linker ({}, error {}).", lld.string(), GetLastError()));
-    running.push_back(lp);
-    while (WaitForSingleObject(lp.process, 200) == WAIT_TIMEOUT)
+        ToolRunner::Wait w = tools.WaitAny(200, linked, why);
+        if (w == ToolRunner::Wait::Finished) break;
+        if (w == ToolRunner::Wait::Failed) return fail(std::format("waiting for the linker failed ({})", why));
         if (progress.cancel) return fail("canceled");
-    running.clear();
-    DWORD code = 1;
-    GetExitCodeProcess(lp.process, &code);
-    CloseHandle(lp.process);
-    if (code != 0)
+    }
+    if (linked.exitCode != 0)
     {
-        LOG_ERROR("module: linking failed ({}):\n{}", code, Tail(work / "link.log"));
-        error = std::format("Linking the game code failed (exit code {}). Details are in MyRecompAgents.log.", code);
+        LOG_ERROR("module: linking failed ({}):\n{}", linked.exitCode, Tail(linked.log));
+        error = std::format("Linking the game code failed (exit code {}). Details are in MyRecompAgents.log.", linked.exitCode);
         return false;
     }
-    // A DLL just written or just unloaded can stay locked for a few seconds (antivirus scanning
-    // it, an exiting game process): retry for up to 15 s before giving up.
+    // Other programs can lock a new DLL for some seconds, for example a virus scanner or a game
+    // process that is about to exit. Try again for a maximum of 15 s.
     for (int tries = 0;; tries++)
     {
         ec.clear();
@@ -424,7 +361,7 @@ bool Module_Build(const fs::path& root, const fs::path& dataDir, ModuleProgress&
         fs::rename(tmp, DllPath(root), ec);
         if (!ec || tries >= 60) break;
         if (tries == 0) LOG_WARN("module: {} is in use ({}); retrying", DllPath(root).string(), ec.message());
-        Sleep(250);
+        Host_SleepMs(250);
     }
     if (ec)
     {
@@ -444,15 +381,10 @@ bool Module_Build(const fs::path& root, const fs::path& dataDir, ModuleProgress&
     if (!getenv("BKR_KEEP_MODULE_SOURCES")) fs::remove_all(work, ec);
     LOG_INFO("module: built {} in {:.1f} s ({} compilers at once)", DllPath(root).string(), secs(), jobs);
     return true;
-#endif
 }
 
 const PPCRegionCode* Module_Load(const fs::path& root, std::string& error)
 {
-#ifndef _WIN32
-    error = "game modules are only supported on Windows";
-    return nullptr;
-#else
     static PPCRuntimeApi api;   // the module keeps a pointer to it
     api = {};
     api.abi = kPPCModuleAbi;
@@ -491,6 +423,7 @@ const PPCRegionCode* Module_Load(const fs::path& root, std::string& error)
     api.fma = [](double a, double b, double c) { return std::fma(a, b, c); };
 
     const fs::path path = DllPath(root);
+#ifdef _WIN32
     HMODULE h = LoadLibraryExW(path.wstring().c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
     if (!h)
     {
@@ -498,6 +431,16 @@ const PPCRegionCode* Module_Load(const fs::path& root, std::string& error)
         return nullptr;
     }
     auto init = (PPCModuleInitFn)GetProcAddress(h, PPC_MODULE_INIT_SYMBOL);
+#else
+    void* h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!h)
+    {
+        const char* e = dlerror();
+        error = std::format("cannot load {} ({})", path.string(), e ? e : "unknown error");
+        return nullptr;
+    }
+    auto init = (PPCModuleInitFn)dlsym(h, PPC_MODULE_INIT_SYMBOL);
+#endif
     if (!init)
     {
         error = path.string() + " is not a game module";
@@ -511,5 +454,4 @@ const PPCRegionCode* Module_Load(const fs::path& root, std::string& error)
     }
     LOG_INFO("module: loaded {}", path.string());
     return code;
-#endif
 }

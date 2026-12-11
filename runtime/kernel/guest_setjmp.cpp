@@ -1,21 +1,20 @@
-// Guest setjmp/longjmp.
+// Guest setjmp and longjmp.
 //
-// The recompiler turns every blr into a C++ return, so the game's longjmp (it restores r1,
-// r2, r13-r31, f14-f31, CR and LR from the jmp_buf, then blr) would only return to its own
-// caller with the wrong stack pointer. MySims Agents uses it for every Lua error
-// (luaD_throw -> longjmp to luaD_rawrunprotected's setjmp) and in one C++ decoder class.
+// The recompiler changes each blr into a C++ return. The longjmp of the game restores r1, r2,
+// r13-r31, f14-f31, CR and LR from the jmp_buf and then does a blr. In recompiled code, this would
+// return to the caller of longjmp with an incorrect stack pointer. The game uses longjmp for each
+// Lua error (luaD_throw to luaD_rawrunprotected) and in one C++ decoder class.
 //
-// tools/recomp.py emits, after each "bl GuestSetjmp":
+// The recompiler writes this code after each "bl GuestSetjmp":
 //     ppc_setjmp_register(guest jmp_buf, &sj); if (setjmp(sj.jb)) ppc_longjmp_landed(ctx);
-// with sj in the calling function's C++ frame, which lives exactly as long as the guest frame
-// the jmp_buf belongs to. The GuestLongjmp override runs the original (restoring the guest
-// registers, r3 = the value) and host-longjmps into that frame, which carries on after the
-// "bl GuestSetjmp" as the guest code does on hardware. Host longjmp crosses only recompiled
-// frames, which hold nothing to destroy (the interrupt code in threads.cpp does the same).
+// sj is in the C++ frame of the calling function. This frame exists as long as the guest frame of
+// the jmp_buf. The GuestLongjmp override runs the original function, which restores the guest
+// registers. Then it does a host longjmp into that frame, and the code continues after the "bl
+// GuestSetjmp". The host longjmp goes only across recompiled frames, which have no destructors.
 //
-// Entries are keyed by the guest jmp_buf address. A guest buffer is on the stack of the frame
-// that called setjmp, so a later setjmp into the same address simply replaces the entry; a
-// longjmp to a buffer whose frame has returned is undefined in C as well.
+// The key of an entry is the address of the guest jmp_buf. A new setjmp with the same address
+// replaces the entry. A longjmp to the buffer of a function that has returned is also undefined in
+// C.
 #include "../game_addrs.h"
 #include "../log.h"
 

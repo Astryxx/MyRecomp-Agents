@@ -10,6 +10,8 @@
 #include "log.h"
 #include "version.h"
 #include "input/input.h"
+#include <SDL3/SDL.h>
+
 #include <atomic>
 #include <cstdlib>
 #include <format>
@@ -17,7 +19,6 @@
 #include <thread>
 #ifdef _WIN32
 #include <windows.h>
-#include <shellapi.h>
 #include <winhttp.h>
 #pragma comment(lib, "winhttp.lib")
 #endif
@@ -32,11 +33,11 @@ std::atomic<bool> s_running{ false };
 bool s_dismissed = false;
 bool s_noticeTaken = false;
 
-// "v1.2.3", "1.2", "v1.2.3-4-gabcdef-dirty" -> {1,2,3,1}; false when it doesn't start with a
-// number. out[3] is 0 for a pre-release ("v1.0.0-beta.1", "v1.0.0-rc.2": a '-' and a letter
-// after the numbers), so it counts as older than the release it leads to; 1 otherwise (git
-// describe's "-4-g..." means commits after a release, not before it). Pre-releases don't
-// compare among themselves: GitHub's "latest release" is never a pre-release.
+// Converts "v1.2.3", "1.2" or "v1.2.3-4-gabcdef-dirty" to numbers, for example {1,2,3,1}. Returns
+// false if the text does not start with a number. out[3] is 0 for a pre-release ("v1.0.0-beta.1":
+// a '-' and a letter after the numbers), so that it is older than its release, or else 1. The
+// "-4-g..." of git describe identifies commits after a release. Pre-releases are not compared with
+// each other, because GitHub does not give them as the latest release.
 bool ParseVersion(const std::string& s, int out[4])
 {
     size_t i = (!s.empty() && (s[0] == 'v' || s[0] == 'V')) ? 1 : 0;
@@ -269,9 +270,7 @@ void Update_OpenPage()
     std::string tag = Update_Get().latest;
     std::string url = SafeTag(tag) ? std::format("https://github.com/{}/releases/tag/{}", kRepo, tag)
                                    : std::format("https://github.com/{}/releases", kRepo);
-#ifdef _WIN32
-    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-#endif
+    if (!SDL_OpenURL(url.c_str())) LOG_WARN("opening {} failed: {}", url, SDL_GetError());
 }
 
 bool Update_TakeNotice(std::string& title, std::string& detail)

@@ -15,7 +15,7 @@ struct RealRemoteState
     float acc[3];            // g, the remote's axes as WPAD reports them (level, buttons up: z = +1)
     struct Dot { uint16_t x, y; bool seen; } dots[4];   // IR camera, 1024 x 768
     bool nunchuk;
-    float stick[2];          // Nunchuk stick, -1..1 from its calibrated centre (up positive)
+    float stick[2];          // Nunchuk stick, -1..1 from its calibrated center (up positive)
     float nunAcc[3];         // g
     uint8_t battery;         // 0..255 from the status report
 };

@@ -513,9 +513,9 @@ void DumpMemory(const std::string& name)
     LOG_INFO("TAS: dumped memory as {}", name);
 }
 
-// "calls NAME": call counts per game function since the last "calls" to dumps/NAME.calls
-// (u32 per instruction slot, index = (address - 0x80000000) / 4), then a reset; "calls -" only
-// resets. Needs a call-counting build (tools\dev_build.bat counts).
+// "calls NAME" writes the call counts since the last "calls" to dumps/NAME.calls and sets them to
+// zero. The file has one u32 for each instruction: index = (address - 0x80000000) / 4. "calls -"
+// only sets the counts to zero. This needs a build from tools\dev_build.bat counts.
 void DumpCalls(const std::string& name)
 {
 #ifdef BKR_CALL_COUNTS

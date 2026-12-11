@@ -215,6 +215,20 @@ static ID3D11Texture2D* s_dummyTex = nullptr;
 static ID3D11ShaderResourceView* s_dummySRV = nullptr;
 static uint32_t s_vbCap = 0, s_ibCap = 0;
 static int s_scale = 3;
+// Ultrawide (kernel/ultrawide.cpp). The EFB keeps its 640 x 528 coordinates, but it is s_wide
+// times wider in pixels. The picture on the screen is s_wide times wider than 16:9. To change the
+// width, the game thread writes to an unused BP register (kWideReg) in the command stream. Thus
+// the change occurs exactly between two frames.
+static constexpr uint32_t kWideReg = 0x7F;
+static float s_wide = 1.0f, s_wantWide = 1.0f;
+// The game thread marks the projections of the HUD with a write to a second unused BP register
+// (kHudReg). The renderer makes these draws narrower, so that the HUD stays 16:9 in the middle.
+// Draws without a texture that cover the full width do not change, for example fades.
+static constexpr uint32_t kHudReg = 0x7E;
+static bool s_hudPending = false;   // the next projection is the HUD's
+static bool s_hudProj = false;      // the current projection is the HUD's
+static float s_scaleX = 3.0f;                   // host pixels per EFB pixel across: s_scale * s_wide
+static int PX(int x) { return (int)(x * s_scaleX + 0.5f); }
 
 static std::unordered_map<VSKey, ID3D11VertexShader*, KeyHash<VSKey>> s_vsCache;
 static std::unordered_map<PSKey, ID3D11PixelShader*, KeyHash<PSKey>> s_psCache;
@@ -232,7 +246,7 @@ static uint8_t s_tmem[1024 * 1024];
 
 // ------------------------------------------------------------------ batch
 enum class Topo { Tri, Line, Point };
-// default constructor leaves the vertex uninitialised so resize() does not zero it
+// default constructor leaves the vertex uninitialized so resize() does not zero it
 struct BatchVertex : HostVertex { BatchVertex() {} };
 static std::vector<BatchVertex> s_verts;
 static std::vector<uint32_t> s_indices;
@@ -398,7 +412,8 @@ static int RequestedScale()
     if (s <= 0)
     {
         int w = 0, h = 0;
-        Video_PictureSize(w, h);
+        Video_PictureSizeAt(s_wantWide, w, h);   // the picture as it is about to be drawn
+        w = (int)(w / s_wantWide + 0.5f);
         s = std::max((w - 1) / EFB_W + 1, (h - 1) / EFB_H + 1);
     }
     return std::clamp(s, 1, 8);
@@ -434,12 +449,13 @@ static void ReleaseEFB()
 
 static void ReleasePeekStaging();
 
-// The EFB at s_scale x native with s_msaa samples, plus the single-sample copies that EFB
-// copies, the XFB copy and CPU peeks read (with MSAA they are resolved into).
+// The EFB at s_scale times the native size with s_msaa samples, and its single-sample copies. EFB
+// copies, the XFB copy and CPU peeks read these copies. With MSAA, the renderer resolves into
+// them.
 static void CreateEFB()
 {
     D3D11_TEXTURE2D_DESC td{};
-    td.Width = EFB_W * s_scale;
+    td.Width = PX(EFB_W);
     td.Height = EFB_H * s_scale;
     td.MipLevels = 1;
     td.ArraySize = 1;
@@ -491,14 +507,21 @@ static void CreateEFB()
 static void CheckEFBSize()
 {
     int scale = WantedScale(), msaa = WantedMsaa();
-    if (scale == s_scale && msaa == s_msaa) return;
-    LOG_INFO("GX: internal resolution {}x ({} x {}), MSAA {}x{}{}", scale, EFB_W * scale, EFB_H * scale, msaa,
-             g_videoConfig.internalScale <= 0 ? " (Auto, window size)" : "", scale < RequestedScale() ? " (lowered automatically)" : "");
+    if (scale == s_scale && msaa == s_msaa && s_wantWide == s_wide) return;
+    const bool wideOnly = scale == s_scale && msaa == s_msaa;
     g_ctx->OMSetRenderTargets(0, nullptr, nullptr);
     ReleaseEFB();
     ReleasePeekStaging();
     s_scale = scale;
     s_msaa = msaa;
+    s_wide = s_wantWide;
+    s_scaleX = s_scale * s_wide;
+    Video_SetWide(s_wide);
+    if (wideOnly)
+        LOG_INFO("GX: picture {:.3f} times as wide as 16:9 ({} x {})", s_wide, PX(EFB_W), EFB_H * scale);
+    else
+        LOG_INFO("GX: internal resolution {}x ({} x {}), MSAA {}x{}{}", scale, PX(EFB_W), EFB_H * scale, msaa,
+                 g_videoConfig.internalScale <= 0 ? " (Auto, window size)" : "", scale < RequestedScale() ? " (lowered automatically)" : "");
     CreateEFB();
 }
 
@@ -508,8 +531,9 @@ static bool InitDevice()
 {
     Video_SetBeforePresent(GpuTimer_FrameEnd);
     s_scale = WantedScale();
+    s_scaleX = s_scale * s_wide;
     s_msaa = WantedMsaa();
-    LOG_INFO("GX: internal resolution {}x ({} x {}), MSAA {}x{}", s_scale, EFB_W * s_scale, EFB_H * s_scale, s_msaa,
+    LOG_INFO("GX: internal resolution {}x ({} x {}), MSAA {}x{}", s_scale, PX(EFB_W), EFB_H * s_scale, s_msaa,
              g_videoConfig.internalScale <= 0 ? " (Auto, window size)" : "");
     CreateEFB();
 
@@ -560,9 +584,9 @@ static bool InitDevice()
     xb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
     xb.BindFlags = D3D11_BIND_SHADER_RESOURCE;
     g_device->CreateBuffer(&xb, nullptr, &s_xfBuf);
-    // Debug A/B of the upload path: BKR_XF_LEGACY=1 always uses the old DEFAULT buffer
-    // written with UpdateSubresource; BKR_XF_AB=<pattern> picks per captured frame (N new,
-    // L legacy), so one run can capture the same paused frame both ways.
+    // Debug comparison of the two upload methods. BKR_XF_LEGACY=1 always uses the DEFAULT buffer
+    // with UpdateSubresource. BKR_XF_AB=<pattern> selects the method for each captured frame (N
+    // new, L legacy), so one run can capture the same frame with the two methods.
     s_xfLegacy = getenv("BKR_XF_LEGACY") != nullptr;
     if (s_xfLegacy || getenv("BKR_XF_AB"))
     {
@@ -701,11 +725,10 @@ static void BuildPSKey(PSKey& k)
 }
 
 // ------------------------------------------------------------------ shader cache
-// New shaders compile on worker threads; until one is ready, draws that need it are
-// skipped (as Dolphin's asynchronous mode does) instead of stalling the GX thread for
-// tens of milliseconds per shader, which hitched the game and its audio when entering
-// new areas. Shaders already on disk load synchronously (fast), and every key ever
-// seen is remembered so the whole set is created at startup.
+// Worker threads compile new shaders. The renderer skips a draw until its shader is ready, as the
+// asynchronous mode of Dolphin does. If the GX thread compiled the shaders, the game and its sound
+// would stop for tens of milliseconds in new areas. Shaders on disk load synchronously, because
+// this is fast. The renderer records each key and creates all known shaders at the start.
 static ID3DBlob* LoadCachedBlob(const std::string& src, const char* target)
 {
     ID3DBlob* blob = nullptr;
@@ -1299,9 +1322,9 @@ static ID3D11ShaderResourceView* GetTexture(int map, uint32_t* outW, uint32_t* o
     uint32_t tlutFmt = (tlutReg >> 10) & 3;
     uint32_t palSize = fmt == TF_C4 ? 32 : fmt == TF_C8 ? 512 : 0x8000;
     const uint8_t* pal = s_tmem + (tlutOff & (sizeof(s_tmem) - 1));
-    // A paletted texture gets one entry per palette: games bind the same index data with
-    // different palettes in one draw (Castaway does on two texture maps), and a shared
-    // entry would release the texture the other map is still bound to, every draw.
+    // A paletted texture has one entry for each palette, because a draw can bind the same index
+    // data with different palettes. With one shared entry, each draw would release the texture
+    // that the other map uses.
     uint64_t palHash = 0;
     if (isCI)
     {
@@ -1326,9 +1349,9 @@ static ID3D11ShaderResourceView* GetTexture(int map, uint32_t* outW, uint32_t* o
     uint64_t hash = isCI ? dataHash ^ palHash : dataHash;
 
     *hasMips = levels > 1;
-    // A capture re-decodes each texture to dump it, but only once per frame: a draw that binds
-    // the same texture on two maps would otherwise release the view the first map holds
-    // (the CAS body shaders do; the driver crashed on the freed view).
+    // A capture decodes each texture again to save it, but only one time for each frame. If a draw
+    // binds the same texture to two maps, a second decode would release the view that the first
+    // map uses, and the driver would crash.
     if (e.srv && e.hash == hash && (!Capturing() || e.lastFrame == s_frame))
     {
         e.lastFrame = s_frame;
@@ -1403,11 +1426,35 @@ static ID3D11ShaderResourceView* GetTexture(int map, uint32_t* outW, uint32_t* o
 }
 
 // ------------------------------------------------------------------ constants
+// Ultrawide: true if a HUD draw has no texture and covers the full width of the picture. The test
+// transforms x with the position matrix and the orthographic projection (p0, p1) to clip space, -1
+// to 1.
+static bool HudDrawSpansWidth(float p0, float p1)
+{
+    if (s_verts.empty() || (BP(0x00) & 0xF) != 0) return false;   // textured (texture coordinates generated)
+    float lo = 1e9f, hi = -1e9f;
+    for (const BatchVertex& v : s_verts)
+    {
+        const uint32_t base = (v.mtx[0] & 0xFF) * 4;
+        if (base + 3 >= 0x1000) return false;
+        const float x = XFFloat(base) * v.pos[0] + XFFloat(base + 1) * v.pos[1] + XFFloat(base + 2) * v.pos[2] + XFFloat(base + 3);
+        const float ndc = p0 * x + p1;
+        lo = std::min(lo, ndc);
+        hi = std::max(hi, ndc);
+    }
+    return lo <= -0.99f && hi >= 0.99f;
+}
+
 static void FillVSConstants(VSConstants& c, float* flipX, float* flipY)
 {
     memset(&c, 0, sizeof(c));
     const uint32_t* p = &g_gx.xfregs[XF_PROJECTION];
     float p0 = AsFloat(p[0]), p1 = AsFloat(p[1]), p2 = AsFloat(p[2]), p3 = AsFloat(p[3]), p4 = AsFloat(p[4]), p5 = AsFloat(p[5]);
+    if (s_hudProj && s_wide != 1.0f && p[6] != 0 && !HudDrawSpansWidth(p0, p1))
+    {
+        p0 /= s_wide;   // the HUD: 16:9 in the middle of the wider picture
+        p1 /= s_wide;
+    }
     if (p[6] == 0)   // perspective
     {
         float m[4][4] = { { p0, 0, p1, 0 }, { 0, p2, p3, 0 }, { 0, 0, p4, p5 }, { 0, 0, -1, 0 } };
@@ -1514,7 +1561,7 @@ static void FillPSConstants(PSConstants& c, const uint32_t* texW, const uint32_t
         int center = (int)(rangeBase & 0x3FF) - 342;
         float ssc = vpw != 0.0f ? center / vpw : 0.5f;
         c.fogF[2] = ssc * 2.0f - 1.0f;
-        c.fogF[3] = vpw * (float)s_scale;
+        c.fogF[3] = vpw * s_scaleX;
         for (int i = 0; i < 5; i++)
         {
             uint32_t r = BP(0xE9 + i);
@@ -1551,14 +1598,14 @@ static void UpdateCB(ID3D11Buffer* b, const T& data)
     g_ctx->Unmap(b, 0);
 }
 
-// Per-draw constants: consecutive draws often share them byte for byte (same material and
-// matrices), and only Flush writes these two buffers, so an upload identical to the last one
-// is skipped (BKR_CB_ALWAYS=1 uploads every time, for A/B checks).
+// Constants for each draw. Draws in sequence frequently have the same constants, and only Flush
+// writes these two buffers. Thus the renderer skips an upload that is identical to the last one.
+// BKR_CB_ALWAYS=1 uploads the constants and binds all state for each draw, for comparisons.
+static const bool s_cbAlways = getenv("BKR_CB_ALWAYS") != nullptr;
 template <typename T>
 static void UpdateCBIfChanged(ID3D11Buffer* b, const T& data, T& last, bool& valid)
 {
-    static const bool always = getenv("BKR_CB_ALWAYS") != nullptr;
-    if (valid && !always && memcmp(&last, &data, sizeof(T)) == 0) return;
+    if (valid && !s_cbAlways && memcmp(&last, &data, sizeof(T)) == 0) return;
     UpdateCB(b, data);
     last = data;
     valid = true;
@@ -1588,6 +1635,36 @@ static void EnsureBuffers(uint32_t vbytes, uint32_t ibytes)
 static void SetEFBTarget()
 {
     g_ctx->OMSetRenderTargets(1, &s_efbRTV, s_efbDSV);
+}
+
+// What Flush last bound. Consecutive draws share most of it, and each call costs driver time even
+// when it changes nothing, so Flush binds only what differs. The context keeps what is bound alive,
+// so an equal pointer is the same object. Everything else that binds state on g_ctx runs inside an
+// EFB copy or snapshot (the present and the overlay too), which clear `valid`: the next draw binds
+// everything again.
+static struct BoundState
+{
+    bool valid = false;
+    D3D11_VIEWPORT viewport;
+    D3D11_RECT scissor;
+    ID3D11Buffer *vb, *ib;
+    D3D11_PRIMITIVE_TOPOLOGY topology;
+    ID3D11VertexShader* vs;
+    ID3D11PixelShader* ps;
+    ID3D11ShaderResourceView *xf, *srvs[8];
+    ID3D11SamplerState* samplers[8];
+    ID3D11RasterizerState* raster;
+    ID3D11BlendState* blend;
+    ID3D11DepthStencilState* depth;
+} s_bound;
+
+// Records the new value; true when it has to be bound.
+template <typename T>
+static bool NeedsBind(T& bound, const T& wanted)
+{
+    if (s_bound.valid && memcmp(&bound, &wanted, sizeof(T)) == 0) return false;
+    memcpy(&bound, &wanted, sizeof(T));
+    return true;
 }
 
 // ------------------------------------------------------------------ flush
@@ -1643,11 +1720,12 @@ static void Flush()
         }
         s_xfUseLegacy = legacy && s_xfBufL;
     }
+    if (s_cbAlways) s_bound.valid = false;
     if (s_xfDirty)
     {
-        // UpdateSubresource into a DEFAULT buffer the GPU may still read made the driver copy
-        // and track the whole resource on nearly every draw (more than half of the GX
-        // thread's time in busy scenes); a dynamic buffer written with DISCARD avoids that.
+        // A dynamic buffer with DISCARD. UpdateSubresource on a DEFAULT buffer that the GPU can
+        // still read makes the driver copy the full resource for almost each draw. In busy scenes,
+        // this used more than half of the time of the GX thread.
         D3D11_MAPPED_SUBRESOURCE m;
         if (s_xfUseLegacy) g_ctx->UpdateSubresource(s_xfBufL, 0, nullptr, g_gx.xfmem, 0, 0);
         else if (SUCCEEDED(g_ctx->Map(s_xfBuf, 0, D3D11_MAP_WRITE_DISCARD, 0, &m)))
@@ -1673,7 +1751,7 @@ static void Flush()
     float flipX = 1.0f, flipY = 1.0f;
     if (vw < 0) { vx += vw; vw = -vw; flipX = -1.0f; }
     if (vh < 0) { vy += vh; vh = -vh; flipY = -1.0f; }
-    D3D11_VIEWPORT vp{ vx * s_scale, vy * s_scale, vw * s_scale, vh * s_scale, 0.0f, 1.0f };
+    D3D11_VIEWPORT vp{ vx * s_scaleX, vy * s_scale, vw * s_scaleX, vh * s_scale, 0.0f, 1.0f };
     {
         static int logged = 0;
         if (logged < 6)
@@ -1684,16 +1762,16 @@ static void Flush()
                      AsFloat(pp[0]), AsFloat(pp[1]), AsFloat(pp[2]), AsFloat(pp[3]), AsFloat(pp[4]), AsFloat(pp[5]));
         }
     }
-    g_ctx->RSSetViewports(1, &vp);
+    if (NeedsBind(s_bound.viewport, vp)) g_ctx->RSSetViewports(1, &vp);
 
     // scissor
     uint32_t tl = BP(0x20), br = BP(0x21);
     int sx0 = (int)((tl >> 12) & 0x7FF) - (int)xoff, sy0 = (int)(tl & 0x7FF) - (int)yoff;
     int sx1 = (int)((br >> 12) & 0x7FF) - (int)xoff + 1, sy1 = (int)(br & 0x7FF) - (int)yoff + 1;
-    D3D11_RECT sr{ std::max(0, sx0) * s_scale, std::max(0, sy0) * s_scale, std::min(EFB_W, sx1) * s_scale, std::min(EFB_H, sy1) * s_scale };
+    D3D11_RECT sr{ PX(std::max(0, sx0)), std::max(0, sy0) * s_scale, PX(std::min(EFB_W, sx1)), std::min(EFB_H, sy1) * s_scale };
     if (sr.right < sr.left) sr.right = sr.left;
     if (sr.bottom < sr.top) sr.bottom = sr.top;
-    g_ctx->RSSetScissorRects(1, &sr);
+    if (NeedsBind(s_bound.scissor, sr)) g_ctx->RSSetScissorRects(1, &sr);
 
     VSConstants vc{};
     FillVSConstants(vc, &flipX, &flipY);
@@ -1756,23 +1834,36 @@ static void Flush()
     g_ctx->Unmap(s_ib, 0);
     s_ibPos = ibOffset + ibytes;
 
-    UINT stride = sizeof(HostVertex), offset = vbOffset;
-    g_ctx->IASetInputLayout(s_layout);
-    g_ctx->IASetVertexBuffers(0, 1, &s_vb, &stride, &offset);
-    g_ctx->IASetIndexBuffer(s_ib, DXGI_FORMAT_R32_UINT, ibOffset);
-    g_ctx->IASetPrimitiveTopology(s_topo == Topo::Tri ? D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST
-                                  : s_topo == Topo::Line ? D3D11_PRIMITIVE_TOPOLOGY_LINELIST : D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
-    g_ctx->VSSetShader(vs, nullptr, 0);
-    g_ctx->VSSetConstantBuffers(0, 1, &s_vsCB);
-    g_ctx->VSSetShaderResources(0, 1, s_xfUseLegacy ? &s_xfSRVL : &s_xfSRV);
-    g_ctx->PSSetShader(ps, nullptr, 0);
-    g_ctx->PSSetConstantBuffers(0, 1, &s_psCB);
-    g_ctx->PSSetShaderResources(0, 8, srvs);
-    g_ctx->PSSetSamplers(0, 8, samps);
-    g_ctx->RSSetState(GetRasterState(s_topo == Topo::Tri && !g_dbgNoCull ? cull : 0));
-    g_ctx->OMSetBlendState(GetBlendState(), nullptr, 0xFFFFFFFF);
-    g_ctx->OMSetDepthStencilState(GetDepthState(), 0);
-    SetEFBTarget();
+    // Both buffers stay bound from their start: the draw call says where its geometry begins.
+    const D3D11_PRIMITIVE_TOPOLOGY topology = s_topo == Topo::Tri ? D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST
+                                              : s_topo == Topo::Line ? D3D11_PRIMITIVE_TOPOLOGY_LINELIST : D3D11_PRIMITIVE_TOPOLOGY_POINTLIST;
+    ID3D11ShaderResourceView* xf = s_xfUseLegacy ? s_xfSRVL : s_xfSRV;
+    ID3D11RasterizerState* raster = GetRasterState(s_topo == Topo::Tri && !g_dbgNoCull ? cull : 0);
+    ID3D11BlendState* blend = GetBlendState();
+    ID3D11DepthStencilState* depth = GetDepthState();
+    if (!s_bound.valid)
+    {
+        g_ctx->IASetInputLayout(s_layout);
+        g_ctx->VSSetConstantBuffers(0, 1, &s_vsCB);
+        g_ctx->PSSetConstantBuffers(0, 1, &s_psCB);
+        SetEFBTarget();
+    }
+    if (NeedsBind(s_bound.vb, s_vb))
+    {
+        const UINT stride = sizeof(HostVertex), offset = 0;
+        g_ctx->IASetVertexBuffers(0, 1, &s_vb, &stride, &offset);
+    }
+    if (NeedsBind(s_bound.ib, s_ib)) g_ctx->IASetIndexBuffer(s_ib, DXGI_FORMAT_R32_UINT, 0);
+    if (NeedsBind(s_bound.topology, topology)) g_ctx->IASetPrimitiveTopology(topology);
+    if (NeedsBind(s_bound.vs, vs)) g_ctx->VSSetShader(vs, nullptr, 0);
+    if (NeedsBind(s_bound.xf, xf)) g_ctx->VSSetShaderResources(0, 1, &xf);
+    if (NeedsBind(s_bound.ps, ps)) g_ctx->PSSetShader(ps, nullptr, 0);
+    if (NeedsBind(s_bound.srvs, srvs)) g_ctx->PSSetShaderResources(0, 8, srvs);
+    if (NeedsBind(s_bound.samplers, samps)) g_ctx->PSSetSamplers(0, 8, samps);
+    if (NeedsBind(s_bound.raster, raster)) g_ctx->RSSetState(raster);
+    if (NeedsBind(s_bound.blend, blend)) g_ctx->OMSetBlendState(blend, nullptr, 0xFFFFFFFF);
+    if (NeedsBind(s_bound.depth, depth)) g_ctx->OMSetDepthStencilState(depth, 0);
+    s_bound.valid = true;
     if (Capturing())
     {
         std::string t;
@@ -1825,7 +1916,7 @@ static void Flush()
             pk.fogType, pk.alphaFunc, pk.pixelFormat, pk.colorComb[0], pk.alphaComb[0], pk.colorComb[1], pk.alphaComb[1], vx, vy, vw, vh,
             g_gx.xfregs[XF_PROJECTION + 6], vk.chan[0], vk.chan[2], t));
     }
-    g_ctx->DrawIndexed((UINT)s_indices.size(), 0, 0);
+    g_ctx->DrawIndexed((UINT)s_indices.size(), ibOffset / 4, (INT)(vbOffset / sizeof(HostVertex)));
     s_drawCalls++;
     if (Capturing())
     {
@@ -1920,6 +2011,12 @@ void Render_Flush() { Flush(); }
 void Render_OnXF(uint32_t addr, uint32_t count)
 {
     if (addr < 0x1000) s_xfDirty = true;
+    // a new projection: the HUD's if tagged right before (ultrawide)
+    if (addr <= 0x1000 + XF_PROJECTION + 6 && addr + count > 0x1000 + XF_PROJECTION)
+    {
+        s_hudProj = s_hudPending;
+        s_hudPending = false;
+    }
 }
 
 void Render_OnCP(uint32_t reg)
@@ -1933,6 +2030,17 @@ static void EFBPeek_FrameEnd();
 
 void Render_OnBP(uint32_t reg, uint32_t oldValue, uint32_t newValue)
 {
+    if (reg == kHudReg)   // not a console register: the next projection is the HUD's (ultrawide)
+    {
+        s_hudPending = true;
+        return;
+    }
+    if (reg == kWideReg)   // not a console register: the runtime's ultrawide marker (16.16 fixed point)
+    {
+        s_wantWide = std::clamp(newValue / 65536.0f, 1.0f, 4.0f);
+        if (s_ready) CheckEFBSize();
+        return;
+    }
     if (reg == 0x52)
     {
         DoEFBCopy();
@@ -1976,6 +2084,7 @@ struct UtilCB { float rect[4]; float uv[4]; float color[4]; float params[4]; int
 
 static void DrawQuad(ID3D11PixelShader* ps, const UtilCB& cb, ID3D11BlendState* bs, ID3D11DepthStencilState* ds)
 {
+    s_bound.valid = false;
     UpdateCB(s_utilCB, cb);
     g_ctx->IASetInputLayout(nullptr);
     g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
@@ -2024,9 +2133,9 @@ static void ClearEFB(int x0, int y0, int x1, int y1)
     if (PixelFormat() != 1) cb.color[3] = 1.0f;
     cb.params[0] = (float)(BP(0x51) & 0xFFFFFF) / 16777216.0f;
     cb.rect[0] = -1; cb.rect[1] = 1; cb.rect[2] = 1; cb.rect[3] = -1;
-    D3D11_VIEWPORT vp{ 0, 0, (float)EFB_W * s_scale, (float)EFB_H * s_scale, 0, 1 };
+    D3D11_VIEWPORT vp{ 0, 0, (float)PX(EFB_W), (float)EFB_H * s_scale, 0, 1 };
     g_ctx->RSSetViewports(1, &vp);
-    D3D11_RECT sr{ x0 * s_scale, y0 * s_scale, x1 * s_scale, y1 * s_scale };
+    D3D11_RECT sr{ PX(x0), y0 * s_scale, PX(x1), y1 * s_scale };
     g_ctx->RSSetScissorRects(1, &sr);
     SetEFBTarget();
     int bsIdx = (colorUpd ? 1 : 0) | (alphaUpd ? 2 : 0);
@@ -2158,6 +2267,7 @@ static void SaveTextureBMP(ID3D11Texture2D* tex, const char* path)
 // Leaves no render target bound.
 static void SnapshotEFB()
 {
+    s_bound.valid = false;
     g_ctx->OMSetRenderTargets(0, nullptr, nullptr);
     if (s_msaa <= 1)
     {
@@ -2168,9 +2278,9 @@ static void SnapshotEFB()
     g_ctx->ResolveSubresource(s_efbColorCopy, 0, s_efbColor, 0, DXGI_FORMAT_R8G8B8A8_UNORM);
     if (!s_clearBS[0]) { ClearEFB(0, 0, 0, 0); g_ctx->OMSetRenderTargets(0, nullptr, nullptr); }   // helper states
     g_ctx->OMSetRenderTargets(1, &s_efbDepthCopyRTV, nullptr);
-    D3D11_VIEWPORT vp{ 0, 0, (float)EFB_W * s_scale, (float)EFB_H * s_scale, 0, 1 };
+    D3D11_VIEWPORT vp{ 0, 0, (float)PX(EFB_W), (float)EFB_H * s_scale, 0, 1 };
     g_ctx->RSSetViewports(1, &vp);
-    D3D11_RECT sr{ 0, 0, EFB_W * s_scale, EFB_H * s_scale };
+    D3D11_RECT sr{ 0, 0, PX(EFB_W), EFB_H * s_scale };
     g_ctx->RSSetScissorRects(1, &sr);
     UtilCB cb{};
     cb.rect[0] = -1; cb.rect[1] = 1; cb.rect[2] = 1; cb.rect[3] = -1;
@@ -2201,7 +2311,7 @@ static void DoEFBCopy()
         CaptureLog(std::format("efbcopy ctl={:06x} src=({},{} {}x{}) dest={:08x} xfb={} clear={} pf={}", ctl, sx, sy, sw, sh, destAddr, toXFB, clear, PixelFormat()));
     if (toXFB)
     {
-        uint32_t w = sw * s_scale, h = sh * s_scale;
+        uint32_t w = PX(sx + sw) - PX(sx), h = sh * s_scale;
         D3D11_TEXTURE2D_DESC td{};
         if (s_xfbTex) s_xfbTex->GetDesc(&td);
         if (!s_xfbTex || td.Width != w || td.Height != h)
@@ -2219,7 +2329,7 @@ static void DoEFBCopy()
             g_device->CreateShaderResourceView(s_xfbTex, nullptr, &s_xfbSRV);
         }
         // The game's copy filter (BP 0x53/0x54, 7 taps of 6 bits, sum 64) blends each line with
-        // its neighbours, as on a Wii and in Dolphin. It is off by default (sharper); the F1
+        // its neighbors, as on a Wii and in Dolphin. It is off by default (sharper); the F1
         // menu's "Console copy filter" turns it on. Taps 0-1 weigh the line above, 2-4 the line
         // itself and 5-6 the line below (progressive output).
         uint32_t f0 = BP(0x53), f1 = BP(0x54);
@@ -2243,7 +2353,7 @@ static void DoEFBCopy()
             UtilCB cb{};
             cb.rect[0] = -1; cb.rect[1] = 1; cb.rect[2] = 1; cb.rect[3] = -1;
             cb.color[0] = wTop / 64.0f; cb.color[1] = wMid / 64.0f; cb.color[2] = wBot / 64.0f;
-            cb.iparams[0] = sx * s_scale; cb.iparams[1] = sy * s_scale;
+            cb.iparams[0] = PX(sx); cb.iparams[1] = sy * s_scale;
             cb.iparams[2] = s_scale; cb.iparams[3] = (sy + sh) * s_scale - 1;
             g_ctx->PSSetShaderResources(0, 1, &s_efbColorCopySRV);
             DrawQuad(s_xfbPS, cb, s_clearBS[3], s_clearDS[0]);
@@ -2253,13 +2363,13 @@ static void DoEFBCopy()
         }
         else
         {
-            D3D11_BOX box{ (UINT)(sx * s_scale), (UINT)(sy * s_scale), 0, (UINT)((sx + sw) * s_scale), (UINT)((sy + sh) * s_scale), 1 };
+            D3D11_BOX box{ (UINT)PX(sx), (UINT)(sy * s_scale), 0, (UINT)PX(sx + sw), (UINT)((sy + sh) * s_scale), 1 };
             g_ctx->CopySubresourceRegion(s_xfbTex, 0, 0, 0, 0, s_efbColorCopy, 0, &box);
         }
         EFBPeek_FrameEnd();
-        // the GPU time of a frame runs to just before Present (Video_Present calls
-        // GpuTimer_FrameEnd there), so it includes the post-processing and the picture's
-        // drawing but not the wait for the display
+        // The GPU time of a frame stops immediately before Present (Video_Present calls
+        // GpuTimer_FrameEnd). It includes the post-processing and the final draw, but not the wait
+        // for the display.
         Video_Present(s_xfbSRV, 0, 0, 1, 1);
         GpuTimer_FrameStart();
         {
@@ -2307,7 +2417,7 @@ static void DoEFBCopy()
         bool depthSrc = PixelFormat() == 3;
         uint32_t tw = half ? std::max(1, sw / 2) : sw;
         uint32_t th = half ? std::max(1, sh / 2) : sh;
-        uint32_t rw = tw * s_scale, rh = th * s_scale;
+        uint32_t rw = std::max(1, (int)(tw * s_scaleX + 0.5f)), rh = th * s_scale;
 
         TexEntry& e = s_efbCopies[destAddr];
         if (!e.tex || e.w != rw || e.h != rh)
@@ -2360,14 +2470,14 @@ static void DoEFBCopy()
     if (clear)
         ClearEFB(sx, sy, sx + sw, sy + sh);
     SetEFBTarget();
+    s_bound.valid = false;   // (the present and an EFB rebuild above bind state too)
 }
 
-// CPU EFB peeks (occlusion tests for flares and particles). Reading the EFB back on
-// demand blocks the game thread until the GPU has finished the frame (several ms during
-// effect-heavy scenes), which delayed interrupts and made the audio stutter. Instead,
-// the end of each frame starts an asynchronous copy into staging textures; a frame
-// later it is mapped without waiting and kept as a native-resolution snapshot. Peeks
-// read the latest snapshot (one frame old) and never touch the GPU.
+// CPU peeks of the EFB (occlusion tests for flares and particles). An immediate read stops the
+// game thread until the GPU completes the frame. This takes some milliseconds in scenes with many
+// effects, delays interrupts and disturbs the sound. Instead, the end of each frame starts an
+// asynchronous copy into staging textures. One frame later, the renderer maps the copy without a
+// wait and keeps it at native resolution. A peek reads this copy, which is one frame old.
 static std::mutex s_peekMutex;
 static std::vector<uint32_t> s_peekDepth, s_peekColor;
 static std::atomic<int> s_peekIdleFrames{ 1000 };   // frames since the last peek
@@ -2395,7 +2505,7 @@ static bool PeekReadback(int slot)
             const float* drow = (const float*)((const uint8_t*)md.pData + sy * md.RowPitch);
             for (uint32_t x = 0; x < EFB_W; x++)
             {
-                uint32_t sx = x * s_scale + s_scale / 2;
+                uint32_t sx = (uint32_t)(x * s_scaleX + s_scaleX / 2);
                 s_peekColor[y * EFB_W + x] = crow[sx];
                 s_peekDepth[y * EFB_W + x] = (uint32_t)std::clamp(drow[sx] * 16777216.0f, 0.0f, 16777215.0f);
             }
@@ -2424,7 +2534,7 @@ static void EFBPeek_FrameEnd()
     if (!s_peekStage[0][0])
     {
         D3D11_TEXTURE2D_DESC td{};
-        td.Width = EFB_W * s_scale;
+        td.Width = PX(EFB_W);
         td.Height = EFB_H * s_scale;
         td.MipLevels = 1;
         td.ArraySize = 1;

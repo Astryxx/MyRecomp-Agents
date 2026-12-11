@@ -2,14 +2,13 @@
 #include <string>
 #include <vector>
 
-// Save import and export with Dolphin (F1 > System > Save data). The game's saves are plain
-// files in <nand>/title/00010000/<title>/data (MSM_00..02.bin, banner.bin), exactly as Dolphin
-// keeps them in <Dolphin user folder>/Wii/title/00010000/<title>/data. <title> is the installed
-// release's: 52365145 (R6QE, USA), 52355850 (R5XP, Europe), 5235584a (R5XJ, Japan).
+// Import and export of Dolphin saves (F1 > System > Save data). The game and Dolphin keep the
+// saves in the same format: MSM_00.bin to MSM_02.bin and banner.bin in
+// title/00010000/<title>/data. <title> is 52365145 (USA), 52355850 (Europe) or 5235584a (Japan).
 //
-// An import is staged in <root>/save_import/ and applied at the next start, before the game
-// opens its NAND; the current saves are first copied to <root>/save_backups/<time>/.
-// An export copies our saves into Dolphin's folder after backing Dolphin's up the same way.
+// An import goes to <root>/save_import/ first. The next start applies it before the game opens its
+// NAND, and copies the current saves to <root>/save_backups/<time>/. An export makes a backup of
+// the Dolphin saves in the same way and then copies the saves to the Dolphin folder.
 
 extern std::string g_nandDir;   // main.cpp: this run's NAND root
 extern std::string g_appRoot;   // main.cpp: the folder next to the exe (save_import/, save_backups/)
@@ -29,7 +28,7 @@ std::string SaveTransfer_FindSaveDir(const std::string& path);
 bool SaveTransfer_StageImport(const std::string& path, std::string& message);
 // Startup, before IOS_Init: applies a staged import (backup first). Logs what it did.
 void SaveTransfer_ApplyPending();
-// Copies our saves into a Dolphin user folder (Dolphin's own files backed up first).
+// Copies the saves to a Dolphin user folder, after a backup of the Dolphin saves.
 bool SaveTransfer_Export(const std::string& dolphinUser, std::string& message);
 // Our save data folder (may not exist before the first save).
 std::string SaveTransfer_OurSaveDir();

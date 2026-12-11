@@ -1,11 +1,10 @@
 #pragma once
-// The game module: the recompiled game code, built on the player's PC from their own
-// main.dol. No game code ships with the release: on first start (and whenever the exe or
-// the installed main.dol changes) the exe recompiles main.dol to C++ (recompiler.cpp),
-// compiles it with the bundled clang into module/<game id>.dll next to the exe, and loads
-// that DLL (docs/release.md).
+// The game module contains the recompiled game code. The program builds it on the player's PC from
+// the player's main.dol, so a release contains no game code. The build occurs at the first start,
+// and again when the program or main.dol changes. The module is module/<game id>.dll (.so on
+// Linux) in the data folder. See docs/release.md.
 //
-// Call after Region_Select (the module is for the selected release).
+// Call these functions after Region_Select, because the module applies to the selected disc.
 #include "../cpu/ppc_context.h"
 
 #include <atomic>

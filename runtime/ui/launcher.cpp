@@ -27,9 +27,7 @@
 #include <filesystem>
 #include <thread>
 #ifdef _WIN32
-#ifdef _WIN32
 #include <windows.h>
-#endif
 #endif
 
 namespace fs = std::filesystem;
@@ -187,8 +185,8 @@ bool BuildModule(State& st)
         std::string line = progress.Stage();
         if (total) line += " " + TRF("{0} of {1} parts", { std::to_string(n), std::to_string(total) });
         line += " (" + std::to_string(secs / 60) + ":" + (secs % 60 < 10 ? "0" : "") + std::to_string(secs % 60) + ")";
-        line += "\n\n" + std::string(TR("The game is compiled from your own disc on this PC. This happens only the first time and after "
-                "an update. It takes about a minute on most PCs and a few minutes on a slow one."));
+        line += "\n\n" + std::string(TR("The launcher compiles the game from your disc data. It does this only at the first "
+                                        "start and after an update. This takes about one minute on most PCs."));
         if (!DrawProgressFrame(line.c_str(), total ? (double)n / total : 0.0)) progress.cancel = true;
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
     }
@@ -232,15 +230,15 @@ void DrawDataFolderChoice(State& st, fs::path& installDest)
     if (ImGui::BeginItemTooltip())
     {
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28);
-        ImGui::TextUnformatted(TR("Keeps the settings, your saves and the installed game (about 2.2 GB) in this folder, so the whole "
-                               "folder can be moved or copied, to a USB stick or another PC. Without it they go to your "
-                               "user folder (AppData), and this folder holds only the program. Only offered before the "
-                               "first install."));
+        ImGui::TextUnformatted(TR("Keeps the settings, the saves and the installed game (2.2 GB) in this folder. You can "
+                                  "then move or copy the folder to a USB drive or a different PC. If this option is off, the "
+                                  "data goes to your user folder (AppData). This option is available only before the first "
+                                  "installation."));
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
     }
     ImGui::SameLine();
-    ImGui::TextDisabled(portable ? TR("(settings, saves and game data in this folder)") : TR("(settings, saves and game data in AppData)"));
+    ImGui::TextDisabled("%s", portable ? TR("(settings, saves and game data in this folder)") : TR("(settings, saves and game data in AppData)"));
     if (!s_error.empty()) ImGui::TextColored(ImVec4(0.90f, 0.40f, 0.30f, 1), "%s", s_error.c_str());
 }
 
@@ -253,8 +251,8 @@ void DrawHome(State& st, bool& play, const std::string& isoPath, fs::path& insta
     {
     case DataStatus::Ok: ImGui::TextColored(green, TR("Game data installed: %s"), st.release.c_str()); break;
     case DataStatus::Missing:
-        if (firstSetup) ImGui::TextColored(green, TR("Welcome! To play, install the game from your own disc image."));
-        else ImGui::TextColored(red, TR("Game data not installed"));
+        if (firstSetup) ImGui::TextColored(green, "%s", TR("To play, install the game from your disc image."));
+        else ImGui::TextColored(red, "%s", TR("Game data not installed"));
         break;
     case DataStatus::Corrupt: ImGui::TextColored(red, TR("Game data damaged: %s"), st.problem.c_str()); break;
     }
@@ -320,19 +318,20 @@ void DrawHome(State& st, bool& play, const std::string& isoPath, fs::path& insta
     }
     else if (!st.verifyResult.empty())
         ImGui::TextWrapped("%s", st.verifyResult.c_str());
-    ImGui::TextDisabled(TR("Install reads your own disc image (ISO, RVZ, WIA, WBFS); it is not needed afterwards."));
+    ImGui::TextDisabled("%s", TR("The installation reads your disc image (ISO, RVZ, WIA, WBFS). You do not need the image after "
+                           "the installation."));
 
     ImGui::Spacing();
     ImGui::SeparatorText(TR("Controls"));
-    ImGui::TextWrapped(TR("Gamepad: left stick walks, right stick moves the pointer, A interacts, B runs (hold) or "
-                       "cancels, LB jumps, RB centres the camera, X map, Y tasks, Back pause, Start casebook, "
+    ImGui::TextWrapped("%s", TR("Gamepad: left stick walks, right stick moves the pointer, A interacts, B runs (hold) or "
+                       "cancels, LB jumps, RB centers the camera, X map, Y tasks, Back pause, Start casebook, "
                        "RT shakes the Wii Remote, D-pad gadgets and camera."));
-    ImGui::TextWrapped(TR("Keyboard and mouse: WASD walks, the mouse points (left click A, right click B), Space A, "
-                       "Left Shift runs, Z jumps, C centres the camera, Esc or Tab pause, Enter casebook, M map, "
+    ImGui::TextWrapped("%s", TR("Keyboard and mouse: WASD walks, the mouse points (left click A, right click B), Space A, "
+                       "Left Shift runs, Z jumps, C centers the camera, Esc or Tab pause, Enter casebook, M map, "
                        "T tasks, E shakes the Wii Remote, arrow keys D-pad, IJKL move the pointer."));
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled(TR("An unused pointer leaves the screen after a few seconds, like pointing the Wii Remote away."));
-    ImGui::TextDisabled(TR("In game: F1 or both stick clicks open the settings. HOME (H, Guide, or Back + Start) asks "
+    ImGui::TextDisabled("%s", TR("If you do not use the pointer, it leaves the screen after some seconds."));
+    ImGui::TextDisabled("%s", TR("In game: F1 or both stick clicks open the settings. HOME (H, Guide, or Back + Start) asks "
                         "whether to quit. F2 resets the game."));
     ImGui::PopTextWrapPos();
 }
@@ -345,7 +344,7 @@ bool Launcher_Run(std::string& dataDir, const std::string& isoPath, const fs::pa
 #ifdef _WIN32
     HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);   // the disc image file dialog
 #endif
-    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "0");   // Wii Remotes are ours (input/wiimote_real.cpp), not a gamepad
+    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "0");   // wiimote_real.cpp controls Wii Remotes, not the gamepad code of SDL
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         LOG_WARN("launcher: SDL video unavailable ({}), starting the game directly", SDL_GetError());
@@ -466,7 +465,7 @@ bool Launcher_Run(std::string& dataDir, const std::string& isoPath, const fs::pa
         ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.6f);
         ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "MySims Agents");
         ImGui::PopFont();
-        ImGui::TextDisabled(TR("Recompiled for PC"));
+        ImGui::TextDisabled("%s", TR("Recompiled for PC"));
         float bottom = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
         ImGui::BeginChild("tabs", ImVec2(0, -bottom));
         if (ImGui::BeginTabBar("launcherTabs"))

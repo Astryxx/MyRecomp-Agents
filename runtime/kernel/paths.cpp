@@ -1,16 +1,15 @@
-// The data folder: AppData by default, the program's folder for a portable install (paths.h).
+// The data folder (paths.h). The program selects it one time at the start, in this sequence:
+//  1. portable.txt is next to the exe: portable.
+//  2. The folder in %LOCALAPPDATA% contains settings, saves or game data: AppData.
+//  3. Settings, saves or game data are next to the exe: portable. This applies to the
+//     development folder and to old installations. The program writes portable.txt, and it does
+//     not move files, because the disc data is 2.2 GB.
+//  4. There is no data: AppData.
+// The launcher offers "Portable install" while the data folder has no saves, no game module and no
+// disc data. The settings and the log move to the selected folder.
 //
-// Chosen once at start, in this order:
-//   1. portable.txt next to the exe: portable.
-//   2. Our folder in %LOCALAPPDATA% holds settings, saves or game data: AppData.
-//   3. Settings, saves or game data next to the exe (every install before this change, and the
-//      development folder): portable, and portable.txt is written so it stays that way. Nothing
-//      is moved (the disc data alone is 2.2 GB).
-//   4. Nothing anywhere: AppData.
-// The launcher offers "Portable install" while the data folder holds no saves, no built game and
-// no installed disc data (only settings and the log, which move with the choice).
-// %LOCALAPPDATA% rather than the roaming %APPDATA%: the disc data and the built game are large
-// and belong to this PC.
+// The program uses %LOCALAPPDATA% and not the roaming %APPDATA%, because the data is large and
+// applies to one PC.
 #include "paths.h"
 #include "host.h"
 #include "../config.h"
@@ -36,12 +35,17 @@ const char* s_why = "";
 constexpr const char* kMarker = "portable.txt";
 constexpr const char* kLog = "MyRecompAgents.log";
 constexpr const char* kMarkerText =
-    "This file makes MyRecomp - Agents a portable install: its settings, saves and game data stay in\r\n"
-    "this folder, so the whole folder can be moved or copied (to a USB stick, say).\r\n"
+    "This file makes MyRecomp - Agents a portable installation. The settings, the saves and the game\r\n"
+    "data stay in this folder, so you can move or copy the folder, for example to a USB drive.\r\n"
     "\r\n"
-    "Without this file the game keeps them in %LOCALAPPDATA%\\MyRecompAgents. To switch, close the\r\n"
-    "game, move config.ini and the nand, save_backups, game and module folders there, then delete\r\n"
-    "this file.\r\n";
+#ifdef _WIN32
+    "If you delete this file, the game uses %LOCALAPPDATA%\\MyRecompAgents. To change to that folder,\r\n"
+#else
+    "If you delete this file, the game uses $XDG_DATA_HOME/MyRecompAgents, or\r\n"
+    "~/.local/share/MyRecompAgents if XDG_DATA_HOME is not set. To change to that folder,\r\n"
+#endif
+    "close the game, move config.ini and the folders nand, save_backups, game and module there, and\r\n"
+    "then delete this file.\r\n";
 
 fs::path AppDataFolder()
 {
@@ -144,8 +148,8 @@ bool Paths_SetPortable(bool portable, std::string& err)
             return false;
         }
     }
-    // only what this run has written so far: the settings and the log (at first run nothing else
-    // exists yet, and the program's folder holds the program itself)
+    // Only the files of this session: the settings and the log. At the first start there is no
+    // other data, and the program folder contains the program.
     if (!MoveOne(from / "config.ini", to / "config.ini"))
     {
         if (portable) fs::remove(s_exe / kMarker, ec);
@@ -157,7 +161,7 @@ bool Paths_SetPortable(bool portable, std::string& err)
     Config_Load((to / "config.ini").string());
     Log_MoveTo((to / kLog).string().c_str());
     if (!portable) fs::remove(s_exe / kMarker, ec);
-    else fs::remove(from, ec);   // our AppData folder, if nothing else is in it
+    else fs::remove(from, ec);   // the AppData folder of the program, if it is empty
     LOG_INFO("data folder: {} ({})", to.string(), portable ? "portable install, chosen in the launcher" : "AppData, chosen in the launcher");
     return true;
 }

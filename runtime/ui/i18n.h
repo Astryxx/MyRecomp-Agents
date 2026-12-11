@@ -13,8 +13,9 @@
 // part. The returned pointer stays valid for the whole run. UI threads only.
 const char* TR(const char* english);
 
-// TR(english) with {0}, {1}, ... replaced by args (a translation may reorder them; a placeholder
-// with no argument is left as it is, so a wrong translation can't crash).
+// TR(english) with {0}, {1}, ... replaced by args. A translation can change their sequence. A
+// placeholder without an argument stays in the text, so an incorrect translation cannot cause a
+// crash.
 std::string TRF(const char* english, std::initializer_list<std::string> args);
 
 // The disclaimer shown under the Language setting (in the current language).

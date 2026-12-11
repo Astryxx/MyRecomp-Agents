@@ -1,13 +1,12 @@
-// Wii Remote pairing (see wiimote_pair.h).
+// Pairing of a Wii Remote (wiimote_pair.h). The remote asks for a PIN of six bytes, which is a
+// Bluetooth address with the least significant byte first (BLUETOOTH_ADDRESS::rgBytes).
+// - After the red SYNC button, the PIN is the address of the PC adapter. The pairing is permanent.
+// - After 1 + 2, the PIN is the address of the remote.
+// This code tries the two in this sequence.
 //
-// The remote asks for a legacy PIN of six bytes: an address written least significant byte
-// first (BLUETOOTH_ADDRESS::rgBytes order, the address "backwards"). After the red SYNC button
-// it is the PC adapter's address and the pairing is permanent (the remote then reconnects
-// with any button); after 1 + 2 it is the remote's own address. Both are tried, in that order.
-// A remote Windows still remembers but that is not connected (a failed attempt in Windows'
-// settings, or a pairing with another adapter) blocks a new pairing, so it is removed first,
-// as Dolphin does. Then the HID service is enabled: Windows connects the remote and creates
-// its HID device, which the driver picks up within 2 s.
+// If Windows knows a remote that is not connected, it refuses a new pairing. This code removes
+// such a remote first, as Dolphin does. Then it enables the HID service. Windows connects the
+// remote and makes its HID device, and the driver finds it in less than 2 s.
 #include "wiimote_pair.h"
 #include "../log.h"
 

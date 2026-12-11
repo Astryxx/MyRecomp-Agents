@@ -1,9 +1,9 @@
-# Runs a TAS script (docs/tas.md) with an empty save folder and collects the log, telemetry
-# and screenshots in out/tas/<Tag>.log / .csv / shots/<Tag>/. The window starts minimized;
-# runs are low impact (muted, 2x internal resolution, below-normal priority) unless -Full.
+# Runs a TAS script (docs/tas.md) with an empty save folder. The results are in out/tas/:
+# <Tag>.log, <Tag>.csv and shots/<Tag>/. Without -Full, the window is minimized, the sound is off,
+# the resolution is 2x and the priority is low.
 #   powershell -ExecutionPolicy Bypass -File tools/tas_run.ps1 -Script tools/tas/selftest.tas [-Tag name] [-Seconds 900] [-Full]
-# Prints "<Tag> : OK" when the script ran to its end with every check passed; exit code 0 then,
-# else the game's (1 a check failed, 3 an "until" timed out) or 2 if the run timed out.
+# Prints "<Tag> : OK" and exits with code 0 if all checks passed. Other exit codes: 1 a check
+# failed, 2 the run exceeded its time limit, 3 an "until" command exceeded its time limit.
 param(
     [Parameter(Mandatory)][string]$Script,
     [string]$Tag = "",

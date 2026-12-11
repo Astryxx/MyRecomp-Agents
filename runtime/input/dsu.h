@@ -1,11 +1,10 @@
 #pragma once
-// DSU ("cemuhook") motion client, the protocol Dolphin's DSU Client reads: DS4Windows,
-// BetterJoy (Joy-Cons, Switch Pro), SteamDeckGyroDSU, and phone apps serve controllers with
-// gyro and accelerometer over UDP (default 127.0.0.1:26760). config.ini [DSU].
+// Client for DSU, the motion protocol of Cemu and Dolphin. DS4Windows, BetterJoy, SteamDeckGyroDSU
+// and phone apps send the gyro and the accelerometer of a controller over UDP. The default address
+// is 127.0.0.1:26760 (config.ini [DSU]).
 //
-// What it gives the game: the controller's buttons and sticks (as a gamepad, through the
-// [Gamepad] bindings), the gyro as the Wii Remote pointer (turn the controller to point), and
-// the accelerometer as the Wii Remote's (real shakes and swings).
+// The buttons and sticks operate as a gamepad (the [Gamepad] bindings). The gyro moves the Wii
+// Remote pointer. The accelerometer replaces the accelerometer of the Wii Remote.
 #include <cstdint>
 #include <string>
 
@@ -17,7 +16,7 @@ struct DsuState
     float accel[3];        // g, DSU axes (x right, y up, z towards the player)
     float gyro[3];         // deg/s: pitch, yaw, roll
     uint64_t motionUs;     // the server's motion timestamp
-    bool touchClick;       // touchpad button (recentres the pointer)
+    bool touchClick;       // touchpad button (recenters the pointer)
 };
 
 enum DsuButton : uint32_t

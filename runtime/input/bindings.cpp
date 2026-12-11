@@ -5,11 +5,12 @@
 #include <cstring>
 #include <iterator>
 #include <sstream>
+#include <type_traits>
 #include <SDL3/SDL.h>
 
-// Keyboard defaults follow MySims Agents' own button map (Attrib logical_to_physical_input_map):
-// A interacts, B (held) runs and cancels, Z jumps, C centres the camera, - pauses,
-// + opens the casebook and skips cutscenes, 1 the map, 2 the tasks, the D-pad picks gadgets.
+// The keyboard defaults agree with the button map of the game (Attrib
+// logical_to_physical_input_map). A: interact. B: run (hold), cancel. Z: jump. C: center the
+// camera. -: pause. +: casebook, skip a cutscene. 1: map. 2: tasks. D-pad: gadgets.
 const Control kControls[kControlCount] = {
     { "a", "A", BTN_A, "a", "SPACE, MOUSE1" },
     { "b", "B", BTN_B, "b", "LSHIFT, BACKSPACE, MOUSE2" },
@@ -26,7 +27,7 @@ const Control kControls[kControlCount] = {
     { "dpad_right", "D-pad right", BTN_RIGHT, "dpright", "RIGHT" },
     { "reset", "Reset (console)", BTN_RESET, "none", "F2" },   // the Wii's Reset button
     { "screenshot", "Screenshot", BTN_SCREENSHOT, "none", "F12" },   // not a Wii button (gx/video.cpp)
-    // held, the mouse turns the camera; shares the middle button with C: a click centres it
+    // held, the mouse turns the camera; shares the middle button with C: a click centers it
     { "camera_drag", "Turn camera (hold)", BTN_CAMERA_DRAG, "none", "MOUSE3" },   // kCameraDragControl, input/mouse_camera.cpp
 };
 
@@ -138,4 +139,6 @@ std::string Binding_Keys(int control)
     const std::string& v = g_config.keyBind[control];
     return v.empty() ? kControls[control].keys : v;
 }
-static_assert(kControlCount == std::size(Config{}.padBind));
+// from the type: GCC does not accept Config{} (it has std::string members) in a constant expression
+static_assert(kControlCount == std::extent_v<decltype(Config::padBind)>);
+static_assert(kControlCount == std::extent_v<decltype(Config::keyBind)>);

@@ -89,7 +89,7 @@ bool InstallUI_Run(SDL_Window* parent, const fs::path& dest, const std::string& 
                    const InstallProgressFn& draw)
 {
     std::string why = damage.empty() ? TR("The game data is not installed yet.")
-                                     : TRF("The installed game data is damaged ({0}) and needs reinstalling.", { damage });
+                                     : TRF("The installed game data is damaged ({0}). Install the game again.", { damage });
     fs::path image;
     if (!foundImage.empty() && Release_Find(Install_GameId(foundImage)))
     {
@@ -99,8 +99,9 @@ bool InstallUI_Run(SDL_Window* parent, const fs::path& dest, const std::string& 
         if (a == Answer::Yes) image = fs::u8path(foundImage);
     }
     else if (Ask(parent, SDL_MESSAGEBOX_INFORMATION,
-                 why + "\n\n" + TR("Select your own disc image of MySims Agents (USA, Europe or Japan) to install it. ISO, RVZ, WIA and WBFS "
-                       "images work. This takes a minute and needs about 2.2 GB; the image is not needed afterwards."),
+                 why + "\n\n" + TR("Select your disc image of MySims Agents (USA, Europe or Japan; ISO, RVZ, WIA or WBFS). "
+                                   "The installation takes about one minute and needs 2.2 GB of free space. You do not need "
+                                   "the disc image after the installation."),
                  "ok|cancel") != Answer::Yes)
         return false;
     // about 2.1 GB is written: say so before starting rather than failing halfway
@@ -113,8 +114,8 @@ bool InstallUI_Run(SDL_Window* parent, const fs::path& dest, const std::string& 
         if (!ec && sp.available < kNeed)
         {
             Ask(parent, SDL_MESSAGEBOX_ERROR,
-                TRF("There is not enough free space for the game data. It needs about 2.2 GB, and the drive with {0} "
-                    "has {1} MB free.\n\nFree some space on that drive, then try again.",
+                TRF("There is not enough free space for the game data. It needs 2.2 GB. The drive with {0} has {1} MB of "
+                    "free space.\n\nMake more free space on that drive, then try again.",
                     { dest.string(), std::to_string(sp.available >> 20) }),
                 "ok");
             return false;
@@ -138,11 +139,12 @@ bool InstallUI_Run(SDL_Window* parent, const fs::path& dest, const std::string& 
         {
             // usually a protected folder (Program Files, a read-only drive) or a full disk
             msg += Paths_Portable()
-                       ? "\n\n" + std::string(TR("Windows did not let the game write its data in its own folder (a portable install). "
-                            "Move the whole MyRecompAgents folder to a place you own, such as Documents or Desktop "
-                            "(not Program Files), check that the drive has about 2.2 GB free, and start it again."))
-                       : "\n\n" + std::string(TR("Windows did not let the game write its data folder. Check that the drive has "
-                                                    "about 2.2 GB free, and start it again."));
+                       ? "\n\n" + std::string(TR("The game cannot write to its own folder (portable installation). Move the "
+                                                 "MyRecompAgents folder to a folder that you own, for example Documents. Do "
+                                                 "not use Program Files. Make sure that the drive has 2.2 GB of free space. "
+                                                 "Then start the game again."))
+                       : "\n\n" + std::string(TR("The game cannot write to its data folder. Make sure that the drive has 2.2 "
+                                                 "GB of free space. Then start the game again."));
             Ask(parent, SDL_MESSAGEBOX_ERROR, msg, "ok");
             return false;
         }

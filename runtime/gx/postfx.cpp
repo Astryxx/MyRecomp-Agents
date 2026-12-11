@@ -1,7 +1,57 @@
-// Post-processing of the game picture (F1 > Video > Post-processing), at the internal
-// resolution, before it is scaled to the window: FXAA 3.11 (its quality variant) for the
-// edges MSAA doesn't reach (alpha-tested leaves, fences, the picture's own copies) and a
-// contrast-adaptive sharpening filter in the manner of AMD's CAS. Both are off by default.
+// Post-processing of the game picture (F1 > Video > Post-processing). It runs at the internal
+// resolution before the picture is scaled to the window. FXAA 3.11 smooths the edges that MSAA
+// does not change, for example leaves and fences. A contrast-adaptive filter sharpens the picture,
+// as AMD CAS does. The two are off by default.
+//
+// Code from other projects in this file (packaging/NOTICES-windows.txt and NOTICES-linux.txt
+// have the same notices):
+//
+// fxaa() is a shorter port of the quality version of FXAA 3.11 by Timothy Lottes. NVIDIA
+// publishes FXAA under this license:
+//
+//   Copyright (c) 2015-21, NVIDIA CORPORATION. All rights reserved.
+//
+//   Redistribution and use in source and binary forms, with or without
+//   modification, are permitted provided that the following conditions
+//   are met:
+//    * Redistributions of source code must retain the above copyright
+//      notice, this list of conditions and the following disclaimer.
+//    * Redistributions in binary form must reproduce the above copyright
+//      notice, this list of conditions and the following disclaimer in the
+//      documentation and/or other materials provided with the distribution.
+//    * Neither the name of NVIDIA CORPORATION nor the names of its
+//      contributors may be used to endorse or promote products derived
+//      from this software without specific prior written permission.
+//
+//   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS "AS IS" AND ANY
+//   EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+//   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+//   PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+//   CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+//   EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+//   PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+//   PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+//   OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+//   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+//   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// sharpen() is based on CasFilter in ffx_cas.h 1.20190610 of AMD FidelityFX CAS, which has this
+// notice:
+//
+//   Copyright (c) 2017-2019 Advanced Micro Devices, Inc. All rights reserved.
+//
+//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+//   files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+//   modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+//   Software is furnished to do so, subject to the following conditions:
+//
+//   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+//   Software.
+//
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+//   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE AUTHORS OR
+//   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+//   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include "postfx.h"
 #include "video.h"
 #include "../config.h"
@@ -114,8 +164,8 @@ float4 fxaa(V i) : SV_Target
     return float4(Rgb(uv), 1);
 }
 
-// Contrast-adaptive sharpening (after AMD FidelityFX CAS): sharpens less where the
-// neighbourhood already has strong contrast, so edges don't ring. params.x: 0..1 strength.
+// Contrast-adaptive sharpening, based on AMD FidelityFX CAS. The filter is weaker where the
+// contrast is already high, to prevent halos at edges. params.x: strength, 0 to 1.
 float4 sharpen(V i) : SV_Target
 {
     float2 px = rcpFrame.xy;
@@ -252,9 +302,9 @@ ID3D11ShaderResourceView* PostFx_Apply(ID3D11ShaderResourceView* srv, float& u0,
 {
     const bool fxaa = g_config.fxaa;
     const float sharpen = std::clamp(g_config.sharpen, 0, 100) * 0.01f;
-    // test aid: BKR_GPU_STRESS=<n> adds n discarded full-picture passes a frame, to try the
-    // automatic resolution on a fast graphics card (the cost grows with the resolution);
-    // BKR_GPU_STRESS_SECONDS=<s> ends it after that many seconds of the run
+    // Test aid for the automatic resolution on a fast graphics card: BKR_GPU_STRESS=<n> adds n
+    // full-screen passes to each frame and discards the result. BKR_GPU_STRESS_SECONDS=<s> stops
+    // this after s seconds.
     static const int stressPasses = [] { const char* e = getenv("BKR_GPU_STRESS"); return e ? std::clamp(atoi(e), 0, 1000) : 0; }();
     static const uint64_t stressUntil = [] { const char* e = getenv("BKR_GPU_STRESS_SECONDS"); return e ? atoi(e) * 1000ull : ~0ull; }();
     const int stress = stressPasses && SDL_GetTicks() < stressUntil ? stressPasses : 0;

@@ -48,7 +48,7 @@ struct PPCRuntimeApi
     void (*setjmp_register)(uint32_t guestBuf, PPCHostJmp* host);
     void (*longjmp_landed)(PPCContext& ctx);
 
-    // the C library's setjmp (x64: _setjmp(jmp_buf, frame)) and the math functions the
+    // the C library's setjmp (x64 Windows: _setjmp(jmp_buf, frame); others ignore frame) and the math functions the
     // compiler may call for builtins without an instruction on the baseline x86-64 CPU
     int (*host_setjmp)(void* buf, void* frame);
     double (*floor)(double);

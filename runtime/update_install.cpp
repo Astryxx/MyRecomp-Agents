@@ -1,28 +1,26 @@
-// Automatic updates: download, check and install a newer release (see update_check.h).
+// Automatic updates: downloads, checks and installs a newer release (update_check.h).
 //
-// What is fetched is decided by the release tag alone (update_check.cpp accepts only tags made of
-// letters, digits, '.', '_' and '-'): the zip and its checksum are the release's own files,
+// Download. The release tag gives the address. update_check.cpp accepts only tags with letters,
+// digits, '.', '_' and '-'. The two files are:
 //   https://github.com/<repo>/releases/download/<tag>/MyRecompAgents-<tag>-windows-x64.zip
-//   ... and the same name + ".sha256" (written by tools/package.ps1),
-// over HTTPS (GitHub redirects to its file server; never to plain HTTP). The zip must match the
-// SHA-256 in the .sha256 file before anything is unpacked.
+//   the same name + ".sha256" (tools/package.ps1 writes it)
+// The download uses HTTPS and does not accept a redirect to HTTP. The program extracts the zip
+// only if it agrees with the SHA-256 checksum.
 //
-// Everything happens in update/ next to the exe (the same drive, so files can be moved, not
-// copied):
-//   update/download/   the zip and its checksum while downloading (deleted once unpacked)
-//   update/staged/     the unpacked release, with READY (its tag) once it passed every check
-//   update/old-N/      the program files it replaced, deleted at the next start
-// Installing moves each top-level item of the release into place (Windows lets a running exe and
-// its loaded DLLs be renamed), keeping the replaced one in old-N; any failure moves everything
-// back. Never touched: game/ (the player's disc data), and everything the release doesn't contain
-// (config.ini, saves, the built game in module/, logs, screenshots). The shader cache is merged:
-// new compiled shaders are added and the key lists appended (duplicate keys are dropped when the
-// game loads them), so shaders compiled on this PC stay. After the restart the game's rebuild key
-// no longer matches, and the launcher rebuilds the game for the new version, as after any update.
+// Folders. All work is in update/ next to the exe. This is the same drive, so the program can move
+// the files:
+//   update/download/   the zip and its checksum, until the program extracts them
+//   update/staged/     the extracted release, with the file READY (the tag) after all checks
+//   update/old-N/      the replaced program files, until the next start
+// Installation. The program moves each top-level item of the release to its position and keeps the
+// replaced item in old-N. Windows permits this for a program that runs and for its DLLs. If a step
+// fails, the program moves all items back. It does not change the disc data, the settings, the
+// saves, the game module, the logs or the screenshots. It merges the shader cache, so the shaders
+// from this PC stay. After the restart, the key of the game module is different, and the launcher
+// builds the game again.
 //
-// Test aids: BKR_UPDATE_DOWNLOAD=<base url> fetches <base url>/<file name> instead (a local
-// mock; plain http allowed only then), with BKR_UPDATE_URL and BKR_UPDATE_VERSION
-// (update_check.cpp).
+// Tests. BKR_UPDATE_DOWNLOAD=<base url> downloads the files from <base url>/<file name>. Only this
+// option permits HTTP. See also BKR_UPDATE_URL and BKR_UPDATE_VERSION (update_check.cpp).
 #include "update_check.h"
 #include "log.h"
 #include "kernel/host.h"
@@ -340,7 +338,8 @@ bool Move(const fs::path& from, const fs::path& to) { return MoveFileExW(from.c_
 bool Move(const fs::path& from, const fs::path& to) { std::error_code ec; fs::rename(from, to, ec); return !ec; }
 #endif
 
-// The release's shader cache into ours: compiled shaders we lack are added, key lists appended.
+// Merges the shader cache of the release: adds the missing compiled shaders and appends the key
+// lists.
 void MergeShaderCache(const fs::path& from, const fs::path& to)
 {
     std::error_code ec;

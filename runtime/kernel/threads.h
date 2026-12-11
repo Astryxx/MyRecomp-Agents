@@ -3,9 +3,9 @@
 #include "fiber.h"
 #include <csetjmp>
 
-// Each guest OS thread runs on its own host fiber with its own PPCContext.
-// The game's own scheduler (recompiled) decides what runs; we only implement the
-// CPU-level context switch (OSSaveContext/OSLoadContext) and exception entry.
+// Each guest thread has its own host fiber and its own PPCContext. The recompiled scheduler of the
+// game selects the thread that runs. The runtime supplies only the context switch (OSSaveContext,
+// OSLoadContext) and the entry of exceptions.
 struct GuestThread
 {
     HostFiber* fiber = nullptr;

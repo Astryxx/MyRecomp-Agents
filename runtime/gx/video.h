@@ -23,8 +23,15 @@ const char* Video_DeviceHelp();
 // Presents the given texture region (an XFB copy) to the window.
 void Video_Present(ID3D11ShaderResourceView* srv, float u0, float v0, float u1, float v1);
 bool Video_WindowClosed();
-// Size in pixels of the game picture in the window (16:9 or 4:3 inside the client area).
+// Size in pixels of the game picture in the window (16:9 or 4:3 inside the client area, wider
+// with ultrawide).
 void Video_PictureSize(int& w, int& h);
+// ... as it is drawn wide times wider than 16:9 (ultrawide; 0: as now)
+void Video_PictureSizeAt(float wide, int& w, int& h);
+// Width over height of the window's client area (any thread).
+float Video_ClientAspect();
+// Ultrawide: the renderer draws the picture this many times wider than 16:9 (render thread).
+void Video_SetWide(float wide);
 // Test aid (BKR_SHOT_WINDOW=1): script shots save the picture as shown in the window, at
 // its full size, instead of the XFB copy. True when that mode is on.
 bool Video_WindowShots();

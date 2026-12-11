@@ -1,7 +1,8 @@
-# Writes OUT (bkr_module_sources.cpp): the game module's support files, embedded in the exe
-# (runtime/module/module.cpp writes them next to the generated sources on the player's PC),
-# and g_recompilerHash, a SHA-1 of the recompiler and its function tables, so a changed
-# recompiler rebuilds the module.
+# Writes OUT (bkr_module_sources.cpp) with two items:
+# - the support files of the game module. runtime/module/module.cpp writes them next to the
+#   generated sources on the player's PC.
+# - g_recompilerHash, a SHA-1 of the recompiler and its function tables. If it changes, the
+#   program builds the module again.
 #   cmake -DSOURCE_DIR=... -DOUT=... -P tools/embed_module.cmake
 set(files runtime/cpu/ppc_context.h runtime/cpu/ppc_module_abi.h runtime/module/embed/ppc_module_rt.cpp)
 set(hashed runtime/module/recompiler.cpp runtime/module/recompiler.h)

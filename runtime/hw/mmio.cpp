@@ -110,6 +110,10 @@ static uint32_t Read32Block(Block b, uint32_t off, uint32_t ea)
     }
 }
 
+// The write-gather pipe (0xCC008000 and its Wii mirror): nearly every write that gets here, so
+// the write functions test for it before anything else.
+static inline bool IsGatherPipe(uint32_t ea) { return (ea & 0xFEFFF000) == 0xCC008000; }
+
 static void Write32Block(Block b, uint32_t off, uint32_t v, uint32_t ea)
 {
     switch (b)
@@ -123,7 +127,6 @@ static void Write32Block(Block b, uint32_t off, uint32_t v, uint32_t ea)
     case Block::HLW_DI: DI_Write32(off, v); break;
     case Block::EFB: EFB_Write32(ea, v); break;
     case Block::DSP: DSP_Write32(off, v); break;
-    case Block::GXFIFO: GPFifo_Write32(v); break;
     default:
         LOG_WARN("MMIO write32 to unmapped {:08x} = {:08x}", ea, v);
         break;
@@ -157,6 +160,7 @@ extern "C" uint32_t mmio_read8(uint32_t ea)
 
 extern "C" void mmio_write32(uint32_t ea, uint32_t v)
 {
+    if (IsGatherPipe(ea)) [[likely]] { GPFifo_Write32(v); return; }
     uint32_t off;
     Block b = Classify(ea, off);
     if (Is16(b))
@@ -170,13 +174,9 @@ extern "C" void mmio_write32(uint32_t ea, uint32_t v)
 
 extern "C" void mmio_write16(uint32_t ea, uint32_t v)
 {
+    if (IsGatherPipe(ea)) [[likely]] { GPFifo_Write16((uint16_t)v); return; }
     uint32_t off;
     Block b = Classify(ea, off);
-    if (b == Block::GXFIFO)
-    {
-        GPFifo_Write16((uint16_t)v);
-        return;
-    }
     if (Is16(b))
     {
         Write16Block(b, off, (uint16_t)v);
@@ -191,13 +191,7 @@ extern "C" void mmio_write16(uint32_t ea, uint32_t v)
 
 extern "C" void mmio_write8(uint32_t ea, uint32_t v)
 {
-    uint32_t off;
-    Block b = Classify(ea, off);
-    if (b == Block::GXFIFO)
-    {
-        GPFifo_Write8((uint8_t)v);
-        return;
-    }
+    if (IsGatherPipe(ea)) [[likely]] { GPFifo_Write8((uint8_t)v); return; }
     LOG_WARN("MMIO write8 {:08x} = {:02x}", ea, v);
     uint32_t cur = mmio_read16(ea & ~1u);
     if (ea & 1) cur = (cur & 0xFF00) | (v & 0xFF);
@@ -208,7 +202,7 @@ extern "C" void mmio_write8(uint32_t ea, uint32_t v)
 // ------------------------------------------------------------------ PI
 static std::atomic<uint32_t> s_piCause{ INT_CAUSE_RST_BUTTON };   // also set by the GX thread
 static uint32_t s_piMask = 0;
-static uint32_t s_piFifoBase, s_piFifoEnd, s_piFifoWptr;
+PIFifoRegs g_piFifo;
 static uint32_t s_piResetCode = 0;
 
 bool HW_PIInterruptPending()
@@ -223,10 +217,6 @@ void PI_SetInterrupt(uint32_t cause, bool set)
     Irq_Update();
 }
 
-uint32_t PI_GetFifoWptr() { return s_piFifoWptr; }
-void PI_SetFifoWptr(uint32_t v) { s_piFifoWptr = v; }
-uint32_t PI_GetFifoBase() { return s_piFifoBase; }
-uint32_t PI_GetFifoEnd() { return s_piFifoEnd; }
 
 uint32_t PI_Read32(uint32_t off)
 {
@@ -234,9 +224,9 @@ uint32_t PI_Read32(uint32_t off)
     {
     case 0x00: return s_piCause;
     case 0x04: return s_piMask;
-    case 0x0C: return s_piFifoBase;
-    case 0x10: return s_piFifoEnd;
-    case 0x14: return s_piFifoWptr;
+    case 0x0C: return g_piFifo.base;
+    case 0x10: return g_piFifo.end;
+    case 0x14: return g_piFifo.wptr;
     case 0x24: return s_piResetCode;
     case 0x2C: return 0x246500B1;   // Flipper/Hollywood revision
     default:
@@ -251,9 +241,9 @@ void PI_Write32(uint32_t off, uint32_t v)
     {
     case 0x00: s_piCause.fetch_and(~(v & 0xFFFF & ~INT_CAUSE_WII_IPC)); Irq_Update(); break;
     case 0x04: s_piMask = v; Irq_Update(); break;
-    case 0x0C: s_piFifoBase = v & 0x1FFFFFE0; break;
-    case 0x10: s_piFifoEnd = v & 0x1FFFFFE0; break;
-    case 0x14: s_piFifoWptr = v & 0x1FFFFFE0; break;
+    case 0x0C: g_piFifo.base = v & 0x1FFFFFE0; break;
+    case 0x10: g_piFifo.end = v & 0x1FFFFFE0; break;
+    case 0x14: g_piFifo.wptr = v & 0x1FFFFFE0; break;
     case 0x18: break;   // FIFO reset
     case 0x24: s_piResetCode = v; LOG_INFO("PI reset code {:08x}", v); break;
     default:

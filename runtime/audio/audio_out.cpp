@@ -116,10 +116,10 @@ void AudioOut_RequestCapture() { s_capRequest = true; }
 std::string AudioOut_LastCapture() { return s_capLastDir; }
 
 // ---------------------------------------------------------------- output device
-// The device is kept by name (SDL's device IDs change from run to run). A change of the
-// setting or of the connected devices bumps s_deviceGen; each stream, on its own thread, then
-// looks up the device again and reopens only if it is a different one. SDL itself moves
-// streams on the default device when the system's default changes.
+// The setting stores the name of the device, because the device IDs of SDL change between
+// sessions. A change of the setting or of the connected devices increments s_deviceGen. Each
+// stream then finds the device again on its own thread, and opens it only if it is a different
+// device. SDL moves the streams when the default device of the system changes.
 namespace
 {
 std::mutex s_deviceMutex;

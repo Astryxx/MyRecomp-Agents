@@ -1,13 +1,11 @@
-// The game's StartupConfig store: BootConfig_Init builds it from
-// hardcoded defaults only, and the scripts also ask for keys that retail never sets
-// (LeadSkipMode, EnableAllPortals, DisableTutorial, UnlockEverything...). Scripts read it with
-// GameManager:GetConfigValueAsBool / AsString, every time, so a value set later counts from then.
-//
-// - StartupConfig_Set calls the game's own Config_Set; kernel/enhancements.cpp uses it for the
-//   Enhancements settings, at boot and when they change.
-// - Test harness: with BKR_STARTUP="Key=value;Key=value" in the environment, each pair is set
-//   right after BootConfig_Init (after the Enhancements, so the harness wins). It is never set by
-//   the launcher or the settings.
+// The StartupConfig store of the game. BootConfig_Init fills it with fixed defaults. The scripts
+// also read keys that the retail game does not set, for example LeadSkipMode, EnableAllPortals,
+// DisableTutorial and UnlockEverything. They read the store each time
+// (GameManager:GetConfigValueAsBool and AsString), so a new value applies immediately.
+// - StartupConfig_Set calls Config_Set of the game. kernel/enhancements.cpp uses it for the
+//   Enhancements settings.
+// - For tests, the environment variable BKR_STARTUP="Key=value;Key=value" sets keys after
+//   BootConfig_Init. These values replace the values of the Enhancements settings.
 #include "memory.h"
 #include "../log.h"
 #include "../game_addrs.h"
@@ -51,8 +49,8 @@ bool StartupConfig_Set(PPCContext& ctx, uint8_t* base, const std::string& key, c
     uint32_t section = Read32(GameAddr(GA::StartupConfigSectionPtr));   // PTR_s_StartupConfig: "StartupConfig"
     if (!store || !section || key.size() + value.size() + 2 > 1024 - 64 - 16) return false;
     PPCContext saved = ctx;
-    // the strings live in a scratch area below the caller's stack pointer; the callee's frame
-    // starts under it (its LR save lands at sp+4, so the strings start at sp+64)
+    // The strings are in a scratch area below the stack pointer of the caller. The called function
+    // saves LR at sp+4, so the strings start at sp+64.
     uint32_t sp = (saved.r[1] - 1024) & ~15u;
     uint32_t keyAddr = sp + 64;
     uint32_t valAddr = keyAddr + (uint32_t)key.size() + 1;

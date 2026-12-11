@@ -1,10 +1,9 @@
 #pragma once
-// Turning the camera with the mouse: hold the "Turn camera" key or mouse button (default: the
-// middle button) and move the mouse. The game's follow camera turns with the D-pad
-// (rotate_camera); the mouse turns it directly instead (CameraRotateInput override), so a small
-// movement turns it a little, without the D-pad's dead zone and without picking a gadget.
-// While the key is held the Wii Remote pointer stays where it was. A click without moving still
-// works as the other buttons bound to that key (by default Nunchuk C: centre the camera).
+// Mouse camera: hold the "Turn camera" key (default: the middle mouse button) and move the mouse.
+// The follow camera of the game turns with the D-pad (rotate_camera). The CameraRotateInput
+// override turns it directly with the mouse, so there is no dead zone, and the D-pad does not
+// select a gadget. The pointer does not move while the key is held. A click without a movement
+// operates the other functions of the key (default: Nunchuk C, center the camera).
 #include <SDL3/SDL.h>
 #include <vector>
 

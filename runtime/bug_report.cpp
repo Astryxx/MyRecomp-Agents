@@ -252,7 +252,7 @@ void Write(bool includeSaves)
     tmp += ".tmp";
 
     LOG_INFO("bug report: writing {} (saves {})", U8Str(path), includeSaves ? "included" : "not included");
-    fflush(nullptr);   // the log so far is in the report
+    fflush(nullptr);   // the report contains the log up to this point
     ZipWriter zip(tmp);
     if (!zip.Ok())
     {

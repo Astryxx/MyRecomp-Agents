@@ -22,7 +22,7 @@ struct UpdateInfo
 void Update_CheckAtStartup();
 void Update_CheckNow();
 UpdateInfo Update_Get();
-// A newer release that the player hasn't skipped or dismissed in this run.
+// A newer release that the player did not skip or dismiss in this session.
 bool Update_ShouldNotify();
 void Update_Dismiss();          // "Later": hide it until the next start
 void Update_SkipThisVersion();  // never mention this release again (saved in config.ini)
@@ -31,7 +31,8 @@ void Update_OpenPage();         // the release's page on GitHub in the web brows
 bool Update_TakeNotice(std::string& title, std::string& detail);
 // "owner/repository" on GitHub that the check reads.
 const char* Update_RepoName();
-// "v1.2.0" is newer than "v1.1.3" (false when either isn't a release version).
+// True if a is a newer release version than b: "v1.2.0" and "v1.1.3". False if one of them is not
+// a release version.
 bool Update_IsNewer(const std::string& a, const std::string& b);
 // This build's version (BKR_UPDATE_VERSION overrides it in tests).
 std::string Update_CurrentVersion();
@@ -54,8 +55,8 @@ struct InstallInfo
 void Update_Download();          // the release Update_Get() found; does nothing while one runs
 void Update_CancelDownload();
 InstallInfo Update_InstallGet();
-// Installs the downloaded release and restarts the game; returns only when that failed (err
-// says why; the old version is put back).
+// Installs the downloaded release and restarts the game. Returns only if this fails. In that case
+// it restores the old version, and err contains the reason.
 bool Update_RestartToInstall(std::string& err);
 // Early in main(): installs an update that was downloaded but not yet installed and restarts
 // (does not return then); afterwards removes the old version's files in the background.

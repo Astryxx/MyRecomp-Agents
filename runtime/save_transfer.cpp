@@ -158,7 +158,7 @@ void SaveTransfer_ApplyPending()
         return;
     }
     if (!where.empty()) LOG_INFO("save import: previous saves backed up to {}", where);
-    // the imported set replaces ours as a whole (a slot missing there is removed here)
+    // the import replaces all slots; it removes a slot that is not in the imported data
     for (const char* f : { "MSM_00.bin", "MSM_01.bin", "MSM_02.bin", "banner.bin" }) fs::remove(ours / f, ec);
     int n = CopyFiles(stage, ours, err);
     if (n < 0)

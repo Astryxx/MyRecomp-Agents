@@ -66,8 +66,17 @@ void GX_StartThread();
 uint32_t EFB_Read32(uint32_t ea);
 void EFB_Write32(uint32_t ea, uint32_t v);
 
+// The PI's CPU FIFO registers (game thread). Inline: read for every write to the gather pipe.
+struct PIFifoRegs { uint32_t base, end, wptr; };
+extern PIFifoRegs g_piFifo;
+inline uint32_t PI_GetFifoBase() { return g_piFifo.base; }
+inline uint32_t PI_GetFifoEnd() { return g_piFifo.end; }
+inline uint32_t PI_GetFifoWptr() { return g_piFifo.wptr; }
+inline void PI_SetFifoWptr(uint32_t v) { g_piFifo.wptr = v; }
+
 // module init
 void VI_Init();
+void VI_RequestRetrace(uint64_t at);   // 120 fps: an extra retrace interrupt at this timebase (kernel/frame_pacing.cpp)
 void EXI_Init();
 void DSP_Init();
 void SI_Init();

@@ -11,13 +11,13 @@
 // 5 bytes), extension (6). A status report (on extension changes) stops data reporting, so
 // the reporting mode is set again after each one.
 //
-// Windows: reads go through SDL's hidapi; writes use WriteFile on our own handle and fall back
-// to HidD_SetOutputReport, since the Bluetooth stacks and remote models differ in which works
-// (Dolphin does the same).
+// Windows: the hidapi of SDL reads the reports. WriteFile writes them on a separate handle. If
+// this fails, the driver uses HidD_SetOutputReport. The correct method depends on the Bluetooth
+// software and on the model of the remote. Dolphin does the same.
 //
-// Test aids: BKR_FAKE_WIIMOTE=<script> replaces the hardware with a simulated remote (with a
-// Nunchuk) that answers like a real one and follows a field-timed script (FakeTransport; it
-// also works in scripted runs); BKR_WIIMOTE_TRACE=1 logs the state twice a second.
+// Tests: BKR_FAKE_WIIMOTE=<script> replaces the hardware with a simulated remote and Nunchuk
+// that follow a script (FakeTransport). BKR_WIIMOTE_TRACE=1 writes the state to the log two
+// times each second.
 #include "wiimote_real.h"
 #include "input.h"
 #include "../config.h"
@@ -138,11 +138,11 @@ private:
 #endif
 };
 
-// A simulated remote with a Nunchuk (BKR_FAKE_WIIMOTE=<script file>, or 1 for no script):
-// keeps its own registers and EEPROM, answers status, memory reads and writes as the hardware
-// does, and sends report 0x37 every 10 ms while continuous reporting is on. Its data stays
-// raw until the driver has set the camera and the Nunchuk up as a real one needs. The script
-// is timed in video fields, as the game's test scripts (Input_Field), one event per line:
+// A simulated remote with a Nunchuk (BKR_FAKE_WIIMOTE=<script file>, or 1 for no script). It has
+// registers and an EEPROM, and it answers status requests, memory reads and memory writes as the
+// hardware does. It sends report 0x37 each 10 ms while continuous reporting is on. The camera and
+// the Nunchuk give no usable data until the driver initializes them. The script has one event on
+// each line. Times are video fields (Input_Field):
 //   <field> point <x> <y>     aim at KPAD pos x, y (-1..1); the camera sees the sensor bar
 //                             above the screen, as motion.cpp's dots
 //   <field> nopoint           aim away (no dots)
@@ -159,13 +159,13 @@ public:
         uint8_t cal[10] = { 0x80, 0x80, 0x80, 0x00, 0x9A, 0x9A, 0x9A, 0x00, 0x40, 0x00 };
         memcpy(m_eeprom + 0x16, cal, 10);
         // Nunchuk registers: ID at 0xFA, calibration at 0x20 (accelerometer zero 0x200, 1 g =
-        // zero + 0xCC; stick centre 128, range 30..226)
+        // zero + 0xCC; stick center 128, range 30..226)
         uint8_t id[6] = { 0x00, 0x00, 0xA4, 0x20, 0x00, 0x00 };
         memcpy(m_ext + 0xFA, id, 6);
         uint8_t ncal[16] = { 0x80, 0x80, 0x80, 0x00, 0xB3, 0xB3, 0xB3, 0x00, 0xE2, 0x1E, 0x80, 0xE2, 0x1E, 0x80, 0, 0 };
         memcpy(m_ext + 0x20, ncal, 16);
         LoadScript(getenv("BKR_FAKE_WIIMOTE"));
-        Queue(Status());   // as if the remote was just connected and said hello
+        Queue(Status());   // the same data as a remote that was connected immediately before
     }
     bool Write(const uint8_t* d, int size) override
     {

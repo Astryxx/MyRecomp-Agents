@@ -1,7 +1,7 @@
 #pragma once
-// Automatic resolution (g_config.autoResolution): lowers the internal resolution while the
-// graphics card can't keep up and raises it again when it can (see auto_res.cpp). Render
-// thread, except AutoRes_LoweredFrom.
+// Automatic resolution (g_config.autoResolution, auto_res.cpp): decreases the internal resolution
+// while the graphics card is too slow, and increases it again later. Call these functions from the
+// render thread. AutoRes_LoweredFrom is available from all threads.
 
 // The scale to render at: `wanted` (the setting, or the window's with Auto), or lower.
 int AutoRes_Scale(int wanted);

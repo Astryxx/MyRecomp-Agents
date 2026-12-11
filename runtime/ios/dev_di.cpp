@@ -26,7 +26,7 @@ enum DIResult : int32_t
 };
 
 static bool s_partitionOpen = true;
-static uint32_t s_lastError = 0;   // the system menu opened it before launching us
+static uint32_t s_lastError = 0;   // the system menu opens the partition before it starts the game
 
 static uint64_t ReadTicks(uint32_t len)
 {
@@ -34,11 +34,10 @@ static uint64_t ReadTicks(uint32_t len)
     return 6000 + (uint64_t)len * 6;
 }
 
-// Disc reads run on an I/O thread so the game thread never blocks on host file I/O
-// (synchronous reads stalled it for milliseconds while streamed sounds refilled,
-// delaying audio interrupts: stutter). Completions are handed back to the game thread
-// and replied after the same modelled drive latency as before. A single worker keeps
-// reads in order.
+// An I/O thread reads the disc files, so that the game thread does not wait for the host.
+// Synchronous reads stopped the game thread for some milliseconds and delayed the audio
+// interrupts. The game thread gets the completed reads and replies after the modelled latency of
+// the drive. One worker keeps the reads in sequence.
 namespace
 {
 struct ReadJob { uint32_t replyAddr; uint64_t pos; uint32_t len; uint32_t outAddr; bool raw; uint64_t readyTb; };
@@ -65,8 +64,8 @@ void ReadWorker()
             j = s_jobs.front();
             s_jobs.pop_front();
         }
-        // raw reads (partition table, unencrypted area) read zeros when the install has no copy
-        // of that area, as before; a game file that cannot be read is a disc read error
+        // A raw read (partition table, unencrypted area) returns zeros if the installation has no
+        // copy of that area. If the program cannot read a game file, this is a disc read error.
         bool ok = true;
         if (j.raw) Disc_ReadRaw(j.pos, j.len, PhysPtr(j.outAddr));
         else ok = Disc_ReadPartition(j.pos, j.len, PhysPtr(j.outAddr));
@@ -95,10 +94,10 @@ void DeliverReadCompletions()
     uint64_t now = Timebase_Now();
     for (auto& d : done)
     {
-        // The game data is installed once and checked at every start, so a read can only fail
-        // if files were removed or locked while the game runs. The game's own disc-error
-        // screen can't help there (and needs the Wii's ROM font, which the runtime doesn't
-        // have): stop with a clear message instead.
+        // The launcher installs the game data one time, and the program checks it at each start. A
+        // read fails only if somebody removes or locks a file during play. The disc error screen
+        // of the game does not help there, and it needs the ROM font of the Wii, which the runtime
+        // does not have. Thus the program stops with a clear message.
         if (!d.ok)
             FATAL("A game data file could not be read (see MyRecompAgents.log). Start the game "
                   "again: the launcher checks the installed data and can repair it.");

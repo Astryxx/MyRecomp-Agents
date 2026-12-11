@@ -68,7 +68,8 @@ static std::shared_ptr<IOSDevice> OpenDevice(const std::string& path, uint32_t m
     if (path == "/dev/stm/eventhook") return MakeSTMEventHook();
     if (path.rfind("/dev/", 0) == 0)
     {
-        // Devices we do not provide (Bluetooth, network, USB, SD...): report absent.
+        // Devices that the runtime does not supply (Bluetooth, network, USB, SD): report them as
+        // absent.
         LOG_INFO("IOS: open {} -> ENOENT", path);
         *err = IPC_ENOENT;
         return nullptr;

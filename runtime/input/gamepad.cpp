@@ -19,8 +19,8 @@ constexpr float kDeadzone = 0.15f;
 constexpr int kStickMax = 100;          // GameCube stick gate
 constexpr Uint32 kRumbleMs = 2000;      // the game switches the motor off itself; renewed while it stays on
 
-// Gamepads are opened and closed on the window thread (SDL's events) and read on the game's
-// CPU thread; SDL's gamepad calls lock internally, this lock guards our own state.
+// The window thread opens and closes gamepads, and the CPU thread of the game reads them. The
+// gamepad functions of SDL have their own lock. This lock protects the state in this file.
 std::mutex s_lock;
 bool s_ok = false;
 std::vector<SDL_Gamepad*> s_pads;   // open gamepads

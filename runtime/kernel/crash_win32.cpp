@@ -343,8 +343,8 @@ void Crash_StartWatchdog()
 #include <set>
 HANDLE g_gxThreadHandle = nullptr;
 
-// CPU time of the guest thread (the game and its OS, all fibers), the GX thread and the
-// whole process since the last call, each as a percentage of one core.
+// CPU time since the last call, as a percentage of one core: the guest thread (the game and its
+// OS, all fibers), the GX thread and the full process.
 void Crash_CpuUsage(double& game, double& gx, double& process)
 {
     static uint64_t lastG = 0, lastX = 0, lastP = 0, lastWall = 0;
@@ -365,11 +365,31 @@ void Crash_CpuUsage(double& game, double& gx, double& process)
 }
 bool g_profileGX = false;   // --profile-gx: sample the GX thread instead of the CPU thread
 
+// A host function's name from the debug info, or the game function (fn_XXXXXXXX) whose code in the
+// game module (which has no debug info) the address is in.
+static std::string ProfilerName(uintptr_t rip)
+{
+    alignas(SYMBOL_INFO) char buf[sizeof(SYMBOL_INFO) + 256];
+    SYMBOL_INFO* si = (SYMBOL_INFO*)buf;
+    si->SizeOfStruct = sizeof(SYMBOL_INFO);
+    si->MaxNameLen = 255;
+    DWORD64 disp = 0;
+    HMODULE mod = nullptr;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)rip, &mod);
+    char path[MAX_PATH] = "";
+    if (mod) GetModuleFileNameA(mod, path, MAX_PATH);
+    if (strstr(path, "\\module\\"))
+        return std::format("fn_{:08X}", Crash_GuestFunctionForHost(rip));
+    if (SymFromAddr(GetCurrentProcess(), rip, &disp, si)) return si->Name;
+    const char* file = strrchr(path, '\\');
+    return std::format("?{}+{:x}", file ? file + 1 : "", mod ? (rip - (uintptr_t)mod) >> 12 << 12 : rip);
+}
+
 static void ProfilerThread(int startSec, int durationSec)
 {
     Sleep(startSec * 1000);
     HANDLE target = (g_profileGX && g_gxThreadHandle) ? g_gxThreadHandle : s_guestThread;
-    std::map<uintptr_t, int> hits, stacks;
+    std::map<uintptr_t, int> hits;
     std::map<uint32_t, int> interpHits;   // guest PC (64-byte buckets) seen by the interpreter
     std::vector<std::vector<uintptr_t>> stackSamples;
     int total = 0;
@@ -381,8 +401,9 @@ static void ProfilerThread(int startSec, int durationSec)
         CONTEXT c{};
         c.ContextFlags = CONTEXT_FULL;
         GetThreadContext(target, &c);
-        hits[(uintptr_t)c.Rip]++;
-        { extern volatile uint32_t g_interpPC; interpHits[g_interpPC & ~0x3Fu]++; }
+        const uintptr_t rip = (uintptr_t)c.Rip;
+        extern volatile uint32_t g_interpPC;
+        const uint32_t interpPC = g_interpPC & ~0x3Fu;
         // walk up to 24 frames for inclusive attribution
         uintptr_t frames[24];
         int nf = 0;
@@ -397,23 +418,16 @@ static void ProfilerThread(int startSec, int durationSec)
             RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, c.Rip, rf, &c, &hd, &ef, nullptr);
         }
         ResumeThread(target);
-        for (int i = 0; i < nf; i++) stacks[frames[i]]++;
+        // (the maps allocate: never while the thread is suspended, it may hold the heap's lock)
+        hits[rip]++;
+        interpHits[interpPC]++;
         stackSamples.push_back(std::vector<uintptr_t>(frames, frames + nf));
         total++;
         Sleep(1);
     }
     SymInitialize(GetCurrentProcess(), nullptr, TRUE);
     std::map<std::string, int> byFunc;
-    for (auto& [rip, n] : hits)
-    {
-        alignas(SYMBOL_INFO) char buf[sizeof(SYMBOL_INFO) + 256];
-        SYMBOL_INFO* si = (SYMBOL_INFO*)buf;
-        si->SizeOfStruct = sizeof(SYMBOL_INFO);
-        si->MaxNameLen = 255;
-        DWORD64 disp = 0;
-        std::string name = SymFromAddr(GetCurrentProcess(), rip, &disp, si) ? si->Name : std::format("?{:x}", rip >> 12 << 12);
-        byFunc[name] += n;
-    }
+    for (auto& [rip, n] : hits) byFunc[ProfilerName(rip)] += n;
     std::vector<std::pair<int, std::string>> v;
     for (auto& [k, n] : byFunc) v.push_back({ n, k });
     std::sort(v.rbegin(), v.rend());
@@ -425,12 +439,7 @@ static void ProfilerThread(int startSec, int durationSec)
     auto nameOf = [&](uintptr_t rip) -> const std::string& {
         auto it = names.find(rip);
         if (it != names.end()) return it->second;
-        alignas(SYMBOL_INFO) char buf[sizeof(SYMBOL_INFO) + 256];
-        SYMBOL_INFO* si = (SYMBOL_INFO*)buf;
-        si->SizeOfStruct = sizeof(SYMBOL_INFO);
-        si->MaxNameLen = 255;
-        DWORD64 disp = 0;
-        return names[rip] = SymFromAddr(GetCurrentProcess(), rip, &disp, si) ? si->Name : std::format("?{:x}", rip >> 12 << 12);
+        return names[rip] = ProfilerName(rip);
     };
     std::map<std::string, int> incl;
     for (auto& st : stackSamples)
@@ -439,12 +448,15 @@ static void ProfilerThread(int startSec, int durationSec)
         for (uintptr_t r : st) seen.insert(nameOf(r));
         for (auto& n : seen) incl[n]++;
     }
-    std::vector<std::pair<int, std::string>> vi;
-    for (auto& [k, n] : incl) if (k.rfind("fn_", 0) != 0) vi.push_back({ n, k });
-    std::sort(vi.rbegin(), vi.rend());
-    LOG_INFO("=== inclusive (host functions) ===");
-    for (size_t i = 0; i < vi.size() && i < 50; i++)
-        LOG_INFO("  {:5.1f}%  {}", 100.0 * vi[i].first / total, vi[i].second);
+    for (const bool guest : { false, true })
+    {
+        std::vector<std::pair<int, std::string>> vi;
+        for (auto& [k, n] : incl) if ((k.rfind("fn_", 0) == 0) == guest) vi.push_back({ n, k });
+        std::sort(vi.rbegin(), vi.rend());
+        LOG_INFO("=== inclusive ({} functions) ===", guest ? "game" : "host");
+        for (size_t i = 0; i < vi.size() && i < 50; i++)
+            LOG_INFO("  {:5.1f}%  {}", 100.0 * vi[i].first / total, vi[i].second);
+    }
     // callers of the wait
     std::map<std::string, int> waitCallers;
     for (auto& st : stackSamples)

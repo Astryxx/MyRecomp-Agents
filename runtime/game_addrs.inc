@@ -65,8 +65,8 @@ GAME_ADDR(lua_tolstring,               FUNC, 0x80124A30, 0x80124A30, 0x80124A18)
 GAME_ADDR(MoviePlayer_FileName,        FUNC, 0x803390B8, 0x803390CC, 0x80338FC0)   // (player, movie id) -> file name chosen by language, region and aspect ("intro_ws_english.thp")
 GAME_ADDR(MoviePlayer_PlayLoop,        FUNC, 0x8033873C, 0x80338750, 0x80338644)   // (player, button mask): decodes and shows frames until the end or a button in the mask
 GAME_ADDR(FrameMinMs,                  DATA, 0x8058CE5C, 0x8058CE7C, 0x8058CD1C)
-GAME_ADDR(GameManager_StartFadeTo,     FUNC, 0x8029F2DC, 0x8029F2F0, 0x8029F1E4)   // (GameManager, r, g, b, frames, delay): fade to a colour (fade state at GameManager+0x320)
-GAME_ADDR(GameManager_StartFadeFrom,   FUNC, 0x8029F320, 0x8029F334, 0x8029F228)   // the same, fading back from the colour
+GAME_ADDR(GameManager_StartFadeTo,     FUNC, 0x8029F2DC, 0x8029F2F0, 0x8029F1E4)   // (GameManager, r, g, b, frames, delay): fade to a color (fade state at GameManager+0x320)
+GAME_ADDR(GameManager_StartFadeFrom,   FUNC, 0x8029F320, 0x8029F334, 0x8029F228)   // the same, fading back from the color
 GAME_ADDR(WorldChange_Update,          FUNC, 0x802B981C, 0x802B9830, 0x802B9724)   // the world-change process's per-frame update: step at +0x10 (0..0x17), phase at +0x14; the last step's exit fades the screen back in
 GAME_ADDR(UIEngine_LoadScreen,         FUNC, 0x80265B1C, 0x80265B1C, 0x80265B04)   // (ui, tag, swf name, layer): asks the Flash UI to load a screen
 GAME_ADDR(UIEngine_UnloadScreen,       FUNC, 0x8026601C, 0x8026601C, 0x80266004)   // (ui, tag): unloads it (the world change waits for "AreAnyScreensLoaded" to be false)
@@ -76,4 +76,22 @@ GAME_ADDR(UIEngine_SetVariable,        FUNC, 0x80263620, 0x80263620, 0x80263608)
 GAME_ADDR(AptValue_FromString,         FUNC, 0x800ED94C, 0x800ED94C, 0x800ED934)   // (C string): a new Flash string value; Lua's AptCallFunction passes its arguments as these
 GAME_ADDR(CameraRotateInput,           FUNC, 0x80152978, 0x80152978, 0x80152960)   // (camera, float* x, float* y): reads rotate_camera; its caller turns the yaw (camera+0x88, degrees, -180..180) by -90*x a second when |x| > 0.3, else the tilt (+0x84, -1..1) by 3*y a second when |y| > 0.8; no yaw while +0x18A is set
 GAME_ADDR(CameraInvertX,               DATA, 0x80588FEC, 0x8058900C, 0x80588EAC)   // u8: the game's camera invert option (one of the six option bytes the options loader 0x8016882C sets); the caller turns x over when it is set
+GAME_ADDR(Camera_SetFovDegrees,        FUNC, 0x8014B0DC, 0x8014B0DC, 0x8014B0C4)   // (camera, f1 = FOV in degrees): sets +0xC, +0x10 and +0x14; CameraController_Update calls it only while its current FOV (controller +0xD0) moves to the target (+0x1C, 45 in play)
+GAME_ADDR(g_CameraController,          DATA, 0x80588F34, 0x80588F54, 0x80588DF4)   // pointer to the camera controller; its camera object is at +0x8
+GAME_ADDR(Lua_SetFixedCamera,          FUNC, 0x801537A0, 0x801537A0, 0x80153788)   // (lua_State*): CameraController:SetFixedCamera, the cutscene director's placed shots; runtime/lua/fov.lua also calls it with a marker string at each cutscene's start and end
+GAME_ADDR(Camera_SetAspect,            FUNC, 0x8014B134, 0x8014B134, 0x8014B11C)   // (camera, f1 = aspect): the scene renderer (0x80261668) sets the play camera's aspect each frame, 1.8246 in widescreen (4:3: 1.3333)
+GAME_ADDR(GXSetProjection,             FUNC, 0x8042C4C8, 0x8042C4DC, 0x8042C388)   // (Mtx44*, type 0 perspective / 1 orthographic)
+GAME_ADDR(Camera_UpdateMatrices,       FUNC, 0x8014B87C, 0x8014B87C, 0x8014B864)   // (camera): rebuilds its view and projection matrices (+0x68 projection) and frustum planes from its fields
+GAME_ADDR(Camera_ScreenToRay,          FUNC, 0x8014BE04, 0x8014BE04, 0x8014BDEC)   // (camera, x, y, ...): a screen point to a world ray through the projection's +0x68 and +0x7C (pointer picking, CameraController:GetScreenToWorldPositionAtY)
+GAME_ADDR(HudCanvasProjectionRet,      CODE, 0x80259EA8, 0x80259EA8, 0x80259E90)   // return address of the UI canvas's GXSetProjection call (853 x 480 orthographic: the HUD's pictures and boxes)
+GAME_ADDR(HudTextProjectionRet,        CODE, 0x802EC558, 0x802EC56C, 0x802EC460)   // return address of the text renderer's GXSetProjection call (640 x 480 orthographic: the HUD's text)
+GAME_ADDR(Frame_DrawDoneCallback,      FUNC, 0x802E5CB4, 0x802E5CC8, 0x802E5BBC)   // set with GXSetDrawDoneCallback (fn_804272F4) at video init
+GAME_ADDR(Frame_DrawSyncCallback,      FUNC, 0x802E5D70, 0x802E5D84, 0x802E5C78)   // set with GXSetDrawSyncCallback (fn_80428840) at video init: FrameCopiesPending += 1
+GAME_ADDR(FrameWaitsForRetrace,        DATA, 0x805897E1, 0x80589801, 0x805896A1)   // u8: a drawn frame waits for the retrace to give it back (set by the draw-done callback)
+GAME_ADDR(FrameCopiesPending,          DATA, 0x805897F0, 0x80589810, 0x805896B0)   // u32: XFB copies the pre-retrace callback has yet to switch in
+GAME_ADDR(Frame_PreRetraceCallback,    FUNC, 0x802E5D04, 0x802E5D18, 0x802E5C0C)   // set with VISetPreRetraceCallback (fn_80416700) at video init
+GAME_ADDR(Frame_PostRetraceCallback,   FUNC, 0x802E5DA4, 0x802E5DB8, 0x802E5CAC)   // set with VISetPostRetraceCallback (fn_80416744) at video init
+GAME_ADDR(VIPreRetraceCallback,        DATA, 0x8058A380, 0x8058A3A0, 0x8058A240)   // the VI library's pre-retrace callback pointer
+GAME_ADDR(VIPostRetraceCallback,       DATA, 0x8058A37C, 0x8058A39C, 0x8058A23C)   // the VI library's post-retrace callback pointer (the movie player sets its own)
+GAME_ADDR(ieee754_sqrt,                FUNC, 0x803F5CD0, 0x803F5CE4, 0x803F5B90)   // fdlibm's __ieee754_sqrt(double), bit by bit; errno = 33 for a negative, infinite or NaN argument
 GAME_ADDR(TextTyping_Tick,             FUNC, 0x8025E19C, 0x8025E19C, 0x8025E184)   // (typing state): shown characters (float +0x24) += characters a frame (float +0x28) until the total (+0x20), then the movie's DoneTyping; once a frame from the UI text update

@@ -1,19 +1,19 @@
-// The world-change process (WorldChange_Update: 24 steps, one per frame unless a step waits;
-// the step is at +0x10) and the Flash screens it waits for (step 22 waits until the UI engine
-// reports no screen loaded, UIEngine "AreAnyScreensLoaded").
+// The world-change process (WorldChange_Update). It has 24 steps, and the number of the current
+// step is at +0x10. It does one step for each frame unless a step waits. Step 22 waits until no
+// Flash screen is loaded (UIEngine "AreAnyScreensLoaded").
 //
-// On the new-game route the backstory cutscene's job fades out its three comic slides one
-// after another (about 22 fields each) while the world change unloads the old world, and with
-// it that job, at step 21. On a Wii (30 fps) the last fade-out starts 8 fields before that.
-// At 60 fps the steps (and the fades they wait for, kernel/fps60.cpp) came twice as fast, the
-// job died before it reached the first slide, the slide stayed loaded and the screen stayed
-// black before Create-a-Sim. Two fixes:
-//  - at 60 fps the process is updated on every other frame, which restores the console's
-//    order of events;
-//  - as a safety net at any frame rate, when step 22 has waited about 5 s and the only screens
-//    still loaded are slides (UISlideShow*, whose owner can no longer close them), they are
-//    unloaded. A Wii with the same timing would stay black; this only ends that wait.
-// BKR_FADE_TRACE=1 also logs each step and each screen load and unload.
+// Problem at 60 fps: in a new game, the job of the story comic fades out its three slides in
+// sequence, about 22 fields for each slide. At the same time, the world change unloads the old
+// world, and step 21 removes the job. On a Wii, the last fade starts 8 fields before step 21. At
+// 60 fps, the steps are two times faster. The game removes the job too early, a slide stays
+// loaded, and the screen stays black.
+//
+// There are two corrections:
+// - At 60 fps, the process runs on each second frame (at 120 fps, on each fourth frame). This
+//   gives the same sequence as on the console.
+// - If step 22 waits for 5 s and only slides are loaded (UISlideShow*), the runtime unloads them.
+//   Their job does not exist then, so the game cannot unload them.
+// BKR_FADE_TRACE=1 writes each step and each screen to the log.
 #include "memory.h"
 #include "../log.h"
 #include "../game_addrs.h"
@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-bool Fps60_Pacing();                  // kernel/fps60.cpp
+uint32_t FramePacing_Factor();        // kernel/frame_pacing.cpp
 bool FadeTrace_Enabled();             // kernel/fade_trace.cpp
 std::string FadeTrace_GuestString(uint32_t a);
 
@@ -115,12 +115,8 @@ std::string WorldChange_ScreenTagOf(const std::string& swf)
 
 PPC_OVERRIDE(WorldChange_Update)
 {
-    static bool s_skip = false;
-    if (Fps60_Pacing())
-    {
-        s_skip = !s_skip;
-        if (s_skip) return;
-    }
+    static uint32_t s_frame = 0;
+    if (++s_frame % FramePacing_Factor() != 0) return;   // one step per 30 fps frame
     uint32_t proc = ctx.r[3];
     uint32_t before = Read32(proc + 0x10);
     PPC_ORIGINAL(WorldChange_Update);

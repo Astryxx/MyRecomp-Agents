@@ -117,8 +117,8 @@ int main(int argc, char** argv)
         SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &pt, sizeof(pt));
     }
 #else
-    // DXVK-native creates no DXGI factory unless told which window system it draws to; ours
-    // is SDL3 (a value set by the user wins)
+    // DXVK-native needs the name of the window system before it can create a DXGI factory. A value
+    // from the user has priority.
     setenv("DXVK_WSI_DRIVER", "SDL3", 0);
     // no DXVK log files next to the game (set DXVK_LOG_PATH to get them)
     setenv("DXVK_LOG_PATH", "none", 0);
@@ -155,7 +155,8 @@ int main(int argc, char** argv)
     int profStart = -1, profDur = 0;
     std::string nandDir;   // --nand: separate save data (test runs)
     // command line overrides for this run only (never written to config.ini)
-    bool fps60 = false, singleCore = false, skipLauncher = false, forceLauncher = false;
+    int fpsOverride = 0;   // --60fps / --120fps
+    bool singleCore = false, skipLauncher = false, forceLauncher = false;
     std::string dumpRecomp;   // --dump-recomp DIR: write the generated sources and exit
     bool buildOnly = false;   // --build-module: build the game module if needed, then exit
     int scaleOverride = 0;
@@ -165,7 +166,8 @@ int main(int argc, char** argv)
         if (a == "--data" && i + 1 < argc) dataDir = argv[++i];
         else if (a == "--iso" && i + 1 < argc) isoPath = argv[++i];
         else if (a == "--verbose") g_logLevel = 0;
-        else if (a == "--60fps") fps60 = true;
+        else if (a == "--60fps") fpsOverride = 60;
+        else if (a == "--120fps") fpsOverride = 120;
         else if (a == "--profile" && i + 2 < argc) { profStart = atoi(argv[++i]); profDur = atoi(argv[++i]); }
         else if (a == "--dump-audio") { extern FILE* g_audioDump; g_audioDump = fopen("audio_dump.raw", "wb"); }
         else if (a == "--shots-start" && i + 1 < argc) { extern uint32_t g_screenshotStart; g_screenshotStart = (uint32_t)atoi(argv[++i]); }
@@ -215,8 +217,9 @@ int main(int argc, char** argv)
         }
     }
 
-    // installs go to game/ in the data folder (or, portable, the repo's game/ when running from
-    // out/ or out/<system>); the launcher follows a change of data folder at first run
+    // Installations go to game/ in the data folder. A portable program in out/ or out/<system>
+    // uses game/ of the repository. The launcher changes this path if the player selects a
+    // different data folder at the first start.
     std::filesystem::path gameDir = std::filesystem::path(root) / "game";
     for (const char* up : { "..", "../.." })
         if (Paths_Portable() && !std::filesystem::exists(gameDir) && std::filesystem::exists(std::filesystem::path(exeDir) / up / "game"))
@@ -256,7 +259,7 @@ int main(int argc, char** argv)
         root = Paths_Data().string();   // the first-run portable choice may have changed it
     }
 
-    g_cfgFrameRate = fps60 ? 60 : (g_config.frameRate >= 60 ? 60 : 30);
+    g_cfgFrameRate = fpsOverride ? fpsOverride : g_config.frameRate >= 120 ? 120 : g_config.frameRate >= 60 ? 60 : 30;
     { extern bool g_gpuThread; g_gpuThread = g_config.gpuThread && !singleCore; }
     g_videoConfig.internalScale = scaleOverride ? scaleOverride : g_config.internalScale;
     g_videoConfig.msaa = g_config.msaa;
@@ -334,27 +337,27 @@ int main(int argc, char** argv)
     uint32_t entry = Boot_Setup(dataDir);
     if (watchAddr) { extern void Crash_SetWatch(uint32_t); Crash_SetWatch(watchAddr); }
     if (!entry) FATAL("boot failed");
-    if (g_cfgFrameRate == 60)
+    if (g_cfgFrameRate != 30)
     {
         // The game's frame limiter (FrameTimer_Update 0x803C2BA0) waits until 33.33 ms have
         // passed since the last frame. FrameTimer_ctor copies its target from this float
-        // (FrameLimiterTargetMs, used nowhere else), so 16.67 ms here gives 60 fps. Game time follows
-        // real time either way.
-        float t = 1000.0f / 60.0f;
+        // (FrameLimiterTargetMs, used nowhere else), so 16.67 ms here gives 60 fps (8.33: 120).
+        // Game time follows real time either way.
+        float t = 1000.0f / (float)g_cfgFrameRate;
         uint32_t bits;
         memcpy(&bits, &t, 4);
         uint32_t target = GameAddr(GA::FrameLimiterTargetMs);
         if (Read32(target) == 0x42055555) Write32(target, bits);
-        else LOG_ERROR("60 fps: frame limiter constant not found; staying at 30 fps");
+        else LOG_ERROR("{} fps: frame limiter constant not found; staying at 30 fps", g_cfgFrameRate);
     }
     Crash_StartWatchdog();
     {
-        // The game thread runs the Wii's interrupt handlers (audio DMA, VI, GX). On a PC with
-        // few cores it competes with the GX and driver threads; when it is woken late, the
-        // game's audio callback misses its 5 ms block and the hardware replays the old one
-        // (crackle). Above-normal is not enough (woken normal threads are boosted past it);
-        // highest is. It mostly sleeps in the frame limiter, so it does not starve the GX
-        // thread. BKR_GAME_PRIO=normal|above|highest overrides.
+        // The game thread runs the interrupt handlers of the Wii (audio DMA, VI, GX). On a PC with
+        // few cores, it competes with the GX thread and the driver threads. If it wakes too late,
+        // the audio callback of the game misses its 5 ms block, and the hardware repeats the old
+        // block. "Above normal" is not sufficient, because Windows gives normal threads a higher
+        // priority when they wake. The frame limiter sleeps for most of the time, so the GX thread
+        // gets sufficient time. BKR_GAME_PRIO=normal|above|highest changes the priority.
         const char* gp = getenv("BKR_GAME_PRIO");
         std::string v = gp ? gp : "highest";
         if (v == "above") Host_SetThreadPriority(HostPriority::AboveNormal);

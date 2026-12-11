@@ -63,7 +63,7 @@ static void SwitchTo(GuestThread* t)
     GuestThread* self = g_curThread;
     g_curThread = t;
     Fiber_Switch(t->fiber);
-    // resumed: whoever switched to us set g_curThread = self
+    // resumed: the code that switched to this fiber set g_curThread = self
     g_curThread = self;
     for (GuestThread* d : s_graveyard)
     {
@@ -135,13 +135,13 @@ PPC_OVERRIDE(OSLoadContext)
 
     if (target == self)
     {
-        // Resuming our own saved context: the caller (SelectThread) simply returns.
+        // The context to load is the context of this fiber: the caller (SelectThread) returns.
         return;
     }
     SwitchTo(target);
 }
 
-// OSInitContext(OSContext*, pc, sp): a context is being (re)initialised for a new thread.
+// OSInitContext(OSContext*, pc, sp): a context is being (re)initialized for a new thread.
 PPC_OVERRIDE(OSInitContext)
 {
     uint32_t oc = ctx.r[3];
@@ -159,8 +159,8 @@ PPC_OVERRIDE(OSInitContext)
     PPC_ORIGINAL(OSInitContext);
 }
 
-// OSEnableInterrupts: when called with no current thread we are in the scheduler's
-// idle loop -- block the host thread until something can wake the guest.
+// OSEnableInterrupts. If there is no current thread, the caller is the idle loop of the scheduler.
+// Stop the host thread until an event can wake the guest.
 PPC_OVERRIDE(OSEnableInterrupts)
 {
     if (Read32(ADDR_OS_CURRENT_THREAD) == 0)

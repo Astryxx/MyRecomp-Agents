@@ -350,7 +350,7 @@ void Overlay_Render(float w, float h)
                                               ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::TextUnformatted(TR("Quit the game?"));
-            ImGui::TextDisabled(TR("Anything not saved is lost."));
+            ImGui::TextDisabled("%s", TR("Anything not saved is lost."));
             ImGui::Spacing();
             float bw = 150.0f * scale;
             if (ImGui::Button(TR("Quit"), ImVec2(bw, 0))) QuitGame("from the HOME button");
@@ -358,7 +358,7 @@ void Overlay_Render(float w, float h)
             if (s_askQuitFocus) ImGui::SetKeyboardFocusHere();
             if (ImGui::Button(TR("Keep playing"), ImVec2(bw, 0))) keep = false;
             if (s_askQuitFocus) ImGui::SetItemDefaultFocus(), s_askQuitFocus = false;
-            ImGui::TextDisabled(TR("Y quits, N / Esc keeps playing (Wii Remote: B or HOME)"));
+            ImGui::TextDisabled("%s", TR("Y quits, N / Esc keeps playing (Wii Remote: B or HOME)"));
         }
         ImGui::End();
         if (!keep)
@@ -392,10 +392,11 @@ void Overlay_Render(float w, float h)
         ImGui::SameLine();
         if (ImGui::Button(TR("Quit game"))) QuitGame("from the settings overlay");
         ImGui::SameLine();
-        ImGui::TextDisabled(TR("F1 / Esc / both stick clicks close"));
+        ImGui::TextDisabled("%s", TR("F1 / Esc / both stick clicks close"));
         SettingsUI_DrawVersion();
     }
     ImGui::End();
+    if (SettingsUI_TakeCloseRequest()) open = false;
     if (!open) s_open = false;
     if (SettingsUI_TakeRestartRequest()) App_Restart();
 

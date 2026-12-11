@@ -1,8 +1,8 @@
 #pragma once
-// Typing the Sim's name with the PC keyboard. While the game's on-screen keyboard
-// (UIKeyboard.lua, Create-a-Sim) is open, typed characters go into its name field, Backspace
-// deletes, Enter accepts like its check mark and Esc cancels like its X. The keyboard's keys
-// press no game buttons meanwhile; the mouse and controllers work as before.
+// Enters the name of the Sim with the PC keyboard. While the on-screen keyboard of Create-a-Sim is
+// open (UIKeyboard.lua), typed characters go into the name field. Backspace deletes a character,
+// Enter accepts and Esc cancels. The keys do not operate the buttons of the game during this time.
+// The mouse and the controllers continue to work.
 #include <SDL3/SDL.h>
 #include <cstdint>
 

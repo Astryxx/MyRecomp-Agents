@@ -4,7 +4,7 @@
 #include <string>
 
 void Log_Write(int level, const std::string& s);
-// The log continues at newPath, with what this run wrote so far (kernel/paths.cpp).
+// Moves the log of this session to newPath and continues there (kernel/paths.cpp).
 void Log_MoveTo(const char* newPath);
 
 #define LOG_DEBUG(...) Log_Write(0, std::format(__VA_ARGS__))

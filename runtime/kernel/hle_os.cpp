@@ -8,7 +8,9 @@
 #include <string>
 
 // Minimal guest printf: pulls integer arguments from r[firstGpr..10] then the
-// stack overflow area, floating point arguments from f1..f8.
+// stack overflow area, floating point arguments from f1..f8. A 64-bit integer (ll, q, j) uses
+// the next register pair that starts at an odd register (r5:r6, r7:r8, r9:r10), or else an
+// 8-byte stack slot, as the PowerPC EABI passes it.
 std::string GuestFormat(PPCContext& ctx, uint32_t fmtAddr, int firstGpr)
 {
     std::string out;
@@ -18,6 +20,20 @@ std::string GuestFormat(PPCContext& ctx, uint32_t fmtAddr, int firstGpr)
         if (gpr <= 10) return ctx.r[gpr++];
         uint32_t v = Read32(stackArg);
         stackArg += 4;
+        return v;
+    };
+    auto nextLong = [&]() -> uint64_t {
+        if ((gpr & 1) == 0) gpr++;
+        if (gpr <= 9)
+        {
+            uint64_t v = ((uint64_t)ctx.r[gpr] << 32) | ctx.r[gpr + 1];
+            gpr += 2;
+            return v;
+        }
+        gpr = 11;
+        stackArg = (stackArg + 7) & ~7u;
+        uint64_t v = Read64(stackArg);
+        stackArg += 8;
         return v;
     };
     auto nextDouble = [&]() -> double {
@@ -45,17 +61,39 @@ std::string GuestFormat(PPCContext& ctx, uint32_t fmtAddr, int firstGpr)
             else spec += *f;
             f++;
         }
-        bool isLong = false;
-        while (*f == 'l' || *f == 'h' || *f == 'z' || *f == 'j' || *f == 't')
+        // length: h and hh go to the host; l, z and t are 32 bits on the Wii and L (long double)
+        // is a double, so they change nothing; ll, q and j are 64 bits
+        std::string half;
+        int longs = 0;
+        bool wide = false;
+        while (*f && strchr("hlLqzjt", *f))
         {
-            if (*f == 'l') isLong = true;
+            if (*f == 'h') { if (half.size() < 2) half += 'h'; }
+            else if (*f == 'l') longs++;
+            else if (*f == 'q' || *f == 'j') wide = true;
             f++;
         }
+        if (longs >= 2) wide = true;
         char conv = *f;
         char buf[512];
         switch (conv)
         {
-        case 'd': case 'i': case 'u': case 'x': case 'X': case 'o': case 'c':
+        case 'd': case 'i': case 'u': case 'x': case 'X': case 'o':
+            if (wide)
+            {
+                spec += "ll";
+                spec += conv;
+                snprintf(buf, sizeof(buf), spec.c_str(), (unsigned long long)nextLong());
+            }
+            else
+            {
+                spec += half;
+                spec += conv;
+                snprintf(buf, sizeof(buf), spec.c_str(), nextInt());
+            }
+            out += buf;
+            break;
+        case 'c':
             spec += conv;
             snprintf(buf, sizeof(buf), spec.c_str(), nextInt());
             out += buf;
@@ -119,9 +157,9 @@ PPC_OVERRIDE(OSFatal)
     FATAL("OSFatal (called from {:08x}): {}", ctx.lr, s);
 }
 
-// u32 VIGetRetraceCount(void). The game paces frames by spinning on this until enough
-// retraces have passed; once the value stops changing, sleep until the next interrupt
-// instead of burning a host core.
+// u32 VIGetRetraceCount(void). The game reads this in a loop until a number of retraces occurred.
+// When the value does not change, the override sleeps until the next interrupt, and the host core
+// is free.
 #include "scheduler.h"
 PPC_OVERRIDE(VIGetRetraceCount)
 {
@@ -136,16 +174,16 @@ PPC_OVERRIDE(VIGetRetraceCount)
         Sched_IdleWait();
 }
 
-// void Thread_SleepOrYield(const u64* ms). The game's frame limiter (FrameTimer_Update
-// 0x803C2BA0) calls it with a zero duration (FrameLimiterYieldMs) in a loop until the frame
-// has lasted its target (33.3 ms, or 16.7 ms at 60 fps). A zero duration is OSYieldThread,
-// which returns at once when no other thread is ready: on a Wii that spin costs nothing, here
-// it kept a host core at 100% at 30 fps. The override reads the frame timer to know how long
-// the frame still has to wait (the game's own arithmetic: FrameTimer = App+0x210, a Stopwatch
-// with start ticks at +0, accumulated ticks at +8, ms per tick at +0x14, target ms at +0x1C).
-// While more than 1.5 ms remain it sleeps the host until 1 ms before the deadline, waking at
-// once for any interrupt or scheduled event (VI, audio DMA, alarms); the last stretch is the
-// original yield loop, so the frame still ends on time. Other callers are unchanged.
+// void Thread_SleepOrYield(const u64* ms). The frame limiter of the game (FrameTimer_Update
+// 0x803C2BA0) calls it with a duration of zero in a loop until the frame is complete: 33.3 ms, or
+// 16.7 ms at 60 fps. A duration of zero is OSYieldThread, which returns immediately if no other
+// thread is ready. On the host, this loop would use one core at 100%.
+//
+// The override reads the frame timer to calculate the remaining time. FrameTimer is at App+0x210:
+// start ticks at +0, accumulated ticks at +8, ms per tick at +0x14, target ms at +0x1C. If more
+// than 1.5 ms remain, the host sleeps until 1 ms before the end of the frame. An interrupt or a
+// scheduled event stops the sleep. The original loop does the last part, so the frame ends at the
+// correct time. Other callers do not change.
 static double FrameLimiterRemainingMs()
 {
     uint32_t app = Read32(GameAddr(GA::AppInstance));

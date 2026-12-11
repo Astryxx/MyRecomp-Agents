@@ -13,8 +13,8 @@
 #include <chrono>
 #include <vector>
 
-// The console is leaving the game: "Wii Menu" from the HOME menu (ES_LaunchTitle)
-// or power off simply quit; "Reset" (STM hot reset) restarts the executable.
+// The game returns to the console. "Wii Menu" in the HOME menu (ES_LaunchTitle) and power off
+// close the program. "Reset" (STM hot reset) restarts it.
 [[noreturn]] static void LeaveGame(bool restart)
 {
     LOG_INFO("{}", restart ? "game requested reset: restarting" : "game requested exit");
@@ -160,11 +160,11 @@ public:
     }
 };
 
-// The console's Reset button. The SDK keeps an event-hook ioctl (0x1000) pending on
-// /dev/stm/eventhook; a press answers it with event 0x20000 (reset) in the out buffer.
-// __OSStateEventHandler then checks that the button is still down (PI INTSR bit 16 clear,
-// INT_CAUSE_RST_BUTTON) and calls the game's reset callback, and the game resets the
-// console its own way (OSRestart -> __OSReboot, overridden above: the exe restarts).
+// The Reset button of the console. The SDK keeps an event hook ioctl (0x1000) open on
+// /dev/stm/eventhook. A press completes it with event 0x20000 in the output buffer.
+// __OSStateEventHandler then makes sure that the button is still down (PI INTSR bit 16 clear) and
+// calls the reset callback of the game. The game resets the console with OSRestart and __OSReboot.
+// The override of __OSReboot restarts the program.
 namespace
 {
 std::atomic<bool> s_resetPress{ false };   // set by the input code, taken on the game thread

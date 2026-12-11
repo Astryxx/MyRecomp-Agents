@@ -1,6 +1,5 @@
-// Window (SDL3), D3D11 device and presentation. The window lives on its own thread, which
-// also runs SDL's event loop (window, keyboard, mouse and gamepad events); the D3D11 swap
-// chain presents into it from the render thread.
+// Window (SDL3), D3D11 device and presentation. The window has its own thread, which also runs the
+// event loop of SDL. The render thread presents the swap chain into the window.
 #include "../kernel/paths.h"
 #include "video.h"
 #include "../input/mouse_camera.h"
@@ -15,6 +14,7 @@
 #include "../audio/audio_out.h"
 #include "../input/input.h"
 #include <algorithm>
+#include <map>
 #include <mutex>
 #include <vector>
 
@@ -33,6 +33,14 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <string>
+#else
+// winerror.h values that DXVK-native's headers can lack
+#ifndef DXGI_ERROR_DEVICE_HUNG
+#define DXGI_ERROR_DEVICE_HUNG ((HRESULT)0x887A0006)
+#endif
+#ifndef DXGI_ERROR_DRIVER_INTERNAL_ERROR
+#define DXGI_ERROR_DRIVER_INTERNAL_ERROR ((HRESULT)0x887A0020)
+#endif
 #endif
 
 VideoConfig g_videoConfig;
@@ -42,6 +50,9 @@ ID3D11DeviceContext* g_ctx = nullptr;
 static SDL_Window* s_window = nullptr;
 static void* s_nativeWindow = nullptr;   // what the swap chain presents to (HWND on Windows)
 static IDXGISwapChain1* s_swapchain = nullptr;
+#ifdef _WIN32
+static ID3D11InfoQueue* s_infoQueue = nullptr;   // BKR_D3D_DEBUG
+#endif
 static ID3D11RenderTargetView* s_backbufferRTV = nullptr;
 static std::atomic<bool> s_closed{ false };
 static std::atomic<bool> s_resized{ false };
@@ -61,10 +72,14 @@ static ID3D11RenderTargetView* s_shotRTV = nullptr;
 // BKR_SHOT_WINDOW: the presented picture (before the overlay), kept for the script's next shot
 static ID3D11Texture2D* s_winShot = nullptr;
 
-void Video_PictureSize(int& w, int& h)
+static float PictureAspect();
+
+void Video_PictureSize(int& w, int& h) { Video_PictureSizeAt(0.0f, w, h); }
+
+void Video_PictureSizeAt(float wide, int& w, int& h)
 {
     float cw = (float)s_clientW, ch = (float)s_clientH;
-    float aspect = g_videoConfig.widescreen ? 16.0f / 9.0f : 4.0f / 3.0f;
+    float aspect = wide > 0.0f && g_videoConfig.widescreen ? 16.0f / 9.0f * wide : PictureAspect();
     float dw = cw, dh = ch;
     if (cw / ch > aspect) dw = ch * aspect;
     else dh = cw / aspect;
@@ -122,7 +137,17 @@ void Video_SaveWindowShot(const char* path)
 // requests from other threads, handled on the window thread
 static Uint32 s_evtFullscreen = 0, s_evtWindowSize = 0;
 
-static float PictureAspect() { return g_videoConfig.widescreen ? 16.0f / 9.0f : 4.0f / 3.0f; }
+// Ultrawide (kernel/ultrawide.cpp): how many times wider than 16:9 the renderer draws the picture
+static std::atomic<float> s_wide{ 1.0f };
+void Video_SetWide(float wide) { s_wide = wide; }
+
+float Video_ClientAspect()
+{
+    const int w = s_clientW, h = s_clientH;
+    return w > 0 && h > 0 ? (float)w / (float)h : 16.0f / 9.0f;
+}
+
+static float PictureAspect() { return g_videoConfig.widescreen ? 16.0f / 9.0f * s_wide.load() : 4.0f / 3.0f; }
 
 // Draws the texture region (u0, v0)-(u1, v1) into the rectangle (x0, y0, dw, dh) of the bound
 // w x h render target (viewport already set).
@@ -158,10 +183,10 @@ static void DrawPicture(ID3D11ShaderResourceView* srv, float u0, float v0, float
 }
 
 // ---- Screenshot key (BTN_SCREENSHOT) ----
-// The game picture without the overlay, at the internal resolution (the XFB copy's height)
-// and the shown aspect (16:9 or 4:3), saved as PNG in "screenshots" next to the exe. The GPU
-// copy is read a frame or more later and the PNG is written on its own thread, so taking one
-// doesn't stall the game.
+// Saves the game picture without the overlay as a PNG file in screenshots/ in the data folder.
+// The picture has the internal resolution and the aspect on the screen. The program reads the
+// GPU copy one or more frames later, and a separate thread writes the file. Thus a screenshot
+// does not stop the game.
 static std::atomic<bool> s_shotRequested{ false };
 static ID3D11Texture2D* s_shotPicTex = nullptr;      // render target, kept while the size stays
 static ID3D11RenderTargetView* s_shotPicRTV = nullptr;
@@ -291,9 +316,9 @@ static void ScreenshotFrame(ID3D11ShaderResourceView* srv, float u0, float v0, f
 
 static void Quit()
 {
-    // Closing the window quits. Saves are written to the host NAND as the game issues
-    // them, so there is nothing to flush; exit directly rather than running teardown while
-    // guest/GX/audio threads are mid-operation.
+    // A closed window ends the program. The runtime writes saves to the host NAND immediately, so
+    // no data is lost. The program exits directly, because the guest, GX and audio threads can be
+    // active.
     s_closed = true;
     LOG_INFO("window closed, exiting");
     Input_StopRumble();
@@ -370,7 +395,7 @@ static void HandleEvent(const SDL_Event& e)
 static void WindowThread(std::atomic<int>* ready)
 {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");   // focus is checked by the input code
-    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "0");   // Wii Remotes are ours (input/wiimote_real.cpp), not a gamepad
+    SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "0");   // wiimote_real.cpp controls Wii Remotes, not the gamepad code of SDL
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         LOG_ERROR("SDL video init failed: {}", SDL_GetError());
@@ -525,17 +550,19 @@ bool Video_Init()
     if (ready < 0) return false;
 
     UINT flags = 0;
-#ifdef _DEBUG
-    flags |= D3D11_CREATE_DEVICE_DEBUG;
+#ifdef _WIN32
+    // BKR_D3D_DEBUG=1 writes the messages of the D3D11 debug layer to the log. It needs the
+    // optional Windows feature "Graphics Tools".
+    const bool debugLayer = getenv("BKR_D3D_DEBUG") != nullptr;
+    if (debugLayer) flags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
     D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0;
-    // Which GPU: on a laptop with an integrated GPU and a dedicated one, the system default is
-    // often the integrated one (the display is wired to it), and the game then stutters at
-    // higher resolutions (a tester's laptop, Intel UHD + RTX 3050). So ask DXGI for the high
-    // performance GPU, as games do, or the minimum-power one with the "Graphics card: Power
-    // saving" setting. Main.cpp's NvOptimusEnablement / AmdPowerXpressRequestHighPerformance
-    // ask the drivers for the dedicated GPU too. BKR_ADAPTER=<n> renders on adapter n of the
-    // system's list instead. Every adapter is listed in the log.
+    // Selection of the graphics card. On a laptop with two cards, the default card of the system
+    // is frequently the integrated card, which can be too slow for high resolutions. Thus the
+    // program asks DXGI for the high-performance card, or for the minimum-power card if "Graphics
+    // card" is set to "Power saving". NvOptimusEnablement and AmdPowerXpressRequestHighPerformance
+    // in main.cpp tell the drivers the same. BKR_ADAPTER=<n> selects adapter n of the system. The
+    // log lists all adapters.
     IDXGIAdapter1* chosen = nullptr;
     {
         const char* want = getenv("BKR_ADAPTER");
@@ -545,9 +572,8 @@ bool Video_Init()
             auto describe = [](IDXGIAdapter1* a) {
                 DXGI_ADAPTER_DESC1 d;
                 a->GetDesc1(&d);
-                char n[128];
-                WideCharToMultiByte(CP_UTF8, 0, d.Description, -1, n, sizeof(n), nullptr, nullptr);
-                return std::format("{} ({} MB, {})", n, d.DedicatedVideoMemory >> 20,
+                const std::u8string n = std::filesystem::path((const wchar_t*)d.Description).u8string();
+                return std::format("{} ({} MB, {})", (const char*)n.c_str(), d.DedicatedVideoMemory >> 20,
                                    (d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) ? "software" : "hardware");
             };
             IDXGIAdapter1* a = nullptr;
@@ -584,6 +610,10 @@ bool Video_Init()
         LOG_ERROR("D3D11CreateDevice failed {:08x}", (uint32_t)hr);
         return false;
     }
+#ifdef _WIN32
+    if (debugLayer && SUCCEEDED(g_device->QueryInterface(__uuidof(ID3D11InfoQueue), (void**)&s_infoQueue)))
+        LOG_INFO("D3D11 debug layer on");
+#endif
     IDXGIDevice* dxgiDev = nullptr;
     g_device->QueryInterface(__uuidof(IDXGIDevice), (void**)&dxgiDev);
     IDXGIAdapter* adapter = nullptr;
@@ -675,8 +705,29 @@ void Video_FrameTimeStats(float& p50, float& p99, float& worst, int& count, int&
     for (float t : v) hitches += t > p50 * 1.5f ? 1 : 0;   // frames that took 1.5x the usual time
 }
 
+// The debug layer's messages since the last call (BKR_D3D_DEBUG), each kind at most 3 times.
+static void LogDebugLayer()
+{
+#ifdef _WIN32
+    if (!s_infoQueue) return;
+    static std::map<int, int> seen;
+    const UINT64 n = s_infoQueue->GetNumStoredMessages();
+    for (UINT64 i = 0; i < n; i++)
+    {
+        SIZE_T len = 0;
+        s_infoQueue->GetMessage(i, nullptr, &len);
+        std::vector<char> buf(len);
+        D3D11_MESSAGE* m = (D3D11_MESSAGE*)buf.data();
+        if (FAILED(s_infoQueue->GetMessage(i, m, &len)) || m->Severity == D3D11_MESSAGE_SEVERITY_INFO) continue;
+        if (seen[m->ID]++ < 3) LOG_WARN("D3D11 debug layer: severity {} id {}: {}", (int)m->Severity, (int)m->ID, m->pDescription);
+    }
+    s_infoQueue->ClearStoredMessages();
+#endif
+}
+
 void Video_Present(ID3D11ShaderResourceView* srv, float u0, float v0, float u1, float v1)
 {
+    LogDebugLayer();
     {
         uint64_t now = Host_Counter();
         if (s_lastPresent)

@@ -1,20 +1,19 @@
-// Enhancements (settings > Enhancements): changes to the game itself, off by default.
+// Enhancements (settings > Enhancements): options that change the game. They are off by default.
 //
-// Unlock everything: the game's own debug switch StartupConfig.UnlockEverything (no retail
-// default). The scripts read it in two places: the arcade machine (UIArcadeMachine.lua)
-// lists every lockpicking, forensics and hacking puzzle instead of the player's unlocked ones,
-// and the build-mode inventory (UIConstructionInventory.lua, 5 checks) offers every item.
+// "Unlock everything" sets StartupConfig.UnlockEverything, a debug switch of the game. The scripts
+// read it in two places. The arcade machine (UIArcadeMachine.lua) shows all puzzles, not only the
+// unlocked puzzles. The build-mode inventory (UIConstructionInventory.lua, 5 checks) offers all
+// items.
 //
-// Unlock all arcade minigames: the arcade alone. The scripts are Lua 5.1 bytecode with the
-// strings stored as constants, so as the arcade's chunk loads (luaL_loadbuffer) its one
-// "UnlockEverything" constant is renamed to "UnlockArcadeGame" (same length, so nothing else in
-// the chunk moves). The chunk is found by content (its source name is stripped): the only one
-// with both that constant and a "UIArcadeMachine" constant, the same in all three releases.
-// The arcade then reads UnlockArcadeGame, which is set when either setting is on, so the arcade
-// keeps following "Unlock everything" too.
+// "Unlock all arcade minigames" applies to the arcade only. When luaL_loadbuffer loads the chunk
+// of the arcade, the runtime renames its "UnlockEverything" constant to "UnlockArcadeGame". The
+// two names have the same length, so the layout of the chunk does not change. The source name is
+// not in the chunk, so the runtime finds it by its contents. It is the only chunk that has this
+// constant and a "UIArcadeMachine" constant. This is the same on the three discs. UnlockArcadeGame
+// is set if one of the two settings is on.
 //
-// Both keys are set right after BootConfig_Init and again whenever a setting changes (on the game
-// thread, between frames); the scripts read them each time the arcade or the inventory opens.
+// The runtime sets the two keys after BootConfig_Init, and again when a setting changes (on the
+// game thread, between frames). The scripts read them each time the arcade or the inventory opens.
 #include "memory.h"
 #include "../config.h"
 #include "../game_addrs.h"
@@ -66,6 +65,8 @@ void Enhancements_OnBootConfig(PPCContext& ctx, uint8_t* base) { Apply(ctx, base
 // game thread, once per frame outside any Lua call (kernel/debug_lua.cpp)
 void Enhancements_GameTick(PPCContext& ctx, uint8_t* base) { Apply(ctx, base); }
 
+void Fov_OnChunkLoad(std::string_view chunk);   // kernel/fov.cpp
+
 PPC_OVERRIDE(luaL_loadbuffer)
 {
     static const std::string kFrom = LuaConst(kGameKey), kTo = LuaConst(kArcadeKey), kArcade = LuaConst("UIArcadeMachine");
@@ -81,6 +82,7 @@ PPC_OVERRIDE(luaL_loadbuffer)
                 std::memcpy(GuestPtr(buf + (uint32_t)at), kTo.data(), kTo.size());
             LOG_INFO("enhancements: arcade script reads {} ({} constant)", kArcadeKey, renamed);
         }
+        Fov_OnChunkLoad(chunk);
     }
     PPC_ORIGINAL(luaL_loadbuffer);
 }

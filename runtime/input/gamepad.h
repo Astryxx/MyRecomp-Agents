@@ -1,9 +1,9 @@
 #pragma once
-// Gamepads of any brand through SDL3 (Xbox, PlayStation, Switch Pro, generic). Buttons are
-// bound by position in config.ini [Gamepad] (input/bindings.cpp has the defaults); Back +
-// Start together is HOME too. Left stick -> Nunchuk stick, right stick -> pointer, LT/RT ->
-// shake the Nunchuk / the Wii Remote (motion.cpp); both stick clicks open the settings overlay.
-// The first connected gamepad that is pressed becomes the active one.
+// Gamepads of all brands through SDL3. config.ini [Gamepad] binds the buttons by position (the
+// defaults are in input/bindings.cpp). Back + Start is also HOME. The left stick is the Nunchuk
+// stick, and the right stick moves the pointer. LT shakes the Nunchuk and RT shakes the Wii Remote
+// (motion.cpp). A click of the two sticks opens the settings. The last gamepad that the player
+// used is the active gamepad.
 #include "input.h"
 
 union SDL_Event;

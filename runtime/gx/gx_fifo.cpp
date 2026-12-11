@@ -16,10 +16,6 @@
 
 GXState g_gx;
 
-uint32_t PI_GetFifoWptr();
-void PI_SetFifoWptr(uint32_t v);
-uint32_t PI_GetFifoBase();
-uint32_t PI_GetFifoEnd();
 
 // ------------------------------------------------------------------ vertex layout
 static const uint8_t kCompSize[8] = { 1, 1, 2, 2, 4, 0, 0, 0 };
@@ -156,10 +152,10 @@ static uint16_t s_cpRegs[0x40];
 static uint32_t s_cpFifoBase, s_cpFifoEnd, s_cpHiWM, s_cpLoWM, s_cpRWDist, s_cpWptr, s_cpRptr, s_cpBreak;
 
 
-// CP breakpoint (GXEnableBreakPt): once the GP has read the FIFO up to the breakpoint
-// address it raises a CP interrupt (if enabled in CP_CR) and reports it in CP_SR until the
-// breakpoint is disabled. Positions are byte counts of the command stream: the GP side
-// counts what it executed, the target is what the CPU had written up to the breakpoint.
+// CP breakpoint (GXEnableBreakPt). When the GP has read the FIFO up to the breakpoint address, it
+// raises a CP interrupt if CP_CR enables it. CP_SR reports the breakpoint until the game disables
+// it. Positions are byte counts of the command stream. The GP side counts the executed bytes. The
+// target is the number of bytes that the CPU had written up to the breakpoint.
 constexpr uint16_t CP_CR_BP_ENABLE = 0x02, CP_CR_BP_INT = 0x20;
 constexpr uint16_t CP_SR_UNDERFLOW = 0x02, CP_SR_READ_IDLE = 0x04, CP_SR_CMD_IDLE = 0x08, CP_SR_BREAKPOINT = 0x10;
 static std::mutex s_cpBreakMutex;
@@ -204,12 +200,11 @@ static void CP_WriteControl(uint16_t v)
     CP_CheckBreakpoint();   // the GP may already be past it
 }
 
-// GP progress as the CPU would see it on hardware: the command stream bytes written to the
-// FIFO (whole 32-byte bursts) that the GP has not executed yet. Reading CP status never waits
-// for the GPU thread. The frame-end FIFO save (__GXSaveFifo, interrupts off) reads these
-// every frame; waiting there for the GPU to finish the frame (10+ ms) left the AI DMA
-// interrupt unanswered for several 3 ms audio frames, and the AI replayed stale buffers
-// (crackling speech). The game paces frames with the CP breakpoint, not with these.
+// GP progress as the CPU sees it on hardware: the bytes in the FIFO (full 32-byte bursts) that the
+// GP has not executed. To read the CP status, the CPU does not wait for the GPU thread.
+// __GXSaveFifo reads these registers at the end of each frame with interrupts off. A wait of 10 ms
+// there delays the AI DMA interrupt, and the AI repeats old audio blocks. The game uses the CP
+// breakpoint to pace its frames, not these registers.
 static uint32_t CP_PendingBytes()
 {
     uint64_t inFifo = s_streamWritten - s_gatherCount;
@@ -561,11 +556,14 @@ static inline void AdvanceWptr(uint32_t bytes)
 bool g_gpuThread = true;
 static constexpr size_t RING_SIZE = 32u << 20;
 static uint8_t* s_ring;
-static size_t s_localW = 0;                     // CPU: bytes written
-static std::atomic<size_t> s_ringW{ 0 };        // published to the GPU
-static std::atomic<size_t> s_ringR{ 0 };        // consumed by the GPU
-static std::atomic<bool> s_gpuSleeping{ false };
-static std::atomic<int> s_cpuWaiting{ 0 };      // CPU blocked on s_cpuWake
+// Each group on its own cache line: the CPU thread writes its counters every few bytes while the
+// GPU thread polls the published one, and sharing a line made the two cores fight over it.
+alignas(64) static size_t s_localW = 0;                     // CPU: bytes written
+static size_t s_ringRSeen = 0;                              // CPU: s_ringR when last looked at
+alignas(64) static std::atomic<size_t> s_ringW{ 0 };        // published to the GPU
+alignas(64) static std::atomic<size_t> s_ringR{ 0 };        // consumed by the GPU
+alignas(64) static std::atomic<bool> s_gpuSleeping{ false };
+static std::atomic<int> s_cpuWaiting{ 0 };                  // CPU blocked on s_cpuWake
 static HostEvent *s_gpuWake, *s_cpuWake;
 static std::mutex s_gpuLock;                    // held while the GPU executes commands
 static bool s_threadStarted = false;
@@ -608,8 +606,8 @@ static inline void Publish()
     if (s_gpuSleeping.load()) s_gpuWake->Set();
 }
 
-// Blocks until the GPU thread has executed everything written so far. The returned
-// lock keeps it idle, so the caller may touch renderer state (EFB peeks).
+// Waits until the GPU thread has executed all written commands. The returned lock keeps the thread
+// idle, so the caller can use the renderer state (EFB peeks).
 std::unique_lock<std::mutex> GX_SyncGPU()
 {
     if (!s_threadStarted) return std::unique_lock<std::mutex>(s_gpuLock);
@@ -634,7 +632,23 @@ static inline bool RecordingToRAM()
     return piBase && s_cpFifoBase && piBase != (s_cpFifoBase & 0x1FFFFFE0);
 }
 
-static inline void Gather(const uint8_t* b, int n)
+// The ring appears to be full. Read the current position of the GPU thread, and wait if the ring
+// is full.
+static void WaitForRingRoom(size_t n)
+{
+    while (s_localW + n - (s_ringRSeen = s_ringR.load(std::memory_order_acquire)) > RING_SIZE)
+    {
+        Publish();
+        s_gpuWake->Set();
+        s_cpuWaiting++;
+        s_cpuWake->Wait(1);
+        s_cpuWaiting--;
+    }
+}
+
+// n bytes (1, 2 or 4) in guest order
+template <int n>
+static inline void Gather(const uint8_t* b)
 {
     // Our gather bytes are forwarded immediately, so a FIFO switch starts with an
     // empty pipe: reset the 32-byte burst offset whenever the destination changes.
@@ -661,14 +675,7 @@ static inline void Gather(const uint8_t* b, int n)
     }
     if (s_threadStarted)
     {
-        while (s_localW + n - s_ringR.load(std::memory_order_acquire) > RING_SIZE)
-        {
-            Publish();
-            s_gpuWake->Set();
-            s_cpuWaiting++;
-            s_cpuWake->Wait(1);
-            s_cpuWaiting--;
-        }
+        if (s_localW + n - s_ringRSeen > RING_SIZE) [[unlikely]] WaitForRingRoom(n);
         size_t off = s_localW % RING_SIZE;
         if (off + n <= RING_SIZE) memcpy(s_ring + off, b, n);
         else for (int i = 0; i < n; i++) s_ring[(s_localW + i) % RING_SIZE] = b[i];
@@ -687,9 +694,9 @@ static inline void Gather(const uint8_t* b, int n)
     }
 }
 
-// Stream position of a CPU FIFO address: the bytes written so far, plus how far the address
-// lies ahead of the FIFO write pointer (whose 32-byte bursts trail the gathered bytes). An
-// address behind the write pointer is already written.
+// Stream position of a CPU FIFO address: the written bytes plus the distance from the FIFO write
+// pointer to the address. The write pointer moves in 32-byte bursts, so it can be behind the
+// gathered bytes. If the address is behind the write pointer, the data is already written.
 static uint64_t StreamPositionOf(uint32_t fifoAddr)
 {
     uint64_t atWptr = s_streamWritten - s_gatherCount;
@@ -700,9 +707,20 @@ static uint64_t StreamPositionOf(uint32_t fifoAddr)
     return ahead < size / 2 ? atWptr + ahead : atWptr;
 }
 
-void GPFifo_Write8(uint8_t v) { Gather(&v, 1); }
-void GPFifo_Write16(uint16_t v) { uint8_t b[2] = { (uint8_t)(v >> 8), (uint8_t)v }; Gather(b, 2); }
-void GPFifo_Write32(uint32_t v) { uint8_t b[4] = { (uint8_t)(v >> 24), (uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v }; Gather(b, 4); }
+void GPFifo_Write8(uint8_t v) { Gather<1>(&v); }
+void GPFifo_Write16(uint16_t v) { uint8_t b[2] = { (uint8_t)(v >> 8), (uint8_t)v }; Gather<2>(b); }
+void GPFifo_Write32(uint32_t v) { uint8_t b[4] = { (uint8_t)(v >> 24), (uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v }; Gather<4>(b); }
+
+// Writes a BP register that the console does not use into the command stream
+// (kernel/ultrawide.cpp). Call it from the game thread between the GX calls of the game. Returns
+// false while the game records a display list, because those bytes go to RAM. Try again later.
+bool GX_WriteRuntimeBP(uint32_t reg, uint32_t value)
+{
+    if (RecordingToRAM()) return false;
+    GPFifo_Write8(0x61);
+    GPFifo_Write32((reg << 24) | (value & 0xFFFFFF));
+    return true;
+}
 
 // Called when the game explicitly flushes (e.g. GXFlush pads with 32 bytes); also useful before
 // presenting.
@@ -712,7 +730,7 @@ void GX_FlushPipe()
     else ProcessFifo();
 }
 
-// Starts the GPU thread (after the renderer is initialised).
+// Starts the GPU thread (after the renderer is initialized).
 void GX_StartThread()
 {
     if (!g_gpuThread || s_threadStarted) return;

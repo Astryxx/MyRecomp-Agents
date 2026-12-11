@@ -26,8 +26,8 @@ std::string Region_TitleDataDir();
 inline bool IsPal() { return std::string(Region_Current().video) == "PAL"; }
 // The Japanese release (R5XJ13)
 inline bool IsJapan() { return std::string(Region_Current().area) == "JPN"; }
-// The Wii system language the game sees (IPL.LNG): the setting, except that the Japanese
-// release is always in Japanese, as on a Japanese Wii (your answer, open question Q16).
+// The Wii system language that the game reads (IPL.LNG). It is the language setting. The Japanese
+// disc always gets Japanese, as on a Japanese Wii.
 int Region_SystemLanguage();
 // The European release at 50 Hz: "PAL mode" (config [Video] pal_50hz; Dolphin's PAL60 off).
 bool Region_Pal50();

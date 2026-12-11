@@ -34,11 +34,16 @@ typedef __SIZE_TYPE__ size_t;
 #define ppc_bswap64 __builtin_bswap64
 #define ppc_rotl32(v, n) __builtin_rotateleft32((v), (n))
 #define PPC_COUNTL_ZERO(v) ((v) ? (uint32_t)__builtin_clz(v) : 32u)
-// The host setjmp of the runtime's C library (the module forwards to it, ppc_module_rt.cpp):
-// the same call clang-cl makes for setjmp() on x64 Windows, so the runtime's longjmp
-// (guest_setjmp.cpp) unwinds into these frames exactly as into statically linked code.
+// setjmp of the C library of the runtime. The module forwards the call to it (ppc_module_rt.cpp),
+// so the longjmp of the runtime (guest_setjmp.cpp) can unwind into these frames. On x64 Windows,
+// setjmp() is a call to _setjmp(buf, frame).
+#ifdef _WIN32
 extern "C" __attribute__((returns_twice)) int _setjmp(void* buf, void* frame);
 #define setjmp(b) _setjmp((b), __builtin_frame_address(0))
+#else
+extern "C" __attribute__((returns_twice)) int ppc_host_setjmp(void* buf);
+#define setjmp(b) ppc_host_setjmp(b)
+#endif
 #else
 #include <cstdint>
 #include <cstring>
@@ -50,8 +55,7 @@ extern "C" __attribute__((returns_twice)) int _setjmp(void* buf, void* frame);
 #define PPC_COUNTL_ZERO(v) ((uint32_t)std::countl_zero(v))
 #endif
 
-// The recompiled code builds with MSVC, clang-cl, clang and GCC; the runtime itself
-// is Windows-only for now.
+// The recompiled code builds with MSVC, clang-cl, clang and GCC.
 #ifdef PPC_MODULE
 #elif defined(_MSC_VER)
 #include <intrin.h>
@@ -172,11 +176,13 @@ double ppc_fres(double v);
 double ppc_frsqrte(double v);
 }
 
-// Guest setjmp/longjmp (runtime/kernel/guest_setjmp.cpp): every "bl GuestSetjmp" in the
-// recompiled code is followed by a host setjmp into a PPCHostJmp in the calling function's
-// frame, registered under the guest jmp_buf address; the GuestLongjmp override jumps there.
-#ifdef PPC_MODULE
+// Guest setjmp and longjmp (runtime/kernel/guest_setjmp.cpp). After each "bl GuestSetjmp", the
+// recompiled code calls the host setjmp. The PPCHostJmp is in the frame of the calling function,
+// and the runtime stores its address for the guest jmp_buf. The GuestLongjmp override jumps there.
+#if defined(PPC_MODULE) && defined(_WIN32)
 struct PPCHostJmp { alignas(16) unsigned char jb[256]; };   // the x64 MSVC jmp_buf
+#elif defined(PPC_MODULE)
+struct PPCHostJmp { alignas(16) unsigned char jb[512]; };   // glibc: 200 bytes on x86-64, 312 on ARM64
 #else
 struct PPCHostJmp { jmp_buf jb; };
 #endif

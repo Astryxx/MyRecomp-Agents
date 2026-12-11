@@ -1,9 +1,9 @@
 #pragma once
-// Pairs a real Wii Remote with the PC's Bluetooth adapter, as Dolphin does on Windows.
-// Windows' own "Add a device" asks for a PIN that cannot be typed: a Wii Remote's PIN is the
-// six raw bytes of an address. This module searches for a remote in sync mode, answers the PIN
-// request itself, and turns on the remote's HID service, so Windows connects it and the driver
-// (wiimote_real.cpp) finds it. Windows only; elsewhere WiimotePair_Supported() is false.
+// Pairs a Wii Remote with the Bluetooth adapter of the PC. The "Add a device" function of Windows
+// asks for a PIN, but the PIN of a Wii Remote is six binary bytes that nobody can type. This
+// module finds a remote in sync mode, answers the PIN request and enables the HID service. The
+// driver (wiimote_real.cpp) then finds the remote. On other systems, WiimotePair_Supported()
+// returns false.
 #include <string>
 
 bool WiimotePair_Supported();

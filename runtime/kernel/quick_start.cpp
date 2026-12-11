@@ -1,13 +1,15 @@
-// Quick Start (F1 > System > Start-up, [System] quick_start; off by default): the game reaches its
-// main menu in seconds instead of about 70.
+// Quick start (F1 > System > Start-up, [System] quick_start; off by default): the game gets to its
+// main menu after 14 s instead of 70 s.
 //
-// The boot plays the wrist-strap screen (waits for A, or about 16 s), the EA logo movie, the
-// title screen (waits for A) and the intro comic movie, which A does not skip.
-// With Quick Start the EA logo and intro movies are skipped: MoviePlayer_FileName shows which
-// file a movie player opens, and MoviePlayer_PlayLoop returns at once for those players (the
-// game closes the player as after the last frame). A is tapped for the strap and title screens
-// until the intro movie is reached, then the taps stop, so nothing on the main menu is clicked.
-// The racing and logo-on-title movies play as usual.
+// The normal start shows the strap screen, the EA logo movie, the title screen and the intro
+// comic. The strap screen waits for A for a maximum of 16 s. The title screen waits for A. The
+// player cannot skip the intro comic.
+//
+// Quick start skips the EA logo and the intro comic. MoviePlayer_FileName shows which file a movie
+// player opens, and MoviePlayer_PlayLoop returns immediately for these files. The game then closes
+// the player as after the last frame. The runtime presses A for the strap screen and the title
+// screen, and stops at the intro comic. Thus it does not select an item in the main menu. Other
+// movies play normally.
 #include "memory.h"
 #include "../config.h"
 #include "../log.h"

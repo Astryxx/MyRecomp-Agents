@@ -1,14 +1,13 @@
-// Wii Remote + Nunchuk motion data made from the PC's controls. Adapted from
-// BlackKnightRecomp's runtime/input/motion.cpp (same author as CastawayRecomp, GPL-2.0),
-// on top of this runtime's input layer (input.cpp) in place of its own gamepad code.
+// Motion data of the Wii Remote and the Nunchuk, made from the PC controls. This file is an
+// adaptation of runtime/input/motion.cpp from BlackKnightRecomp (GPL-2.0).
 //
-// MySims Agents reads everything through KPAD: the pointer is
-// KPAD's pos, computed from the IR camera's view of the sensor bar; movement is the Nunchuk
-// stick; motion gestures come from the accelerometers. So the pointer is sent as two sensor
-// bar dots, and the triggers (keyboard Q / E) shake the Nunchuk / the Wii Remote.
+// The game reads all input through KPAD. KPAD calculates the pointer from the sensor bar in the
+// picture of the IR camera. The Nunchuk stick moves the player, and the accelerometers give the
+// gestures. Thus this code sends the pointer as two sensor bar dots. The triggers (keyboard Q and
+// E) shake the Nunchuk and the Wii Remote.
 //
-// Accelerometer convention (raw WPAD counts, kMotionGravity per g): the remote held level,
-// pointing at the screen with its buttons up, reads (0, 0, +1 g); so does the Nunchuk.
+// Accelerometer values are raw WPAD counts, with kMotionGravity for 1 g. A level remote that
+// points at the screen with its buttons up gives (0, 0, +1 g). The Nunchuk is the same.
 #include "motion.h"
 #include "input.h"
 #include "wiimote_real.h"
@@ -108,17 +107,18 @@ void Motion_WriteRemote(uint32_t st, bool dpd)
     Write16(st + 4, (uint16_t)Clamp((base[1] + s_remote.pulse.ay * k) * G, 511));
     Write16(st + 6, (uint16_t)Clamp((base[2] + s_remote.pulse.az * k) * G, 511));
 
-    // IR: the camera (1024 x 768) sees the sensor bar move opposite to where the remote
-    // points. The pointer is KPAD's pos (-1..1 across the window, input.h); u, v are window
-    // fractions. Dot spacing 360 keeps KPAD's distance estimate in the range games accept,
-    // and the factors map the window onto pos -1..1 (Black Knight's). The vertical centre is
-    // this game's: with Black Knight's 486 (its KPAD, sensor bar above) MySims Agents' KPAD
-    // put pos.y 0.925 too high at every height (measured on the main menu, scale 0.99), so
-    // the centre moves up by 0.925 / (0.8 / 180.8) = 209 camera rows.
-    // A real Wii Remote that sees the sensor bar sends its own dots; otherwise the PC's
-    // pointer makes them. The camera reports y the other way up from WPAD's dots: the SDK's
-    // WPAD (its HID parser) stores 767 - y, and so does this (passed unflipped, pointing up
-    // moved the pointer down). x is the same in both.
+    // IR camera (1024 x 768). The sensor bar moves in the opposite direction to the remote. The
+    // pointer is pos of KPAD, -1 to 1 across the window (input.h), and u and v are fractions of
+    // the window. With a dot distance of 360, the distance that KPAD calculates is in the range
+    // that games accept. The factors convert the window to pos -1 to 1.
+    //
+    // The vertical center applies to this game. With the value of BlackKnightRecomp (486), pos.y
+    // was 0.925 too high at all heights. Thus the center moves up by 0.925 / (0.8 / 180.8) = 209
+    // rows.
+    //
+    // If a real Wii Remote sees the sensor bar, this code sends its dots. If not, it makes the
+    // dots from the pointer of the PC. WPAD stores y as 767 - y of the camera, and this code does
+    // the same. x does not change.
     RealRemoteState real;
     if (dpd && Input_RealRemote(real) && Motion_RealDotsSeen(real))
     {

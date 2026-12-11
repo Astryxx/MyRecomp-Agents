@@ -12,6 +12,8 @@ enum class SettingsHost
 void SettingsUI_Draw(SettingsHost host);
 // In game: the user confirmed "Restart the game?" (the overlay restarts the process).
 bool SettingsUI_TakeRestartRequest();
+// In game: a choice that should close the overlay was made (a trip from Enhancements > Travel).
+bool SettingsUI_TakeCloseRequest();
 // A keyboard binding is waiting for its key (that key press is not a hotkey then). Any thread.
 bool SettingsUI_CapturingKey();
 

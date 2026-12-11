@@ -244,8 +244,8 @@ fs::path HiRes_DumpFolder() { return Paths_Data() / "dump" / "textures" / Region
 static void MakeNames(const uint8_t* data, uint32_t dataSize, const uint8_t* tlut, uint32_t tlutSize, uint32_t fmt, uint32_t w, uint32_t h,
                       bool mipmapped, std::string names[2])
 {
-    // Palette range actually referenced, exactly as Dolphin computes it (including its
-    // byte-swap quirk for C14X2).
+    // The range of the palette that the texture uses, calculated in the same way as Dolphin. This
+    // includes the byte order error of Dolphin for C14X2.
     uint32_t palSize = fmt == TF_C4 ? 32 : fmt == TF_C8 ? 512 : fmt == TF_C14X2 ? 32768 : 0;
     uint64_t tlutHash = 0;
     if (palSize)

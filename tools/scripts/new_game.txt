@@ -1,6 +1,6 @@
-# new game: NEW GAME, the first save slot, Buddy's intro, Create-a-Sim (gender: the left head),
-# the check (voice reminder; dismissed), voice & pitch, its check, the check again, YES (skip body
-# edits), the name keyboard's check (default SAM), YES to confirm, A through the story comic, walk with the stick, - to pause, Save Game
+# New game: NEW GAME, first save slot, intro, Create-a-Sim (left head, check, voice reminder, voice
+# and pitch, check, check again, YES to skip the body, default name SAM, YES), story comic. Then
+# walk with the stick, open the pause menu and save the game.
 4100 point -0.2 -0.17
 4150 shot ng_menu
 4160 press A

@@ -1,17 +1,17 @@
 // Automatic resolution (F1 > Video, "Lower the resolution when the graphics card falls behind").
 //
-// The graphics card is behind when the game misses its frame rate, Present() blocks and the
-// GPU's own time per frame (timer queries from after one Present to before the next) is near
-// the frame's length. Without VSync, Present waits only when the driver's queue of finished
-// frames is full, that is when the GPU takes longer per frame than the game. A slow CPU (or a
-// shader compile hitch) misses frames without that, and a lower resolution would not help
-// it, so it is left alone.
+// The graphics card is too slow if these three conditions are true:
+// - the game does not hold its frame rate
+// - Present() waits
+// - the GPU time of a frame is almost as long as the frame
+// Without VSync, Present() waits only when the queue of the driver is full. This occurs when the
+// GPU needs more time for a frame than the game. A slow CPU or a shader compilation does not cause
+// this, and a lower resolution does not help there.
 //
-// Lowering: one step after two such seconds in a row. Raising: one step after a run of good
-// seconds, and only when the GPU time measured now, scaled by the pixel count of the next
-// step, still fits in 75% of the frame (the GPU time is an upper bound, so this errs on the
-// side of staying). A raise that has to be taken back within 15 s doubles the next wait, so the
-// resolution doesn't see-saw.
+// The resolution decreases by one step after two such seconds in sequence. It increases by one
+// step after a number of good seconds, if the GPU time for the larger picture is less than 75% of
+// the frame. If an increase fails within 15 s, the next wait time doubles. This prevents
+// continuous changes.
 #include "auto_res.h"
 #include "../config.h"
 #include "../log.h"
@@ -22,7 +22,7 @@
 #include <cmath>
 #include <cstdint>
 
-extern "C" uint32_t g_cfgFrameRate;   // 30 or 60 (cpu/cpu.cpp)
+extern "C" uint32_t g_cfgFrameRate;   // 30, 60 or 120 (cpu/cpu.cpp)
 
 namespace
 {
@@ -40,7 +40,7 @@ int s_sinceRaise = 1 << 20;    // seconds since the last raise
 
 double TargetMs()
 {
-    double fps = g_cfgFrameRate >= 60 ? 60.0 : 30.0;
+    double fps = (double)g_cfgFrameRate;
     if (Region_Selected() && Region_Pal50()) fps *= 50.0 / 60.0;
     return 1000.0 / fps;
 }
@@ -78,7 +78,7 @@ void Window(int wanted)
     }
     const int cur = s_current;
     const double next = cur + 1.0;
-    // the frame the game actually paces to (its menus can run at 60 with the 30 fps setting)
+    // the frame time that the game uses (the menus can run at 60 fps with the 30 fps setting)
     const double pace = std::min(target, s_winMs / s_frames);
     const bool roomy = gpu > 0 && gpu * (next * next) / (cur * cur) < pace * 0.75;
     if (fpsRatio >= 0.98 && block < 0.5 && roomy)

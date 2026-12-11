@@ -1,13 +1,11 @@
-// Player input: keyboard and mouse (Win32), gamepads (gamepad.cpp), and scripted input
-// for automated test runs.
+// Player input: keyboard, mouse, gamepads (gamepad.cpp) and scripts for test runs.
 //
-// Keyboard (only while the game window has focus): WASD Nunchuk stick, IJKL pointer, Q / E
-// shake the Nunchuk / the Wii Remote (the L / R triggers, motion.cpp; the game's shakes read
-// the remote); the game's buttons as bound in config.ini [Keyboard] (input/bindings.cpp has
-// the defaults: Space A, Shift / Backspace B, C, Z, 1 / M, 2 / T, Enter +, Esc / Tab -,
-// H HOME (asks to quit), arrow keys D-pad, F2 the console's Reset button).
-// Mouse: the pointer (the right stick and IJKL move it too); its buttons are bound like keys
-// (default left A, right B, middle C) and count only over the window.
+// Keyboard. The keys operate only while the game window has the focus. config.ini [Keyboard]
+// contains the bindings, and input/bindings.cpp contains the defaults. WASD is the Nunchuk stick,
+// and IJKL moves the pointer. Q shakes the Nunchuk and E shakes the Wii Remote (motion.cpp).
+//
+// Mouse. The mouse moves the pointer. Its buttons have bindings in the same way as keys, and
+// operate only in the window.
 #include "dsu.h"
 #include "wiimote_real.h"
 #include "input.h"
@@ -38,6 +36,8 @@
 extern uint32_t g_captureFrame, g_framesPresented;   // renderer.cpp (script "capture")
 void Console_PressReset();                           // ios/dev_es.cpp (STM event hook)
 
+void Ultrawide_PointerScale(float& x, float& y);   // kernel/ultrawide.cpp
+
 namespace
 {
 constexpr int8_t kStickMax = 100;   // a real GameCube stick reaches about +-100 at its gate
@@ -57,9 +57,9 @@ constexpr float kPtrSpeed = 2.4f;   // pointer units per second at full deflecti
 float s_ptrX = 0, s_ptrY = 0;
 struct MousePos { int x, y; };
 MousePos s_lastMouse{ -1, -1 };
-// The pointer is on screen only while it is being used: like pointing the Wii Remote away,
-// an idle pointer leaves the screen, so A works on the highlighted button again (dialogs
-// act on the pointed button while there is a pointer) and the game hides its interface.
+// The pointer is on the screen only while the player uses it. When the pointer is idle, it leaves
+// the screen, as when a player points the Wii Remote away. The A button then operates the
+// highlighted button again, and the game hides its interface.
 constexpr uint64_t kPointerIdleMs = 8000;
 uint64_t s_ptrUsed = 0;   // SDL_GetTicks of the last mouse move/click or right-stick push
 bool s_ptrEver = false;
@@ -149,8 +149,8 @@ void RunScript()
 #endif
         else if (e.action == "peek" && !a.empty())
         {
-            // peek ADDR [OFF...]: log the word at ADDR; each OFF follows the pointer read so far
-            // (peek 0x80588ED8 0x2E4 = *(*(0x80588ED8) + 0x2E4))
+            // peek ADDR [OFF...]: writes the word at ADDR to the log. Each OFF follows the pointer
+            // of the last read: peek 0x80588ED8 0x2E4 = *(*(0x80588ED8) + 0x2E4)
             uint32_t addr = (uint32_t)strtoul(a[0].c_str(), nullptr, 16), v = 0;
             std::string msg = a[0];
             for (size_t i = 0;; i++)
@@ -217,9 +217,9 @@ std::vector<int> s_turnKeys;   // the "Turn camera" keys (input/mouse_camera.cpp
 
 bool IsTurnKey(int vk) { return std::find(s_turnKeys.begin(), s_turnKeys.end(), vk) != s_turnKeys.end(); }
 
-// The other buttons of a key that also turns the camera (by default the middle mouse button is
-// C too) act when it is released without moving the mouse: a short press then. Their hold
-// (C as the construction modifier) needs another key.
+// A key that turns the camera can also have other functions. By default, the middle mouse button
+// is also C. These functions operate as a short press when the player releases the key without a
+// movement of the mouse. To hold C in build mode, use a different key.
 constexpr uint64_t kClickTapMs = 80;
 uint32_t s_clickBits = 0;
 uint64_t s_clickUntil = 0;
@@ -286,9 +286,12 @@ void ReadKeyboardMouse(PadState& pad, PointerState& ptr)
         if (MouseCamera_Dragging()) pt = { -1, -1 };
         if (inside && pt.x >= 0 && s_lastMouse.x >= 0 && (pt.x != s_lastMouse.x || pt.y != s_lastMouse.y))
         {
-            float u = (float)pt.x / rc.right, v = (float)pt.y / rc.bottom;
-            s_ptrX = u * 2.0f - 1.0f;
-            s_ptrY = v * 2.0f - 1.0f;
+            // in the HUD's coordinates: +-1 at the edges of its 16:9 (4:3) picture, which leaves the
+            // window's sides (bars, or the ultrawide picture's extra width) beyond +-1
+            float u = (float)pt.x / rc.right, v = (float)pt.y / rc.bottom, sx = 1, sy = 1;
+            Ultrawide_PointerScale(sx, sy);
+            s_ptrX = (u * 2.0f - 1.0f) * sx;
+            s_ptrY = (v * 2.0f - 1.0f) * sy;
             PointerUsed();
         }
         s_lastMouse = pt;
@@ -307,7 +310,7 @@ void ReadKeyboardMouse(PadState& pad, PointerState& ptr)
 void MovePointer(const PadState& pad, float dt, float& s_ptrX, float& s_ptrY)
 {
     float x = pad.substickX / 100.0f, y = -pad.substickY / 100.0f;
-    // squared response: slow near the centre for aiming, fast at the edge
+    // squared response: slow near the center for aiming, fast at the edge
     float m = std::sqrt(x * x + y * y);
     if (m < 0.01f) return;
     float k = std::min(m, 1.0f) * kPtrSpeed * dt;   // speed grows with deflection squared (k * x)
@@ -363,7 +366,7 @@ void ApplyDsu(PadState& pad)
     Dsu_TakeRotation(yaw, pitch);   // every sample since the last poll
     if (g_config.dsuPointer)
     {
-        if (d.touchClick) { s_ptrX = 0; s_ptrY = 0; PointerUsed(); }   // touchpad button recentres
+        if (d.touchClick) { s_ptrX = 0; s_ptrY = 0; PointerUsed(); }   // touchpad button recenters
         // turning left (yaw +) moves the pointer left, tilting up (pitch +) moves it up;
         // 100% speed: 40 degrees across the window
         float k = 2.0f / 40.0f * std::clamp(g_config.dsuPointerSpeed, 10, 400) / 100.0f;
@@ -507,8 +510,8 @@ void Input_Poll()
         ptr.y = s_ptrY;
         ptr.valid = ptr.valid && s_ptrEver && now - s_ptrUsed < kPointerIdleMs;
     }
-    // The game never sees HOME (its HOME Menu stays unreachable): HOME asks to quit. Reset is
-    // the console's Reset button, not a Wii Remote button; Screenshot is ours.
+    // The game does not get HOME. HOME opens the quit prompt. Reset is the button of the console,
+    // not of the Wii Remote. Screenshot is a function of this program.
     static uint32_t prevSystem = 0;
     uint32_t system = pad.buttons & (BTN_HOME | BTN_RESET | BTN_SCREENSHOT);
     uint32_t pressed = system & ~prevSystem;
@@ -526,9 +529,8 @@ void Input_Poll()
         if (pressed & BTN_HOME) Overlay_AskQuit();
         if (pressed & BTN_RESET) Console_PressReset();
     }
-    // The settings overlay or the quit prompt has the input while it is open. Buttons still
-    // held when it closes (the A or B that closed it) reach the game only after a release, so
-    // they don't act on the game too.
+    // While the settings or the quit prompt are open, they get the input. The game gets a button
+    // that closed them only after the player releases it.
     static uint32_t heldThroughOverlay = 0;
     if (!Scripted() && Overlay_IsOpen())
     {

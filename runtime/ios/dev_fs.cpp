@@ -53,11 +53,11 @@ static int32_t HostWriteFailed(const std::string& nandPath, const fs::path& hp, 
 }
 
 // ------------------------------------------------------------------ file cache
-// File opens run on the game thread while it holds interrupts, and the game opens each 4 MB
-// save file up to three times in a row (save select, and now and then in play). Opening a file
-// on Windows can take several ms (antivirus scans), long enough for the AI to replay a stale
-// audio block. Only this process writes the NAND while the game runs, so file contents are
-// kept after the first load: a flush updates its entry, and create / delete / rename clear it.
+// File cache. The game opens files on the game thread with interrupts off, and it opens each 4 MB
+// save file up to three times in sequence. On Windows, to open a file can take some milliseconds
+// because of virus scans. During this time, the AI repeats an old audio block. Only this process
+// writes to the NAND, so the cache keeps the contents of a file after the first read. A flush
+// updates the entry. Create, delete and rename clear the cache.
 namespace
 {
 std::mutex s_cacheMutex;
@@ -96,7 +96,7 @@ public:
             if (it != s_cache.end()) { m_data = it->second; cached = true; }
         }
         if (!cached)
-        if (FILE* f = _wfopen(hp.c_str(), L"rb"))
+        if (FILE* f = Host_Open(hp, "rb"))
         {
             uintmax_t size = fs::file_size(hp, ec);
             if (!ec && size)
@@ -166,9 +166,9 @@ public:
     }
 
 private:
-    // Writes the file to the host on close. A host failure (disk full, file locked or
-    // read-only) is reported to the game as a NAND error, so it shows its own "could not
-    // save" message as on a Wii, and on the overlay with the Windows reason.
+    // Writes the file to the host when the game closes it. If this fails (disk full, file locked
+    // or read-only), the game gets a NAND error and shows its "could not save" message. The
+    // overlay shows the reason that Windows gives.
     int32_t Flush()
     {
         if (!m_dirty) return IPC_SUCCESS;
@@ -178,7 +178,7 @@ private:
         fs::path tmp = hp;
         tmp += ".tmp";
         std::error_code ec;
-        if (FILE* f = _wfopen(tmp.c_str(), L"wb"))
+        if (FILE* f = Host_Open(tmp, "wb"))
         {
             bool ok = fwrite(m_data.data(), 1, m_data.size(), f) == m_data.size();
             int e = ok ? 0 : errno;
@@ -259,7 +259,7 @@ public:
             CacheClear();
             if (r.ioctl == 0x03)
                 fs::create_directory(hp, ec);
-            else if (FILE* f = _wfopen(hp.c_str(), L"wb"))
+            else if (FILE* f = Host_Open(hp, "wb"))
                 fclose(f);
             else
                 ec = std::error_code(errno, std::generic_category());
@@ -343,8 +343,8 @@ public:
             if (!ValidPath(path)) return { FS_EINVAL };
             fs::path hp = HostPath(path);
             std::error_code ec;
-            // a file is not a directory, but it exists: games (Castaway) read the directory of
-            // a save file to see whether it is there
+            // A file is not a directory, but it exists. A game can read the directory of a save file to
+            // find out if the file exists.
             if (!fs::is_directory(hp, ec)) return { fs::exists(hp, ec) ? FS_EINVAL : FS_ENOENT };
             std::vector<std::string> names;
             for (auto& e : fs::directory_iterator(hp, ec))
@@ -502,8 +502,8 @@ void NAND_InitSystemFiles()
         auto b = BuildSettingTxt();
         std::ofstream(st, std::ios::binary).write((const char*)b.data(), b.size());
     }
-    // the save files go into the file cache now, before the game runs, so the save-select
-    // screen never waits on Windows to open them (see the file cache above)
+    // Loads the save files into the file cache before the game starts. Then the save screen does
+    // not wait for Windows.
     std::string dataDir = Region_TitleDataDir();
     size_t total = 0;
     for (auto& e : fs::directory_iterator(HostPath(dataDir), ec))
@@ -512,7 +512,7 @@ void NAND_InitSystemFiles()
         uintmax_t size = e.file_size(ec);
         if (ec || size > 64u << 20) continue;
         std::vector<uint8_t> d((size_t)size);
-        if (FILE* f = _wfopen(e.path().c_str(), L"rb"))
+        if (FILE* f = Host_Open(e.path(), "rb"))
         {
             d.resize(fread(d.data(), 1, d.size(), f));
             fclose(f);

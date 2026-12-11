@@ -150,7 +150,7 @@ InstallResult Install_Run(const fs::path& image, const fs::path& dest, InstallPr
     fs::path tmp = dest;
     tmp += ".partial";
     std::error_code ec;
-    fs::remove_all(tmp, ec);   // only ever our own leftover from an interrupted install
+    fs::remove_all(tmp, ec);   // the remaining files of an interrupted installation
     // removes the partial output on failure or cancel (after the final rename it is gone)
     struct PartialGuard
     {

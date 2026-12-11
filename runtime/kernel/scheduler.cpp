@@ -71,7 +71,8 @@ void Sched_Cancel(int event)
     Recompute();
 }
 
-// Hooks run on the game thread before due events (e.g. completions from I/O threads).
+// Hooks run on the game thread before the events that are due, for example for completed reads of
+// the I/O threads.
 static std::vector<void (*)()> s_pollHooks;
 void Sched_AddPollHook(void (*fn)()) { s_pollHooks.push_back(fn); }
 
@@ -107,8 +108,8 @@ void Sched_WakeIdle()
 
 void Sched_IdleWait()
 {
-    // Run anything already due; otherwise sleep until the timer thread or a
-    // hardware completion signals us.
+    // Runs all events that are due. If there are none, waits for the timer thread or for a
+    // hardware event.
     for (int spins = 0; spins < 1000; spins++)
     {
         Sched_RunDue();

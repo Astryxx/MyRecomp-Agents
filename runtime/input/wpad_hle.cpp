@@ -18,7 +18,7 @@
 #include <algorithm>
 
 
-extern "C" uint32_t g_cfgFrameRate;   // 30 or 60 (cpu.cpp, set in main.cpp)
+extern "C" uint32_t g_cfgFrameRate;   // 30, 60 or 120 (cpu.cpp, set in main.cpp)
 
 namespace
 {
@@ -145,9 +145,9 @@ PPC_OVERRIDE(WPADControlDpd)
     ctx.r[3] = (uint32_t)res;
 }
 PPC_OVERRIDE(WPADIsDpdEnabled) { ctx.r[3] = ctx.r[3] < kChannels && s_chan[ctx.r[3]].dpd; }
-// 1 above the screen, 0 below. A real remote's dots come from the real sensor bar, so KPAD
-// needs its real place (config.ini [WiiRemote] sensor_bar); the dots motion.cpp makes from
-// the PC's pointer are calibrated for "above". KPAD asks on every sample.
+// 1: above the screen. 0: below. The dots of a real remote come from the real sensor bar, so KPAD
+// needs its position (config.ini [WiiRemote] sensor_bar). The dots from motion.cpp are calibrated
+// for "above". KPAD calls this function for each sample.
 PPC_OVERRIDE(WPADGetSensorBarPosition)
 {
     RealRemoteState r;
@@ -223,13 +223,15 @@ PPC_OVERRIDE(WPADSetSimpleSyncCallback) { ctx.r[3] = 0; }
 PPC_OVERRIDE(WPADStartFastSimpleSync) { ctx.r[3] = 0; }
 PPC_OVERRIDE(WPADStopSimpleSync) { ctx.r[3] = 0; }
 
-// s32 KPADRead(s32 chan, KPADStatus* samples, u32 length). The game calls it once per frame
-// (GameInputUpdate). On hardware WPAD hands KPAD a sample every 5 ms through the sampling
-// callback; here the samples that are due are delivered now, at most 16 (KPAD's buffer), so
-// shakes and the averaged accelerometer (the game's gesture input) look as on a real remote.
-// Scripted runs get one sample per read, to stay the same however fast the machine is.
-// The first read also tells KPAD that the remote is connected and has a Nunchuk: KPAD
-// switches to the Nunchuk data format from its extension callback.
+// s32 KPADRead(s32 chan, KPADStatus* samples, u32 length). The game calls it one time for each
+// frame (GameInputUpdate).
+//
+// On hardware, WPAD gives KPAD a sample each 5 ms through the sampling callback. This override
+// delivers all samples that are due, to a maximum of 16 (the buffer of KPAD). Thus shakes and the
+// averaged acceleration are the same as with a real remote. Scripted runs get one sample for each
+// read, so that the speed of the PC does not change the result. The first read tells KPAD that the
+// remote is connected and has a Nunchuk. KPAD then selects the Nunchuk data format in its
+// extension callback.
 PPC_OVERRIDE(KPADRead)
 {
     uint32_t chan = ctx.r[3];
