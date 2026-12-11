@@ -10,6 +10,7 @@
 #include <thread>
 #include <vector>
 #include "../kernel/host.h"
+#include "thread_stack.h"
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -738,12 +739,16 @@ void GX_StartThread()
     s_gpuWake = new HostEvent();
     s_cpuWake = new HostEvent();
     s_threadStarted = true;
+#ifdef __ANDROID__
+    Gx_StartBigStackThread(GpuThread, "GX");   // the default stack of Android is too small
+#else
     std::thread t(GpuThread);
 #ifdef _WIN32
     extern HANDLE g_gxThreadHandle;
     DuplicateHandle(GetCurrentProcess(), (HANDLE)t.native_handle(), GetCurrentProcess(), &g_gxThreadHandle, 0, FALSE, DUPLICATE_SAME_ACCESS);
 #endif
     t.detach();
+#endif
     LOG_INFO("GX: running on a separate thread");
 }
 

@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The version: -PbkrVersion (tools/build_android.sh), else BKR_VERSION, else "dev". A release
+// version vX.Y.Z also gives the version code X*10000 + Y*100 + Z; other versions use 1.
+def bkrVersion = (project.findProperty('bkrVersion') ?: System.getenv('BKR_VERSION') ?: 'dev').toString()
+def bkrRelease = bkrVersion =~ /^v(\d{1,3})\.(\d{1,2})\.(\d{1,2})$/
+def bkrVersionCode = bkrRelease.matches() ?
+    bkrRelease.group(1).toInteger() * 10000 + bkrRelease.group(2).toInteger() * 100 + bkrRelease.group(3).toInteger() : 1
+
+android {
+    namespace = 'io.github.astryxx.myrecompagents'
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = 'io.github.astryxx.myrecompagents'
+        minSdk = 30
+        targetSdk = 35
+        versionCode = bkrVersionCode
+        versionName = bkrVersion
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    // No CMake or ndkBuild here: tools/build_android.sh builds the libraries and puts them in
+    // src/main/jniLibs/arm64-v8a, the shipped files in src/main/assets, and SDL's Java code in
+    // src/main/java/org/libsdl/app.
+    packaging {
+        jniLibs {
+            keepDebugSymbols.add('**/*.so')   // the script strips them
+            // Android extracts the libraries to files in nativeLibraryDir: libadrenotools loads
+            // Turnip (libvulkan_freedreno.so) and its hook libraries from there
+            useLegacyPackaging = true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+        }
+    }
+
+    lint {
+        abortOnError = false
+    }
+}

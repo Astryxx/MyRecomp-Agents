@@ -7,6 +7,7 @@
 #include "vertex_loader.h"
 #include "hires.h"
 #include "auto_res.h"
+#include "thread_stack.h"
 #include "../input/input.h"
 #include <cstdlib>
 #include <type_traits>
@@ -14,17 +15,23 @@
 #include <deque>
 #include <condition_variable>
 #include <atomic>
+#include <chrono>
 #include <mutex>
 #include <d3d11_1.h>
 #include <filesystem>
 #include "../config.h"
 #include "video.h"
 #include "../kernel/memory.h"
+#include "../game_addrs.h"
+#include "../hw/hw.h"
 #include "../log.h"
 
 #include <d3dcompiler.h>
 #include <unordered_map>
 #include <vector>
+#ifdef __ANDROID__
+#include "../android/gpu_driver.h"
+#endif
 
 // ------------------------------------------------------------------ constants / helpers
 static constexpr int EFB_W = 640, EFB_H = 528;
@@ -276,6 +283,21 @@ struct TexEntry
 static std::unordered_map<uint64_t, TexEntry> s_texCache;   // key: addr | fmt | w | h
 static std::unordered_map<uint32_t, TexEntry> s_efbCopies;   // key: dest address
 static uint32_t s_frame = 0;
+
+// Where the EFB copies to texture go in RAM, for the game thread: DCInvalidateRange checks it
+// without the GX lock (see EFBCopy_WriteBack). The GX thread adds an entry at each copy.
+struct EFBCopyRange
+{
+    uint32_t size;         // bytes the copy covers in RAM (whole 4 x 4 tiles)
+    uint32_t w, h;         // texels, at native resolution
+    uint32_t fmt;          // texture format of the copy (GX_TF_*, or the copy format)
+    bool depth;            // the copy reads the depth buffer
+    bool alpha;            // the EFB had an alpha channel (RGBA6_Z24); else the copy's alpha is 0xFF
+};
+static std::mutex s_copyRangeMutex;
+static std::unordered_map<uint32_t, EFBCopyRange> s_copyRanges;   // key: dest address (physical)
+static std::atomic<uint32_t> s_writeBackCount{ 0 };   // DCInvalidateRange write-backs since the last stats line
+static std::atomic<uint64_t> s_writeBackMicros{ 0 };  // and the time they took (GPU wait included)
 static std::vector<uint32_t> s_decodeBuf;
 
 static void ReleaseTex(TexEntry& e)
@@ -415,6 +437,10 @@ static int RequestedScale()
         Video_PictureSizeAt(s_wantWide, w, h);   // the picture as it is about to be drawn
         w = (int)(w / s_wantWide + 0.5f);
         s = std::max((w - 1) / EFB_W + 1, (h - 1) / EFB_H + 1);
+#ifdef __ANDROID__
+        // A phone GPU: Auto stops at 2x (1280 x 1056). The setting can still ask for more.
+        s = std::min(s, 2);
+#endif
     }
     return std::clamp(s, 1, 8);
 }
@@ -655,7 +681,20 @@ static bool InitDevice()
 
 void Renderer_Init()
 {
-    if (!Video_Init()) FATAL("{}", Video_DeviceHelp());
+    if (!Video_Init())
+    {
+#ifdef __ANDROID__
+        // Only a failed D3D11 device or swap chain is a GPU driver problem, which Video_DeviceHelp
+        // explains and answers with another driver for the next start. Other failures keep the
+        // driver: no start marker for the next start.
+        if (Video_InitError() != VideoInitError::Device)
+        {
+            GpuDriver_MarkStarted();
+            FATAL("{}", Video_InitErrorText());
+        }
+#endif
+        FATAL("{}", Video_DeviceHelp());
+    }
     if (!InitDevice()) FATAL("renderer init failed");
     if (g_config.texturePack) HiRes_Init(g_config.texturePackDir);
     g_asyncShaders = g_config.asyncShaders;
@@ -824,7 +863,12 @@ static void CollectCompiledShaders()
 static void StartShaderWorkers()
 {
     unsigned n = std::clamp<unsigned>(std::thread::hardware_concurrency() / 2, 1, 6);
+#ifdef __ANDROID__
+    // vkd3d's HLSL compiler is recursive: the default stack of Android is too small
+    for (unsigned i = 0; i < n; i++) Gx_StartBigStackThread(CompileWorker, "shader compiler");
+#else
     for (unsigned i = 0; i < n; i++) std::thread(CompileWorker).detach();
+#endif
 }
 
 template <typename K>
@@ -2405,6 +2449,9 @@ static void DoEFBCopy()
         if ((g_framesPresented % 300) == 0)
             LOG_INFO("GX: {} frames, {} shaders (vs {} / ps {}), {} textures", g_framesPresented, s_vsCache.size() + s_psCache.size(),
                      s_vsCache.size(), s_psCache.size(), s_texCache.size());
+        if (const uint32_t n = s_writeBackCount.exchange(0))
+            LOG_INFO("GX: {} EFB copies written to RAM for the CPU in the last 300 frames, {:.1f} ms in all", n,
+                     s_writeBackMicros.exchange(0) / 1000.0);
         CheckEFBSize();   // Auto resolution follows the window; settings changes apply here
     }
     else
@@ -2456,6 +2503,15 @@ static void DoEFBCopy()
         e.hashedFrame = s_frame;
         e.efbCopy = true;
         e.lastFrame = s_frame;
+        {
+            // the RAM range of the copy, in whole 4 x 4 tiles (a 32-byte block for 8-bit and
+            // 16-bit formats is 8 x 4 or 4 x 4 texels; RGBA8 is two 32-byte blocks a tile)
+            const uint32_t bpp = bppTable[fmt & 15];
+            const uint32_t bw = bpp == 4 ? 8 : bpp == 8 ? 8 : 4, bh = bpp == 4 ? 8 : 4;
+            const uint32_t size = ((tw + bw - 1) / bw) * ((th + bh - 1) / bh) * 32 * (bpp == 32 ? 2 : 1);
+            std::lock_guard lk(s_copyRangeMutex);
+            s_copyRanges[destAddr] = { size, tw, th, fmt, depthSrc, PixelFormat() == 1 };
+        }
         if (Capturing())
         {
             char path[64];
@@ -2578,3 +2634,107 @@ uint32_t EFB_Read32(uint32_t ea)
 }
 
 void EFB_Write32(uint32_t, uint32_t) {}
+
+// ---- EFB copies that the CPU reads ----
+// On a Wii an EFB copy to texture writes RAM. Here it stays a GPU texture, which is enough while
+// only the GPU samples it. The game reads a copy with the CPU only after DCInvalidateRange on its
+// memory: Create-a-Sim reads the Sim part under the pointer from its pick render ("GeomPickRender",
+// read at 0x801BC1E8), so without RAM data no part of the Sim could be selected. DCInvalidateRange
+// therefore waits for the GPU and writes the copies in its range to RAM in their texture format.
+// Copies that only the GPU samples (shadows, water, refraction) cost nothing.
+static ID3D11Texture2D* s_writeBackStage = nullptr;
+
+// Game thread, with the GX lock (GX_SyncGPU): the GX thread is idle and the context is free.
+static void EFBCopy_WriteBackLocked(uint32_t addr, const EFBCopyRange& r)
+{
+    auto it = s_efbCopies.find(addr);
+    if (it == s_efbCopies.end() || !it->second.tex) return;
+    TexEntry& e = it->second;
+    // RAM must still hold what it held after the copy (or after the last write-back). Else the
+    // game has used the memory for something else, and the old copy must not overwrite it.
+    if (e.ramHash != Hash64(PhysPtr(addr), e.ramSize)) return;
+    static std::mutex s_loggedMutex;
+    static std::unordered_map<uint64_t, bool> s_logged;   // (addr, fmt) logged once
+    auto logOnce = [&](bool written) {
+        std::lock_guard lk(s_loggedMutex);
+        if (s_logged.emplace(((uint64_t)addr << 8) | r.fmt, true).second)
+            LOG_INFO("GX: the CPU reads the EFB copy at {:08X} ({}x{}, format {}{}){}", addr, r.w, r.h, r.fmt,
+                     r.depth ? ", depth" : "", written ? ": written to RAM" : ": not written, only RGBA8 is supported");
+    };
+    D3D11_TEXTURE2D_DESC td{};
+    e.tex->GetDesc(&td);
+    if (r.fmt != 6 || r.depth || td.Format != DXGI_FORMAT_R8G8B8A8_UNORM || r.w == 0 || r.h == 0)
+    {
+        logOnce(false);
+        return;
+    }
+    D3D11_TEXTURE2D_DESC sd{};
+    if (s_writeBackStage) s_writeBackStage->GetDesc(&sd);
+    if (!s_writeBackStage || sd.Width != td.Width || sd.Height != td.Height)
+    {
+        SafeRelease(s_writeBackStage);
+        sd = td;
+        sd.MipLevels = 1;
+        sd.ArraySize = 1;
+        sd.SampleDesc.Count = 1;
+        sd.Usage = D3D11_USAGE_STAGING;
+        sd.BindFlags = 0;
+        sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        sd.MiscFlags = 0;
+        if (FAILED(g_device->CreateTexture2D(&sd, nullptr, &s_writeBackStage))) return;
+    }
+    g_ctx->CopySubresourceRegion(s_writeBackStage, 0, 0, 0, 0, e.tex, 0, nullptr);
+    D3D11_MAPPED_SUBRESOURCE m;
+    if (FAILED(g_ctx->Map(s_writeBackStage, 0, D3D11_MAP_READ, 0, &m))) return;
+    // RGBA8 in 4 x 4 tiles of 64 bytes: 16 AR pairs, then 16 GB pairs. The copy texture can be
+    // larger (resolution scale): each texel takes the centre of its area.
+    uint8_t* dst = PhysPtr(addr);
+    const float fx = (float)td.Width / r.w, fy = (float)td.Height / r.h;
+    const uint32_t tilesX = (r.w + 3) / 4;
+    for (uint32_t y = 0; y < r.h; y++)
+    {
+        const uint32_t sy = std::min<uint32_t>(td.Height - 1, (uint32_t)((y + 0.5f) * fy));
+        const uint8_t* row = (const uint8_t*)m.pData + sy * m.RowPitch;
+        for (uint32_t x = 0; x < r.w; x++)
+        {
+            const uint32_t sx = std::min<uint32_t>(td.Width - 1, (uint32_t)((x + 0.5f) * fx));
+            const uint8_t* p = row + sx * 4;   // R, G, B, A
+            uint8_t* tile = dst + ((y / 4) * tilesX + x / 4) * 64;
+            const uint32_t i = ((y & 3) * 4 + (x & 3)) * 2;
+            tile[i] = r.alpha ? p[3] : 0xFF;
+            tile[i + 1] = p[0];
+            tile[32 + i] = p[1];
+            tile[32 + i + 1] = p[2];
+        }
+    }
+    g_ctx->Unmap(s_writeBackStage, 0);
+    e.ramHash = Hash64(PhysPtr(addr), e.ramSize);   // the GPU copy stays valid for the texture cache
+    logOnce(true);
+}
+
+// (addr, size): the CPU reads memory that the GPU wrote. Called often (DVD buffers, sound):
+// without an EFB copy in the range it only looks up the table.
+PPC_OVERRIDE(DCInvalidateRange)
+{
+    const uint32_t a = ctx.r[3] & 0x1FFFFFFF, n = ctx.r[4];
+    if (n != 0)
+    {
+        std::vector<std::pair<uint32_t, EFBCopyRange>> hits;
+        {
+            std::lock_guard lk(s_copyRangeMutex);
+            for (const auto& [k, r] : s_copyRanges)
+                if (k < a + n && a < k + r.size) hits.emplace_back(k, r);
+        }
+        if (!hits.empty())
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            {
+                auto lk = GX_SyncGPU();
+                for (const auto& [k, r] : hits) EFBCopy_WriteBackLocked(k, r);
+            }
+            s_writeBackCount++;
+            s_writeBackMicros += (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
+        }
+    }
+    PPC_ORIGINAL(DCInvalidateRange);
+}

@@ -1,8 +1,11 @@
-# Writes OUT (bkr_module_sources.cpp) with two items:
+# Writes OUT (bkr_module_sources.cpp) with three items:
 # - the support files of the game module. runtime/module/module.cpp writes them next to the
 #   generated sources on the player's PC.
 # - g_recompilerHash, a SHA-1 of the recompiler and its function tables. If it changes, the
 #   program builds the module again.
+# - g_recompilerHashLF, the same SHA-1 of the files with LF line ends (each CR LF becomes LF). The
+#   key of the Android module uses it: the PC and the phone both compute that key, and a Windows
+#   checkout (core.autocrlf=true) has CR LF where a Linux checkout has LF.
 #   cmake -DSOURCE_DIR=... -DOUT=... -P tools/embed_module.cmake
 set(files runtime/cpu/ppc_context.h runtime/cpu/ppc_module_abi.h runtime/module/embed/ppc_module_rt.cpp)
 set(hashed runtime/module/recompiler.cpp runtime/module/recompiler.h)
@@ -25,17 +28,32 @@ endforeach()
 string(APPEND text "\nstruct EmbeddedFile { const char* name; const unsigned char* data; size_t size; };\n"
                    "extern const EmbeddedFile g_moduleSources[] = {\n${list}    { nullptr, nullptr, 0 }\n};\n")
 
+# The SHA-1 of a file with LF line ends
+function(sha1_lf path out)
+    file(READ ${path} content)
+    string(REPLACE "\r\n" "\n" content "${content}")
+    string(SHA1 h "${content}")
+    set(${out} ${h} PARENT_SCOPE)
+endfunction()
+
 set(all "")
+set(allLF "")
 foreach(f ${hashed})
     file(SHA1 ${SOURCE_DIR}/${f} h)
     string(APPEND all "${h}")
+    sha1_lf(${SOURCE_DIR}/${f} h)
+    string(APPEND allLF "${h}")
 endforeach()
 foreach(f ${tables})
     file(SHA1 ${f} h)
     string(APPEND all "${h}")
+    sha1_lf(${f} h)
+    string(APPEND allLF "${h}")
 endforeach()
 string(SHA1 hash "${all}")
+string(SHA1 hashLF "${allLF}")
 string(APPEND text "extern const char g_recompilerHash[] = \"${hash}\";\n")
+string(APPEND text "extern const char g_recompilerHashLF[] = \"${hashLF}\";\n")
 
 if(EXISTS ${OUT})
     file(READ ${OUT} old)

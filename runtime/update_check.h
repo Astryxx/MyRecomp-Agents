@@ -16,9 +16,13 @@ struct UpdateInfo
     std::string message;  // what to show for the state (error text, "development build", ...)
 };
 
+// False where the program cannot ask GitHub: Android (no HTTPS code there yet). Menus can hide
+// "Check now" and the startup check setting. True elsewhere (Linux too, where the check fails).
+bool Update_CanCheck();
 // Starts a check on a background thread (does nothing while one runs). At start-up it is
 // skipped when the setting is off, for scripted test runs, and for builds without a release
-// version.
+// version. Android (!Update_CanCheck): the startup check only writes one log line, and
+// Update_CheckNow sets the state Failed with a message at once.
 void Update_CheckAtStartup();
 void Update_CheckNow();
 UpdateInfo Update_Get();
@@ -52,7 +56,11 @@ struct InstallInfo
     uint64_t done = 0, total = 0;   // download bytes (total 0 while unknown)
 };
 
-void Update_Download();          // the release Update_Get() found; does nothing while one runs
+// True where the program can download and install a release itself: Windows. False on Linux (no
+// download and no install code there yet) and on Android (a new APK replaces the app). The menus
+// then offer only the download page.
+bool Update_CanInstall();
+void Update_Download();          // the release Update_Get() found; does nothing while one runs, or if !Update_CanInstall()
 void Update_CancelDownload();
 InstallInfo Update_InstallGet();
 // Installs the downloaded release and restarts the game. Returns only if this fails. In that case

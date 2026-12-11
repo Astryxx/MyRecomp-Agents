@@ -12,11 +12,31 @@
 #include <atomic>
 #include <chrono>
 #include <vector>
+#ifdef __ANDROID__
+#include "../ui/i18n.h"
+#include <SDL3/SDL.h>
+extern bool g_noMessageBox;   // log.cpp
+#endif
 
 // The game returns to the console. "Wii Menu" in the HOME menu (ES_LaunchTitle) and power off
-// close the program. "Reset" (STM hot reset) restarts it.
+// close the program. "Reset" (STM hot reset) restarts it. Android: an app cannot start itself
+// again (Host_CanRestart), so a reset closes the app after a message.
 [[noreturn]] static void LeaveGame(bool restart)
 {
+#ifdef __ANDROID__
+    if (restart)
+    {
+        // This runs on the game thread, a fiber: Host_ShowSimpleMessageBox shows the box from a plain
+        // thread. The game has already shut its devices down, so it cannot continue.
+        LOG_INFO("game requested reset: Android cannot restart the app; asking the player to open it again");
+        { void Input_StopRumble(); Input_StopRumble(); }
+        if (!g_noMessageBox)
+            Host_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "MyRecomp - Agents",
+                                      TR("The game was reset. The app closes now: open it again to play."));
+        fflush(nullptr);
+        _Exit(0);
+    }
+#endif
     LOG_INFO("{}", restart ? "game requested reset: restarting" : "game requested exit");
     if (restart) Host_Restart(nullptr);
     { void Input_StopRumble(); Input_StopRumble(); }

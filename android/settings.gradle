@@ -1,0 +1,17 @@
+// The Android app of MyRecomp - Agents. tools/build_android.sh copies this folder to its build
+// folder, adds SDL's Java code, the Gradle wrapper, the libraries and the assets, and builds there.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'MyRecompAgents'
+include ':app'

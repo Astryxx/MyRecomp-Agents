@@ -65,7 +65,14 @@ std::string Config_Text(const Config& c)
     s += "; size of the menu and the overlays in percent of the automatic size (50-200)\n";
     s += std::format("menu_size = {}\n", c.menuSize);
     s += "; show \"Press F1 for settings\" at the start of the game\n";
-    s += std::format("start_hint = {}\n\n", Bool(c.startHint));
+    s += std::format("start_hint = {}\n", Bool(c.startHint));
+#ifdef __ANDROID__
+    s += "; GPU driver: auto, turnip (included in the app) or system (the driver of the phone). auto uses the\n";
+    s += "; driver of the phone if it has all that DXVK needs, else Turnip on Adreno GPUs\n";
+    s += "; turnip_sysmem: Turnip renders without its tile memory. It is slower; try it if the picture has errors\n";
+    s += std::format("gpu_driver = {}\nturnip_sysmem = {}\n", c.gpuDriver, Bool(c.turnipSysmem));
+#endif
+    s += "\n";
     s += "[System]\n";
     s += "; english, german, french, spanish, italian, dutch or japanese\n";
     s += std::format("language = {}\n", kLanguages[std::clamp(c.language, 0, 6)]);
@@ -98,6 +105,12 @@ std::string Config_Text(const Config& c)
     s += std::format("rumble = {}\n", Bool(c.rumble));
     s += "; to turn the camera, hold the camera_drag key ([Keyboard]) and move the mouse. Speed in percent (25-300)\n";
     s += std::format("mouse_camera_speed = {}\nmouse_camera_invert_y = {}\n", c.mouseCameraSpeed, Bool(c.mouseCameraInvertY));
+#ifdef __ANDROID__
+    s += "; on-screen touch controls. opacity: 10-100 percent. scale: size, 50-150 percent. tap_a: a short tap\n";
+    s += "; where there is no button moves the pointer there and presses A\n";
+    s += std::format("touch_controls = {}\ntouch_opacity = {}\ntouch_scale = {}\ntouch_tap_a = {}\n", Bool(c.touchControls),
+                     c.touchOpacity, c.touchScale, Bool(c.touchTapA));
+#endif
     s += "\n[WiiRemote]\n";
     s += "; real_remote: use a Wii Remote and Nunchuk over Bluetooth (pair it in F1 > Input), or a Mayflash\n";
     s += "; DolphinBar in mode 4. sensor_bar: above or below the screen\n";
@@ -178,6 +191,16 @@ static int ParseLanguage(const std::string& v)
     return 1;
 }
 
+#ifdef __ANDROID__
+static std::string ParseGpuDriver(const std::string& v)
+{
+    const std::string l = Lower(v);
+    if (l == "auto" || l == "turnip" || l == "system") return l;
+    LOG_WARN("config: unknown gpu_driver '{}', using auto", v);
+    return "auto";
+}
+#endif
+
 void Config_Load(const std::string& path)
 {
     s_path = path;
@@ -210,7 +233,7 @@ void Config_Load(const std::string& path)
             else if (key == "frame_rate") { const int v = atoi(val.c_str()); c.frameRate = v >= 120 ? 120 : v >= 60 ? 60 : 30; }
             else if (key == "window_width") c.windowWidth = std::max(320, atoi(val.c_str()));
             else if (key == "window_height") c.windowHeight = std::max(240, atoi(val.c_str()));
-            else if (key == "fullscreen") c.fullscreen = ParseBool(val);
+            else if (key == "fullscreen") c.fullscreen = kAndroidDefaults || ParseBool(val);   // Android: always
             else if (key == "vsync") c.vsync = ParseBool(val);
             else if (key == "widescreen") c.widescreen = ParseBool(val);
             else if (key == "pal_50hz") c.pal50 = ParseBool(val);
@@ -230,6 +253,10 @@ void Config_Load(const std::string& path)
             else if (key == "fps_size") c.fpsSize = std::clamp(atoi(val.c_str()), 50, 300);
             else if (key == "menu_size") c.menuSize = std::clamp(atoi(val.c_str()), 50, 200);
             else if (key == "start_hint") c.startHint = ParseBool(val);
+#ifdef __ANDROID__
+            else if (key == "gpu_driver") c.gpuDriver = ParseGpuDriver(val);
+            else if (key == "turnip_sysmem") c.turnipSysmem = ParseBool(val);
+#endif
         }
         else if (section == "system")
         {
@@ -240,7 +267,8 @@ void Config_Load(const std::string& path)
         }
         else if (section == "wiiremote")
         {
-            if (key == "real_remote") c.realRemote = ParseBool(val);
+            // Android: always off (a config.ini from a PC cannot turn it on; the setting is not shown)
+            if (key == "real_remote") c.realRemote = !kAndroidDefaults && ParseBool(val);
             else if (key == "sensor_bar") c.sensorBarAbove = Lower(val) != "below";
         }
         else if (section == "dsu")
@@ -276,6 +304,12 @@ void Config_Load(const std::string& path)
             if (key == "rumble") c.rumble = ParseBool(val);
             else if (key == "mouse_camera_speed") c.mouseCameraSpeed = std::clamp(atoi(val.c_str()), 25, 300);
             else if (key == "mouse_camera_invert_y") c.mouseCameraInvertY = ParseBool(val);
+#ifdef __ANDROID__
+            else if (key == "touch_controls") c.touchControls = ParseBool(val);
+            else if (key == "touch_opacity") c.touchOpacity = std::clamp(atoi(val.c_str()), 10, 100);
+            else if (key == "touch_scale") c.touchScale = std::clamp(atoi(val.c_str()), 50, 150);
+            else if (key == "touch_tap_a") c.touchTapA = ParseBool(val);
+#endif
         }
         else if (section == "gamepad" || section == "keyboard")
         {

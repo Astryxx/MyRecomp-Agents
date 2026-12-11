@@ -30,10 +30,16 @@ enum class InstallResult
     WrongVersion,     // a supported game ID, but main.dol differs from the one this build was made from
     WriteFailed,
     Canceled,
+    NotSeekable,      // Android: the file can only be read from start to end (for example straight from a cloud app)
 };
 
-// Game ID of the image, or an empty string if it cannot be opened
+// Game ID of the image, or an empty string if it cannot be opened. Android: image can also be a
+// content:// URI from the file dialog (also for Install_Run).
 std::string Install_GameId(const std::filesystem::path& image);
+
+// The newest disc image in dir (.iso .wbfs .rvz .wia .ciso .gcz .nfs) of a supported release, or
+// an empty string. The Android launcher looks in the drop folder (Host_DropFolder).
+std::string Install_FindImage(const std::filesystem::path& dir);
 
 InstallResult Install_Run(const std::filesystem::path& image, const std::filesystem::path& dest,
                           InstallProgress& progress, std::string& error);

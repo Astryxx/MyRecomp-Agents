@@ -8,6 +8,9 @@
 #include "../input/input.h"
 #include "../input/wiimote_real.h"
 #include "../config.h"
+#ifdef __ANDROID__
+#include "../input/touch_controls.h"
+#endif
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -16,6 +19,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cfloat>
 #include <deque>
 #include <mutex>
 #include <string>
@@ -53,6 +57,26 @@ std::string s_noticeTitle, s_noticeDetail;
 uint64_t s_noticeUntil = 0;
 constexpr uint64_t NOTICE_MS = 8000;
 
+#ifdef __ANDROID__
+// Android: text input shows the on-screen keyboard and reaches Java, so ImGui does not start it
+// on the render thread. ImGui reports here what its text fields want, and the window thread
+// starts and stops text input (input/text_entry.cpp, Overlay_WantsTextInput).
+std::mutex s_imeMutex;
+bool s_imeWant = false;
+SDL_Rect s_imeArea{};        // the active field, in window coordinates
+float s_targetW = 0.0f;      // width of the target that the overlay draws on (pixels)
+
+void OnImeData(ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData* d)
+{
+    float k = 1.0f;
+    int ww = 0, wh = 0;
+    if (s_window && s_targetW > 0.0f && SDL_GetWindowSize(s_window, &ww, &wh) && ww > 0) k = ww / s_targetW;
+    std::lock_guard lk(s_imeMutex);
+    s_imeWant = d->WantVisible || d->WantTextInput;
+    s_imeArea = { (int)(d->InputPos.x * k), (int)(d->InputPos.y * k), 1, std::max(1, (int)(d->InputLineHeight * k)) };
+}
+#endif
+
 [[noreturn]] void QuitGame(const char* why)
 {
     LOG_INFO("quit {}", why);
@@ -75,8 +99,9 @@ bool IsInput(const SDL_Event& e)
 }
 
 // Frame-rate counter (F1 > Video > Frame-rate counter): the game's frames per second,
-// averaged over half a second, in the chosen corner at the chosen size.
-void DrawFpsCounter(const ImGuiViewport* vp, float scale)
+// averaged over half a second, in the chosen corner at the chosen size. inset: the distance
+// from the left, top and right edges (Android: the safe area and the touch controls).
+void DrawFpsCounter(const ImGuiViewport* vp, float scale, const ImVec4& inset)
 {
     static uint64_t lastMs = 0;
     static uint32_t lastFrames = 0;
@@ -94,7 +119,8 @@ void DrawFpsCounter(const ImGuiViewport* vp, float scale)
     const float size = std::clamp(g_config.fpsSize, 50, 300) / 100.0f;
     const float margin = 8.0f * scale;
     const bool right = g_config.fpsCorner == 1;
-    ImGui::SetNextWindowPos(ImVec2(right ? vp->Pos.x + vp->Size.x - margin : vp->Pos.x + margin, vp->Pos.y + margin),
+    ImGui::SetNextWindowPos(ImVec2(right ? vp->Pos.x + vp->Size.x - inset.z - margin : vp->Pos.x + inset.x + margin,
+                                   vp->Pos.y + inset.y + margin),
                             ImGuiCond_Always, ImVec2(right ? 1.0f : 0.0f, 0.0f));
     ImGui::SetNextWindowBgAlpha(0.45f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f * size, 4.0f * size));
@@ -173,13 +199,44 @@ void Overlay_Init(SDL_Window* window, ID3D11Device* device, ID3D11DeviceContext*
     SettingsUI_LoadFont();
     SettingsUI_ApplyStyle();
     ImGui_ImplSDL3_InitForD3D(window);
+#ifdef __ANDROID__
+    ImGui::GetPlatformIO().Platform_SetImeDataFn = OnImeData;   // replaces the backend's (see OnImeData)
+#endif
     ImGui_ImplDX11_Init(device, ctx);
     s_ready = true;
 }
 
+#ifdef __ANDROID__
+bool Overlay_WantsTextInput(SDL_Rect* area)
+{
+    if (!s_ready || !s_open) return false;
+    std::lock_guard lk(s_imeMutex);
+    if (area) *area = s_imeArea;
+    return s_imeWant;
+}
+#endif
+
 bool Overlay_HandleEvent(const SDL_Event& e)
 {
+#ifdef __ANDROID__
+    if (TouchControls_HandleEvent(e)) return true;   // a finger on the on-screen controls or the free screen
+#endif
     if (!s_ready || !IsInput(e)) return false;
+#ifdef __ANDROID__
+    // the Back button (or the Back gesture) opens and closes the settings, and closes the quit
+    // prompt. It also opens the settings while the touch controls are off.
+    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_AC_BACK)
+    {
+        if (s_askQuit)
+        {
+            LOG_INFO("quit prompt: keep playing (Back)");
+            s_askQuit = false;
+        }
+        else
+            Overlay_Toggle();
+        return true;
+    }
+#endif
     if (s_askQuit && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat &&
         (e.key.scancode == SDL_SCANCODE_ESCAPE || e.key.scancode == SDL_SCANCODE_N))
     {
@@ -217,8 +274,11 @@ void Overlay_Toggle()
     s_open = !s_open;
     if (s_open) s_everOpened = true;
     LOG_INFO("settings overlay {}", s_open ? "opened" : "closed");
-    // text input (the texture pack folder field) only while the overlay is up
+#ifndef __ANDROID__
+    // text input (the texture pack folder field) only while the overlay is up. Android: only
+    // while a text field wants it (Overlay_WantsTextInput), because it shows the on-screen keyboard.
     if (s_window) s_open ? SDL_StartTextInput(s_window) : SDL_StopTextInput(s_window);
+#endif
 }
 
 bool Overlay_IsOpen() { return s_open || s_askQuit; }
@@ -247,9 +307,34 @@ bool Overlay_ShotPending()
            (s_quitShotPath && s_quitShotAt && SDL_GetTicks() >= s_quitShotAt);
 }
 
+// Render thread: the overlay opened or closed. The window thread sends input to ImGui only while
+// the overlay is open, so a button that was down when it closed (for example a finger when Back
+// closes it) never gets its release. Release all buttons, so that ImGui does not see a held button
+// at the next opening. Through the backend, which keeps its own record of the buttons.
+static void ReleaseMouse()
+{
+    SDL_Event up{};
+    up.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    up.button.windowID = s_window ? SDL_GetWindowID(s_window) : 0;
+    for (Uint8 b = SDL_BUTTON_LEFT; b <= SDL_BUTTON_X2; b++)
+    {
+        up.button.button = b;
+        ImGui_ImplSDL3_ProcessEvent(&up);
+    }
+#ifdef __ANDROID__
+    ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);   // no finger: nothing under the pointer
+#endif
+}
+
 void Overlay_Render(float w, float h)
 {
     if (!s_ready) return;
+    static bool s_wasOpen = false;
+    if (Overlay_IsOpen() != s_wasOpen)
+    {
+        s_wasOpen = !s_wasOpen;
+        ReleaseMouse();   // before the new input of this frame
+    }
     {
         std::vector<SDL_Event> msgs;
         std::deque<std::string> texts;
@@ -273,11 +358,13 @@ void Overlay_Render(float w, float h)
     if (s_shotPath && s_shotOpenAt && SDL_GetTicks() >= s_shotOpenAt && !s_open) s_open = true;
     if (s_quitShotPath && s_quitShotAt && SDL_GetTicks() >= s_quitShotAt && !s_askQuit) Overlay_AskQuit();
     const RemoteNavState remote = RemoteNav();
+#ifndef __ANDROID__   // Android: the update check does not work (no HTTP client)
     if (g_framesPresented > 0)
     {
         std::string t, d;
         if (Update_TakeNotice(t, d)) Overlay_Notice(t, d);
     }
+#endif
     std::string noticeTitle, noticeDetail;
     {
         std::lock_guard lk(s_noticeMutex);
@@ -288,15 +375,30 @@ void Overlay_Render(float w, float h)
     // "Press F1" hint (F1 > System > Interface): the first seconds after the game draws its first frame
     if (!s_hintUntil && g_framesPresented > 0) s_hintUntil = SDL_GetTicks() + HINT_MS;
     const bool hint = g_config.startHint && !s_everOpened && s_hintUntil && SDL_GetTicks() < s_hintUntil;
-    if (!s_open && !s_askQuit && noticeTitle.empty() && !fps && !hint) return;
+#ifdef __ANDROID__
+    const bool touch = TouchControls_Visible();   // the on-screen controls are drawn every frame
+#else
+    const bool touch = false;
+#endif
+    if (!s_open && !s_askQuit && noticeTitle.empty() && !fps && !hint && !touch) return;
 
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     if (remote.connected) ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_HasGamepad;   // the backend sets it for SDL gamepads only
     ImGui::GetIO().DisplaySize = ImVec2(w, h);   // the bound target (an off-screen one for screenshots)
+#ifdef __ANDROID__
+    // Android: sizes in millimetres of the screen (for fingers), times the menu size; the safe
+    // area keeps the overlay away from a camera cut-out and rounded corners
+    s_targetW = w;
+    const float pxPerMm = SettingsUI_PixelsPerMm(s_window, w);
+    float safe[4];
+    SettingsUI_SafeArea(s_window, w, h, safe);
+    const float scale = SettingsUI_TouchScale(pxPerMm);
+#else
     // scale with the window: designed for 720p
     // F1 > System > Interface > Menu size: percent of that automatic size
     float scale = std::max(0.75f, ImGui::GetIO().DisplaySize.y / 720.0f) * std::clamp(g_config.menuSize, 50, 200) / 100.0f;
+#endif
     ImGui::GetStyle().FontScaleMain = scale;
     ImGui::NewFrame();
     // The nav cursor must be showing before A can press the focused button (ImGui hides it
@@ -305,19 +407,30 @@ void Overlay_Render(float w, float h)
     if (remote.connected && (s_askQuit || remote.used)) ImGui::SetNavCursorVisible(true);
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
-    if (fps) DrawFpsCounter(vp, scale);
+    ImVec4 inset(0, 0, 0, 0);   // left, top, right: where the counter and the hint start
+#ifdef __ANDROID__
+    // behind the ImGui windows; the counter and the hint go below the top row of controls
+    if (touch) TouchControls_Draw(ImGui::GetBackgroundDrawList(), w, h, pxPerMm, safe);
+    inset = ImVec4(safe[0], std::max(safe[1], TouchControls_TopReserve()), w - safe[2], 0);
+#endif
+    if (fps) DrawFpsCounter(vp, scale, inset);
     if (hint && !s_open && !s_askQuit)
     {
         // below the counter when it shares the corner
-        float y = 8.0f * scale;
+        float y = inset.y + 8.0f * scale;
         if (fps && g_config.fpsCorner == 0)
             y += ImGui::GetStyle().FontSizeBase * scale * std::clamp(g_config.fpsSize, 50, 300) / 100.0f + 16.0f * scale;
-        ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + 8.0f * scale, vp->Pos.y + y));
+        ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + inset.x + 8.0f * scale, vp->Pos.y + y));
         ImGui::SetNextWindowBgAlpha(0.6f);
         if (ImGui::Begin("##hint", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
                                                 ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings |
                                                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+#ifdef __ANDROID__
+            ImGui::TextUnformatted(g_config.touchControls ? TR("Tap the gear button for settings")
+                                                          : TR("Press Back (or both stick clicks) for settings"));
+#else
             ImGui::TextUnformatted(TR("Press F1 (or both stick clicks) for settings"));
+#endif
         ImGui::End();
     }
     if (!noticeTitle.empty())
@@ -358,7 +471,9 @@ void Overlay_Render(float w, float h)
             if (s_askQuitFocus) ImGui::SetKeyboardFocusHere();
             if (ImGui::Button(TR("Keep playing"), ImVec2(bw, 0))) keep = false;
             if (s_askQuitFocus) ImGui::SetItemDefaultFocus(), s_askQuitFocus = false;
+#ifndef __ANDROID__
             ImGui::TextDisabled("%s", TR("Y quits, N / Esc keeps playing (Wii Remote: B or HOME)"));
+#endif
         }
         ImGui::End();
         if (!keep)
@@ -377,12 +492,19 @@ void Overlay_Render(float w, float h)
         }
         return;
     }
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
+#ifdef __ANDROID__
+    // Android: the whole safe area, without a title bar (the screen is small; Close is at the bottom)
+    ImGui::SetNextWindowPos(ImVec2(safe[0], safe[1]), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(safe[2] - safe[0], safe[3] - safe[1]), ImGuiCond_Always);
+    flags |= ImGuiWindowFlags_NoTitleBar;
+#else
     ImVec2 size(std::min(vp->Size.x * 0.9f, 760.0f * scale), std::min(vp->Size.y * 0.85f, 560.0f * scale));
     ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(size, ImGuiCond_Always);
+#endif
     bool open = true;
-    if (ImGui::Begin(TR("Settings###settings"), &open, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-                                          ImGuiWindowFlags_NoSavedSettings))
+    if (ImGui::Begin(TR("Settings###settings"), &open, flags))
     {
         float bottom = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
         ImGui::BeginChild("panel", ImVec2(0, -bottom));
@@ -391,8 +513,10 @@ void Overlay_Render(float w, float h)
         if (ImGui::Button(TR("Close"))) open = false;
         ImGui::SameLine();
         if (ImGui::Button(TR("Quit game"))) QuitGame("from the settings overlay");
+#ifndef __ANDROID__
         ImGui::SameLine();
         ImGui::TextDisabled("%s", TR("F1 / Esc / both stick clicks close"));
+#endif
         SettingsUI_DrawVersion();
     }
     ImGui::End();

@@ -197,6 +197,10 @@ void HiRes_Init(const std::string& configuredDir)
     {
         fs::path exe = Host_ExePath().parent_path();
         std::error_code eq;
+#ifdef __ANDROID__
+        // the drop folder: USB and "adb push" reach it, the data folder they do not
+        if (!Host_DropFolder().empty()) roots.push_back(Host_DropFolder() / "textures");
+#endif
         if (!fs::equivalent(Paths_Data(), exe, eq)) roots.push_back(Paths_Data() / "textures");   // the folder F1 opens
         roots.push_back(exe / "textures");
         roots.push_back(exe / "game" / "textures");
@@ -216,6 +220,10 @@ void HiRes_Init(const std::string& configuredDir)
         }
 #endif
     }
+#ifdef __ANDROID__
+    // the player cannot see the app's folders: the log tells where packs go
+    LOG_INFO("texture pack: looking for packs in {}/<game ID>", roots.front().string());
+#endif
     // the installed release's pack (Dolphin's folder names: game ID, its first four or three
     // characters); else another release's: the textures are the same
     std::error_code ec;
@@ -234,7 +242,13 @@ bool HiRes_Enabled() { return !s_files.empty(); }
 
 fs::path HiRes_PackFolder()
 {
+#ifdef __ANDROID__
+    // the drop folder, the first place HiRes_Init looks: the player can reach it over USB
+    const fs::path base = Host_DropFolder().empty() ? Paths_Data() : Host_DropFolder();
+    fs::path root = g_config.texturePackDir.empty() ? base / "textures" : fs::path(g_config.texturePackDir);
+#else
     fs::path root = g_config.texturePackDir.empty() ? Paths_Data() / "textures" : fs::path(g_config.texturePackDir);
+#endif
     return Region_Selected() ? root / Region_Current().gameId : root;
 }
 

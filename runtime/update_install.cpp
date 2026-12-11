@@ -492,6 +492,7 @@ void CleanUp()
 
 void Update_Download()
 {
+    if (!Update_CanInstall()) return;
     UpdateInfo u = Update_Get();
     if (u.state != UpdateState::Available) return;
     if (s_busy.exchange(true)) return;

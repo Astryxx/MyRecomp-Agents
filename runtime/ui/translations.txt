@@ -2337,3 +2337,816 @@ es Controles
 it Comandi
 nl Besturing
 ja 操作
+
+# --- Android ---
+# settings: GPU driver (video)
+@ GPU driver
+de GPU-Treiber
+fr Pilote GPU
+es Controlador de GPU
+it Driver GPU
+nl GPU-driver
+ja GPU ドライバー
+
+@ Automatic
+de Automatisch
+fr Automatique
+es Automático
+it Automatico
+nl Automatisch
+ja 自動
+
+@ Turnip (included)
+de Turnip (mitgeliefert)
+fr Turnip (inclus)
+es Turnip (incluido)
+it Turnip (incluso)
+nl Turnip (meegeleverd)
+ja Turnip（同梱）
+
+@ Phone's driver
+de Treiber des Handys
+fr Pilote du téléphone
+es Controlador del teléfono
+it Driver del telefono
+nl Driver van de telefoon
+ja スマートフォンのドライバー
+
+@ The Vulkan driver that draws the game. Automatic uses the phone's own driver if it has all that the game needs. Otherwise it uses Turnip, an open driver for Adreno GPUs that comes with the app.
+de Der Vulkan-Treiber, der das Spiel zeichnet. Automatisch nutzt den eigenen Treiber des Handys, wenn er alles hat, was das Spiel braucht. Sonst nutzt es Turnip, einen offenen Treiber für Adreno-GPUs, der mit der App kommt.
+fr Le pilote Vulkan qui dessine le jeu. Automatique utilise le pilote du téléphone s'il offre tout ce dont le jeu a besoin. Sinon, il utilise Turnip, un pilote libre pour les GPU Adreno fourni avec l'application.
+es El controlador Vulkan que dibuja el juego. Automático usa el controlador propio del teléfono si tiene todo lo que el juego necesita. Si no, usa Turnip, un controlador libre para GPU Adreno que viene con la app.
+it Il driver Vulkan che disegna il gioco. Automatico usa il driver del telefono se ha tutto ciò che serve al gioco. Altrimenti usa Turnip, un driver libero per GPU Adreno incluso nell'app.
+nl De Vulkan-driver die het spel tekent. Automatisch gebruikt de eigen driver van de telefoon als die alles heeft wat het spel nodig heeft. Anders gebruikt het Turnip, een open driver voor Adreno-GPU's die bij de app zit.
+ja ゲームを描画する Vulkan ドライバーです。「自動」は、スマートフォン自身のドライバーがゲームに必要な機能をすべて持っていればそれを使います。持っていなければ、アプリに同梱の Adreno GPU 用オープンドライバー Turnip を使います。
+
+@ Turnip: render in system memory
+de Turnip: im Systemspeicher rendern
+fr Turnip : rendu en mémoire système
+es Turnip: renderizar en la memoria del sistema
+it Turnip: rendering nella memoria di sistema
+nl Turnip: renderen in het systeemgeheugen
+ja Turnip: システムメモリーで描画
+
+@ Slower, but can fix broken pictures on some Adreno GPUs.
+de Langsamer, kann aber fehlerhafte Bilder auf manchen Adreno-GPUs beheben.
+fr Plus lent, mais peut corriger une image défectueuse sur certains GPU Adreno.
+es Más lento, pero puede arreglar imágenes rotas en algunas GPU Adreno.
+it Più lento, ma può correggere immagini difettose su alcune GPU Adreno.
+nl Trager, maar kan kapot beeld op sommige Adreno-GPU's verhelpen.
+ja 遅くなりますが、一部の Adreno GPU で画面が崩れるのを直せることがあります。
+
+@ Driver in use: %s
+de Verwendeter Treiber: %s
+fr Pilote utilisé : %s
+es Controlador en uso: %s
+it Driver in uso: %s
+nl Driver in gebruik: %s
+ja 使用中のドライバー: %s
+
+# settings: touch controls (input)
+@ Touch controls
+de Touch-Steuerung
+fr Commandes tactiles
+es Controles táctiles
+it Comandi touch
+nl Aanraakbediening
+ja タッチ操作
+
+@ Show the touch controls
+de Touch-Steuerung anzeigen
+fr Afficher les commandes tactiles
+es Mostrar los controles táctiles
+it Mostra i comandi touch
+nl Aanraakbediening tonen
+ja タッチ操作を表示
+
+@ Shows a stick and the buttons of the Wii Remote and the Nunchuk on the screen. They hide while you use a gamepad. Touch the screen to show them again. If they are off, Back opens these settings.
+de Zeigt einen Stick und die Tasten von Wii-Fernbedienung und Nunchuk auf dem Bildschirm. Sie verschwinden, während du ein Gamepad benutzt. Berühre den Bildschirm, um sie wieder anzuzeigen. Wenn sie aus sind, öffnet Zurück diese Einstellungen.
+fr Affiche à l'écran un stick et les boutons de la télécommande Wii et du Nunchuk. Ils se masquent quand vous utilisez une manette. Touchez l'écran pour les afficher à nouveau. S'ils sont désactivés, Retour ouvre ces paramètres.
+es Muestra en la pantalla una palanca y los botones del mando de Wii y del Nunchuk. Se ocultan mientras usas un mando. Toca la pantalla para volver a mostrarlos. Si están desactivados, Atrás abre estos ajustes.
+it Mostra sullo schermo una levetta e i pulsanti del telecomando Wii e del Nunchuk. Si nascondono mentre usi un controller. Tocca lo schermo per mostrarli di nuovo. Se sono disattivati, Indietro apre queste impostazioni.
+nl Toont een stick en de knoppen van de Wii-afstandsbediening en de Nunchuk op het scherm. Ze verdwijnen zolang je een gamepad gebruikt. Raak het scherm aan om ze weer te tonen. Als ze uit staan, opent Terug deze instellingen.
+ja 画面にスティックと、Wiiリモコンとヌンチャクのボタンを表示します。ゲームパッドを使っている間は隠れます。画面に触れるとまた表示されます。オフのときは「戻る」でこの設定が開きます。
+
+@ Tap to press A
+de Antippen drückt A
+fr Toucher pour appuyer sur A
+es Tocar para pulsar A
+it Tocca per premere A
+nl Tikken drukt op A
+ja タップで A を押す
+
+@ A short tap where there is no button moves the pointer there and presses A, as a click does. If this setting is off, a tap only moves the pointer.
+de Kurzes Antippen außerhalb der Tasten bewegt den Zeiger dorthin und drückt A, wie ein Klick. Ist diese Einstellung aus, bewegt Antippen nur den Zeiger.
+fr Un appui bref hors des boutons déplace le pointeur à cet endroit et appuie sur A, comme un clic. Si ce réglage est désactivé, un appui déplace seulement le pointeur.
+es Un toque corto donde no hay botones mueve el puntero allí y pulsa A, como un clic. Si este ajuste está desactivado, un toque solo mueve el puntero.
+it Un tocco breve dove non ci sono pulsanti sposta lì il puntatore e preme A, come un clic. Se questa impostazione è disattivata, un tocco sposta solo il puntatore.
+nl Een korte tik waar geen knop is, zet de aanwijzer daar en drukt op A, zoals een klik. Als deze instelling uit staat, verplaatst een tik alleen de aanwijzer.
+ja ボタンのない場所を短くタップすると、ポインターがそこへ動き、クリックと同じように A を押します。オフのときは、タップしてもポインターが動くだけです。
+
+@ Opacity
+de Deckkraft
+fr Opacité
+es Opacidad
+it Opacità
+nl Dekking
+ja 不透明度
+
+@ How much the controls cover the game. A lower value shows more of the game.
+de Wie stark die Steuerung das Spiel verdeckt. Ein niedrigerer Wert zeigt mehr vom Spiel.
+fr À quel point les commandes couvrent le jeu. Une valeur plus basse laisse mieux voir le jeu.
+es Cuánto tapan los controles el juego. Un valor más bajo deja ver más el juego.
+it Quanto i comandi coprono il gioco. Un valore più basso lascia vedere di più il gioco.
+nl Hoeveel de bediening het spel bedekt. Een lagere waarde laat meer van het spel zien.
+ja 操作ボタンがゲームをどれだけ隠すかです。値を下げるとゲームがよく見えます。
+
+@ The size of the controls. At 100%, the A button is about 17 mm wide. A small screen makes them smaller.
+de Die Größe der Steuerung. Bei 100 % ist die A-Taste etwa 17 mm breit. Auf einem kleinen Bildschirm wird sie kleiner.
+fr La taille des commandes. À 100 %, le bouton A fait environ 17 mm de large. Un petit écran les rend plus petites.
+es El tamaño de los controles. Al 100 %, el botón A mide unos 17 mm de ancho. En una pantalla pequeña son más pequeños.
+it La dimensione dei comandi. Al 100% il pulsante A è largo circa 17 mm. Uno schermo piccolo li rende più piccoli.
+nl De grootte van de bediening. Bij 100% is de A-knop ongeveer 17 mm breed. Een klein scherm maakt ze kleiner.
+ja 操作ボタンの大きさです。100% で A ボタンの幅が約 17 mm になります。画面が小さいとさらに小さくなります。
+
+@ Touch the screen where there is no button to move the pointer there. The gear button opens these settings. Shake shakes the Wii Remote.
+de Berühre den Bildschirm außerhalb der Tasten, um den Zeiger dorthin zu bewegen. Das Zahnrad öffnet diese Einstellungen. „Schütteln“ schüttelt die Wii-Fernbedienung.
+fr Touchez l'écran hors des boutons pour y déplacer le pointeur. La roue dentée ouvre ces paramètres. « Secouer » secoue la télécommande Wii.
+es Toca la pantalla donde no hay botones para mover el puntero allí. El engranaje abre estos ajustes. «Sacudir» sacude el mando de Wii.
+it Tocca lo schermo dove non ci sono pulsanti per spostare lì il puntatore. L'ingranaggio apre queste impostazioni. «Scuoti» scuote il telecomando Wii.
+nl Raak het scherm aan waar geen knop is om de aanwijzer daarheen te zetten. Het tandwiel opent deze instellingen. 'Schudden' schudt de Wii-afstandsbediening.
+ja ボタンのない場所に触れると、ポインターがそこへ動きます。歯車ボタンでこの設定が開きます。「振る」で Wiiリモコンを振ります。
+
+# the Shake button of the touch controls (input/touch_controls.cpp)
+@ Shake
+de Schütteln
+fr Secouer
+es Sacudir
+it Scuoti
+nl Schudden
+ja 振る
+
+# settings: saves, updates and system
+@ Close the app and open it again to import the saves. The program first makes a backup of your current saves.
+de Schließe die App und öffne sie erneut, um die Spielstände zu importieren. Deine aktuellen Spielstände werden vorher gesichert.
+fr Fermez l'application et rouvrez-la pour importer les sauvegardes. Une copie de vos sauvegardes actuelles est d'abord créée.
+es Cierra la app y vuelve a abrirla para importar las partidas. Tus partidas actuales se respaldan antes.
+it Chiudi l'app e riaprila per importare i salvataggi. I salvataggi attuali vengono prima copiati.
+nl Sluit de app en open hem opnieuw om de opgeslagen spellen te importeren. Je huidige opgeslagen spellen worden eerst bewaard.
+ja セーブデータを取り込むには、アプリを閉じてもう一度開いてください。今のセーブデータは先にバックアップされます。
+
+@ Opens the release on GitHub in your web browser. Install the new APK over this app. Then build the game code again with the PC version of the same release.
+de Öffnet die Version auf GitHub im Webbrowser. Installiere die neue APK über diese App. Erstelle danach den Spielcode neu, mit dem PC-Programm derselben Version.
+fr Ouvre la version sur GitHub dans votre navigateur. Installez le nouvel APK par-dessus cette application. Créez ensuite à nouveau le code du jeu avec le programme PC de la même version.
+es Abre la versión en GitHub en tu navegador. Instala el nuevo APK sobre esta app. Después vuelve a crear el código del juego con el programa para PC de la misma versión.
+it Apre la versione su GitHub nel browser. Installa il nuovo APK sopra questa app. Poi crea di nuovo il codice del gioco con il programma per PC della stessa versione.
+nl Opent de release op GitHub in je webbrowser. Installeer de nieuwe APK over deze app heen. Maak daarna de spelcode opnieuw met de pc-versie van dezelfde release.
+ja Web ブラウザーで GitHub のリリースページを開きます。新しい APK をこのアプリに上書きでインストールしてください。そのあと、同じリリースの PC 版でゲームコードを作り直してください。
+
+@ Show the settings hint at start
+de Einstellungshinweis beim Start zeigen
+fr Afficher l'astuce des paramètres au démarrage
+es Mostrar el aviso de los ajustes al iniciar
+it Mostra il suggerimento delle impostazioni all'avvio
+nl De tip voor de instellingen bij het starten tonen
+ja 起動時に設定のヒントを表示
+
+@ Shows at the start of the game that the gear button opens this menu. The hint does not appear again after you open the menu.
+de Zeigt beim Spielstart, dass das Zahnrad dieses Menü öffnet. Nachdem du das Menü geöffnet hast, erscheint der Hinweis nicht mehr.
+fr Indique au démarrage du jeu que la roue dentée ouvre ce menu. L'astuce ne revient plus une fois le menu ouvert.
+es Indica al iniciar el juego que el engranaje abre este menú. El aviso ya no aparece después de abrir el menú.
+it All'avvio del gioco indica che l'ingranaggio apre questo menu. Il suggerimento non compare più dopo che hai aperto il menu.
+nl Laat bij het starten van het spel zien dat het tandwiel dit menu opent. De tip komt niet meer terug nadat je het menu hebt geopend.
+ja ゲームの開始時に、歯車ボタンでこのメニューが開くことを表示します。一度メニューを開くと、ヒントはもう出ません。
+
+@ License notices
+de Lizenzhinweise
+fr Mentions de licence
+es Avisos de licencia
+it Note sulle licenze
+nl Licentievermeldingen
+ja ライセンス表示
+
+@ Shows the licenses of the open source software in this app.
+de Zeigt die Lizenzen der Open-Source-Software in dieser App.
+fr Affiche les licences des logiciels libres utilisés dans cette application.
+es Muestra las licencias del software de código abierto de esta app.
+it Mostra le licenze del software open source di questa app.
+nl Toont de licenties van de opensourcesoftware in deze app.
+ja このアプリに含まれるオープンソースソフトウェアのライセンスを表示します。
+
+@ The license notices are missing: {0}
+de Die Lizenzhinweise fehlen: {0}
+fr Les mentions de licence sont introuvables : {0}
+es Faltan los avisos de licencia: {0}
+it Le note sulle licenze mancano: {0}
+nl De licentievermeldingen ontbreken: {0}
+ja ライセンス表示が見つかりません: {0}
+
+@ Update available: {0}
+de Update verfügbar: {0}
+fr Mise à jour disponible : {0}
+es Actualización disponible: {0}
+it Aggiornamento disponibile: {0}
+nl Update beschikbaar: {0}
+ja アップデートがあります: {0}
+
+@ The gear button or Back opens the menu. System > Updates opens the download page.
+de Das Zahnrad oder Zurück öffnet das Menü. System > Updates öffnet die Download-Seite.
+fr La roue dentée ou Retour ouvre le menu. Système > Mises à jour ouvre la page de téléchargement.
+es El engranaje o Atrás abre el menú. Sistema > Actualizaciones abre la página de descarga.
+it L'ingranaggio o Indietro apre il menu. Sistema > Aggiornamenti apre la pagina di download.
+nl Het tandwiel of Terug opent het menu. Systeem > Updates opent de downloadpagina.
+ja 歯車ボタンまたは戻るでメニューが開きます。システム > アップデート でダウンロードページを開けます。
+
+@ Exchange folder
+de Austauschordner
+fr Dossier d'échange
+es Carpeta de intercambio
+it Cartella di scambio
+nl Uitwisselmap
+ja 受け渡しフォルダー
+
+@ The game writes its logs and bug reports to this folder. It also finds disc images and game code files here. Most file managers on this device cannot open it, but a PC with a USB cable can.
+de Das Spiel schreibt seine Protokolle und Fehlerberichte in diesen Ordner. Außerdem findet es hier Disc-Images und Spielcode-Dateien. Die meisten Dateimanager auf diesem Gerät können ihn nicht öffnen, ein PC mit USB-Kabel aber schon.
+fr Le jeu écrit ses journaux et ses rapports de bug dans ce dossier. Il y trouve aussi les images disque et les fichiers de code du jeu. La plupart des gestionnaires de fichiers de cet appareil ne peuvent pas l'ouvrir, mais un PC relié par un câble USB le peut.
+es El juego guarda sus registros e informes de error en esta carpeta. También busca aquí imágenes de disco y archivos de código del juego. La mayoría de los gestores de archivos de este dispositivo no pueden abrirla, pero un PC con un cable USB sí.
+it Il gioco scrive in questa cartella i suoi log e le segnalazioni di bug. Qui trova anche le immagini del disco e i file del codice del gioco. La maggior parte dei file manager di questo dispositivo non riesce ad aprirla, ma un PC collegato con un cavo USB sì.
+nl Het spel schrijft zijn logboeken en foutrapporten naar deze map. Het vindt hier ook schijfkopieën en spelcodebestanden. De meeste bestandsbeheerders op dit apparaat kunnen hem niet openen, maar een pc met een USB-kabel wel.
+ja ゲームはログとバグレポートをこのフォルダーに書き込みます。ディスクイメージとゲームコードのファイルもここから探します。この端末のほとんどのファイルマネージャーでは開けませんが、USB ケーブルでつないだ PC からは開けます。
+
+@ In the launcher, Install from disc image... and Import game code... take files from any folder, for example Download. You do not need a PC or a USB cable.
+de Im Launcher nehmen „Aus Disc-Image installieren...“ und „Spielcode importieren...“ Dateien aus jedem Ordner, zum Beispiel aus Downloads. Du brauchst keinen PC und kein USB-Kabel.
+fr Dans le lanceur, « Installer depuis une image disque... » et « Importer le code du jeu... » prennent les fichiers dans n'importe quel dossier, par exemple Téléchargements. Vous n'avez besoin ni d'un PC ni d'un câble USB.
+es En el lanzador, «Instalar desde una imagen de disco...» e «Importar código del juego...» toman archivos de cualquier carpeta, por ejemplo Descargas. No necesitas un PC ni un cable USB.
+it Nel launcher, «Installa da un'immagine del disco...» e «Importa codice del gioco...» prendono i file da qualsiasi cartella, per esempio Download. Non servono un PC né un cavo USB.
+nl In de launcher halen 'Installeren vanaf schijfkopie...' en 'Spelcode importeren...' bestanden uit elke map, bijvoorbeeld Downloads. Je hebt geen pc of USB-kabel nodig.
+ja ランチャーの「ディスクイメージからインストール...」と「ゲームコードを取り込む...」は、どのフォルダーのファイルでも使えます（例: ダウンロード）。PC や USB ケーブルは要りません。
+
+@ in the app's storage
+de im Speicher der App
+fr dans le stockage de l'application
+es en el almacenamiento de la app
+it nella memoria dell'app
+nl in de opslag van de app
+ja アプリのストレージ内
+
+@ This folder contains the settings, the saves, the installed game and the game code. Other apps cannot open it. Android deletes it when you uninstall the app, and your saves with it.
+de Dieser Ordner enthält die Einstellungen, die Spielstände, das installierte Spiel und den Spielcode. Andere Apps können ihn nicht öffnen. Android löscht ihn, wenn du die App deinstallierst, und deine Spielstände mit ihm.
+fr Ce dossier contient les paramètres, les sauvegardes, le jeu installé et le code du jeu. Les autres applications ne peuvent pas l'ouvrir. Android le supprime quand vous désinstallez l'application, et vos sauvegardes avec.
+es Esta carpeta contiene los ajustes, las partidas, el juego instalado y el código del juego. Otras apps no pueden abrirla. Android la borra al desinstalar la app, y tus partidas con ella.
+it Questa cartella contiene le impostazioni, i salvataggi, il gioco installato e il codice del gioco. Le altre app non possono aprirla. Android la elimina quando disinstalli l'app, e con essa i tuoi salvataggi.
+nl Deze map bevat de instellingen, de opgeslagen spellen, het geïnstalleerde spel en de spelcode. Andere apps kunnen hem niet openen. Android verwijdert hem als je de app verwijdert, en je opgeslagen spellen ook.
+ja このフォルダーには、設定、セーブデータ、インストールしたゲーム、ゲームコードが入っています。ほかのアプリからは開けません。アプリをアンインストールすると、Android はこのフォルダーをセーブデータごと削除します。
+
+@ This setting needs a restart. Close the app and open it again to apply it.
+de Diese Einstellung erfordert einen Neustart. Schließe die App und öffne sie erneut, um sie zu übernehmen.
+fr Ce réglage nécessite un redémarrage. Fermez l'application et rouvrez-la pour l'appliquer.
+es Este ajuste necesita reiniciar. Cierra la app y vuelve a abrirla para aplicarlo.
+it Questa impostazione richiede un riavvio. Chiudi l'app e riaprila per applicarla.
+nl Deze instelling vereist een herstart. Sluit de app en open hem opnieuw om hem toe te passen.
+ja この設定には再起動が必要です。反映するには、アプリを閉じてもう一度開いてください。
+
+@ OK
+de OK
+fr OK
+es Aceptar
+it OK
+nl OK
+ja OK
+
+# launcher
+@ Recompiled for Android
+de Für Android rekompiliert
+fr Recompilé pour Android
+es Recompilado para Android
+it Ricompilato per Android
+nl Gehercompileerd voor Android
+ja Android 向けに再コンパイル
+
+@ The game closed because of an error last time. Make a bug report and send it, so the error can be fixed.
+de Das Spiel wurde beim letzten Mal wegen eines Fehlers beendet. Erstelle einen Fehlerbericht und sende ihn, damit der Fehler behoben werden kann.
+fr Le jeu s'est fermé à cause d'une erreur la dernière fois. Créez un rapport de bug et envoyez-le pour que l'erreur puisse être corrigée.
+es La última vez el juego se cerró por un error. Crea un informe de error y envíalo para que se pueda corregir.
+it L'ultima volta il gioco si è chiuso per un errore. Crea una segnalazione di bug e inviala, così l'errore potrà essere corretto.
+nl Het spel is de vorige keer door een fout gesloten. Maak een foutrapport en verstuur het, zodat de fout kan worden opgelost.
+ja 前回、ゲームはエラーで終了しました。エラーを直せるように、バグレポートを作成して送ってください。
+
+@ Select your disc image (ISO, RVZ, WIA, WBFS) in any folder, for example Download. You do not need the image after the installation.
+de Wähle dein Disc-Image (ISO, RVZ, WIA, WBFS) in einem beliebigen Ordner aus, zum Beispiel in Downloads. Nach der Installation wird das Image nicht mehr gebraucht.
+fr Sélectionnez votre image disque (ISO, RVZ, WIA, WBFS) dans n'importe quel dossier, par exemple Téléchargements. L'image n'est plus nécessaire après l'installation.
+es Selecciona tu imagen de disco (ISO, RVZ, WIA, WBFS) en cualquier carpeta, por ejemplo Descargas. Después de la instalación ya no hace falta la imagen.
+it Seleziona la tua immagine del disco (ISO, RVZ, WIA, WBFS) in qualsiasi cartella, per esempio Download. Dopo l'installazione l'immagine non serve più.
+nl Kies je schijfkopie (ISO, RVZ, WIA, WBFS) in een willekeurige map, bijvoorbeeld Downloads. Na de installatie is de schijfkopie niet meer nodig.
+ja ディスクイメージ（ISO、RVZ、WIA、WBFS）を好きなフォルダーから選んでください（例: ダウンロード）。インストール後はイメージは不要です。
+
+# a disc image that cannot be read where it is (install_ui.cpp)
+@ This file cannot be read where it is, for example straight from a cloud app. Download it to this device first, for example to Download, then select it there.
+de Diese Datei kann an ihrem Ort nicht gelesen werden, zum Beispiel direkt aus einer Cloud-App. Lade sie zuerst auf dieses Gerät herunter, zum Beispiel in Downloads, und wähle sie dann dort aus.
+fr Ce fichier ne peut pas être lu là où il se trouve, par exemple directement depuis une application de stockage en ligne. Téléchargez-le d'abord sur cet appareil, par exemple dans Téléchargements, puis sélectionnez-le à cet endroit.
+es Este archivo no se puede leer donde está, por ejemplo directamente desde una app de almacenamiento en la nube. Descárgalo primero en este dispositivo, por ejemplo en Descargas, y selecciónalo allí.
+it Questo file non può essere letto dove si trova, per esempio direttamente da un'app cloud. Scaricalo prima su questo dispositivo, per esempio in Download, poi selezionalo lì.
+nl Dit bestand kan niet worden gelezen waar het staat, bijvoorbeeld rechtstreeks vanuit een cloud-app. Download het eerst naar dit apparaat, bijvoorbeeld naar Downloads, en kies het daar.
+ja このファイルは今の場所からは読み込めません（例: クラウドアプリから直接開いた場合）。先にこの端末（例: ダウンロード フォルダー）にダウンロードしてから、そこで選んでください。
+
+@ Game code
+de Spielcode
+fr Code du jeu
+es Código del juego
+it Codice del gioco
+nl Spelcode
+ja ゲームコード
+
+@ Install the game data first.
+de Installiere zuerst die Spieldaten.
+fr Installez d'abord les données du jeu.
+es Instala primero los datos del juego.
+it Installa prima i dati del gioco.
+nl Installeer eerst de spelgegevens.
+ja 先にゲームデータをインストールしてください。
+
+@ Game code installed
+de Spielcode installiert
+fr Code du jeu installé
+es Código del juego instalado
+it Codice del gioco installato
+nl Spelcode geïnstalleerd
+ja ゲームコード: インストール済み
+
+@ Game code not installed
+de Spielcode nicht installiert
+fr Code du jeu non installé
+es Código del juego no instalado
+it Codice del gioco non installato
+nl Spelcode niet geïnstalleerd
+ja ゲームコード: 未インストール
+
+@ Import game code...
+de Spielcode importieren...
+fr Importer le code du jeu...
+es Importar código del juego...
+it Importa codice del gioco...
+nl Spelcode importeren...
+ja ゲームコードを取り込む...
+
+@ Installing the game code...
+de Spielcode wird installiert...
+fr Installation du code du jeu...
+es Instalando el código del juego...
+it Installazione del codice del gioco...
+nl Spelcode wordt geïnstalleerd...
+ja ゲームコードをインストールしています...
+
+@ Could not install the game code:
+de Der Spielcode konnte nicht installiert werden:
+fr Impossible d'installer le code du jeu :
+es No se pudo instalar el código del juego:
+it Impossibile installare il codice del gioco:
+nl De spelcode kon niet worden geïnstalleerd:
+ja ゲームコードをインストールできませんでした:
+
+@ This device cannot build the game code. The PC version of MyRecomp - Agents builds it from your disc data: in its launcher, open Android and choose Build game code for Android. Put the .mrmodule file on this device, for example in Download, then select it with the Import game code... button. Use the same version of the program on the PC and on this device.
+de Dieses Gerät kann den Spielcode nicht erstellen. Die PC-Version von MyRecomp - Agents erstellt ihn aus deinen Disc-Daten: Öffne in ihrem Launcher „Android“ und wähle „Spielcode für Android erstellen“. Lege die .mrmodule-Datei auf dieses Gerät, zum Beispiel in Downloads, und wähle sie dann mit der Schaltfläche „Spielcode importieren...“ aus. Nutze auf dem PC und auf diesem Gerät dieselbe Version des Programms.
+fr Cet appareil ne peut pas créer le code du jeu. La version PC de MyRecomp - Agents le crée à partir des données de votre disque : dans son lanceur, ouvrez « Android » et choisissez « Créer le code du jeu pour Android ». Placez le fichier .mrmodule sur cet appareil, par exemple dans Téléchargements, puis sélectionnez-le avec le bouton « Importer le code du jeu... ». Utilisez la même version du programme sur le PC et sur cet appareil.
+es Este dispositivo no puede crear el código del juego. La versión para PC de MyRecomp - Agents lo crea a partir de los datos de tu disco: en su lanzador, abre «Android» y elige «Crear código del juego para Android». Pon el archivo .mrmodule en este dispositivo, por ejemplo en Descargas, y selecciónalo con el botón «Importar código del juego...». Usa la misma versión del programa en el PC y en este dispositivo.
+it Questo dispositivo non può creare il codice del gioco. La versione PC di MyRecomp - Agents lo crea dai dati del tuo disco: nel suo launcher apri «Android» e scegli «Crea codice del gioco per Android». Metti il file .mrmodule su questo dispositivo, per esempio in Download, poi selezionalo con il pulsante «Importa codice del gioco...». Usa la stessa versione del programma sul PC e su questo dispositivo.
+nl Dit apparaat kan de spelcode niet maken. De pc-versie van MyRecomp - Agents maakt hem uit de gegevens van je disc: open in de launcher 'Android' en kies 'Spelcode voor Android maken'. Zet het .mrmodule-bestand op dit apparaat, bijvoorbeeld in Downloads, en kies het daarna met de knop 'Spelcode importeren...'. Gebruik op de pc en op dit apparaat dezelfde versie van het programma.
+ja この端末ではゲームコードを作成できません。PC 版の MyRecomp - Agents がディスクのデータから作成します。PC 版のランチャーで「Android」を開き、「Android 用ゲームコードを作成」を選んでください。できた .mrmodule ファイルをこの端末（例: ダウンロード フォルダー）に入れてから、「ゲームコードを取り込む...」ボタンで選んでください。PC とこの端末では同じバージョンのプログラムを使ってください。
+
+# importing a game code file (ui/launcher.cpp, module/module.cpp)
+@ This game code file does not fit this version of MyRecomp - Agents or the installed game data. Use the same version of the program on the PC and on this device, and make the game code again.
+de Diese Spielcode-Datei passt nicht zu dieser Version von MyRecomp - Agents oder zu den installierten Spieldaten. Nutze auf dem PC und auf diesem Gerät dieselbe Version des Programms und erstelle den Spielcode erneut.
+fr Ce fichier de code du jeu ne correspond pas à cette version de MyRecomp - Agents ou aux données du jeu installées. Utilisez la même version du programme sur le PC et sur cet appareil, et créez de nouveau le code du jeu.
+es Este archivo de código del juego no corresponde a esta versión de MyRecomp - Agents ni a los datos del juego instalados. Usa la misma versión del programa en el PC y en este dispositivo, y vuelve a crear el código del juego.
+it Questo file del codice del gioco non corrisponde a questa versione di MyRecomp - Agents o ai dati del gioco installati. Usa la stessa versione del programma sul PC e su questo dispositivo, e crea di nuovo il codice del gioco.
+nl Dit spelcodebestand past niet bij deze versie van MyRecomp - Agents of bij de geïnstalleerde spelgegevens. Gebruik op de pc en op dit apparaat dezelfde versie van het programma en maak de spelcode opnieuw.
+ja このゲームコードのファイルは、このバージョンの MyRecomp - Agents またはインストール済みのゲームデータに合いません。PC とこの端末では同じバージョンのプログラムを使い、ゲームコードを作り直してください。
+
+@ This game code file comes from an older version of MyRecomp - Agents. Build it again with the PC program of the same version as this app.
+de Diese Spielcode-Datei stammt aus einer älteren Version von MyRecomp - Agents. Erstelle sie erneut mit dem PC-Programm derselben Version wie diese App.
+fr Ce fichier de code du jeu provient d'une version plus ancienne de MyRecomp - Agents. Créez-le de nouveau avec le programme PC de la même version que cette application.
+es Este archivo de código del juego viene de una versión anterior de MyRecomp - Agents. Vuelve a crearlo con el programa para PC de la misma versión que esta app.
+it Questo file del codice del gioco proviene da una versione precedente di MyRecomp - Agents. Crealo di nuovo con il programma per PC della stessa versione di questa app.
+nl Dit spelcodebestand komt van een oudere versie van MyRecomp - Agents. Maak het opnieuw met het pc-programma van dezelfde versie als deze app.
+ja このゲームコードのファイルは、古いバージョンの MyRecomp - Agents で作られたものです。このアプリと同じバージョンの PC 版プログラムで作り直してください。
+
+@ This game code file comes from a different version of MyRecomp - Agents. Use the same version of the program on the PC and on this device, and build the game code again.
+de Diese Spielcode-Datei stammt aus einer anderen Version von MyRecomp - Agents. Nutze auf dem PC und auf diesem Gerät dieselbe Version des Programms und erstelle den Spielcode erneut.
+fr Ce fichier de code du jeu provient d'une autre version de MyRecomp - Agents. Utilisez la même version du programme sur le PC et sur cet appareil, et créez de nouveau le code du jeu.
+es Este archivo de código del juego viene de otra versión de MyRecomp - Agents. Usa la misma versión del programa en el PC y en este dispositivo, y vuelve a crear el código del juego.
+it Questo file del codice del gioco proviene da un'altra versione di MyRecomp - Agents. Usa la stessa versione del programma sul PC e su questo dispositivo, e crea di nuovo il codice del gioco.
+nl Dit spelcodebestand komt van een andere versie van MyRecomp - Agents. Gebruik op de pc en op dit apparaat dezelfde versie van het programma en maak de spelcode opnieuw.
+ja このゲームコードのファイルは、別のバージョンの MyRecomp - Agents で作られたものです。PC とこの端末では同じバージョンのプログラムを使い、ゲームコードを作り直してください。
+
+@ This file is not a game code file (.mrmodule).
+de Diese Datei ist keine Spielcode-Datei (.mrmodule).
+fr Ce fichier n'est pas un fichier de code du jeu (.mrmodule).
+es Este archivo no es un archivo de código del juego (.mrmodule).
+it Questo file non è un file del codice del gioco (.mrmodule).
+nl Dit bestand is geen spelcodebestand (.mrmodule).
+ja このファイルはゲームコードのファイル（.mrmodule）ではありません。
+
+@ This game code file is for {0}, not for Android.
+de Diese Spielcode-Datei ist für {0}, nicht für Android.
+fr Ce fichier de code du jeu est destiné à {0}, pas à Android.
+es Este archivo de código del juego es para {0}, no para Android.
+it Questo file del codice del gioco è per {0}, non per Android.
+nl Dit spelcodebestand is voor {0}, niet voor Android.
+ja このゲームコードのファイルは Android 用ではなく、{0} 用です。
+
+@ This game code file is for the game {0}, but the installed game is {1}. Make the game code on the PC from the same disc.
+de Diese Spielcode-Datei ist für das Spiel {0}, aber das installierte Spiel ist {1}. Erstelle den Spielcode auf dem PC aus derselben Disc.
+fr Ce fichier de code du jeu est destiné au jeu {0}, mais le jeu installé est {1}. Créez le code du jeu sur le PC à partir du même disque.
+es Este archivo de código del juego es para el juego {0}, pero el juego instalado es {1}. Crea el código del juego en el PC a partir del mismo disco.
+it Questo file del codice del gioco è per il gioco {0}, ma il gioco installato è {1}. Crea il codice del gioco sul PC dallo stesso disco.
+nl Dit spelcodebestand is voor het spel {0}, maar het geïnstalleerde spel is {1}. Maak de spelcode op de pc uit dezelfde disc.
+ja このゲームコードのファイルはゲーム {0} 用ですが、インストールされているゲームは {1} です。同じディスクから PC でゲームコードを作成してください。
+
+@ Cannot read the installed game data ({0}).
+de Die installierten Spieldaten können nicht gelesen werden ({0}).
+fr Impossible de lire les données du jeu installées ({0}).
+es No se pueden leer los datos del juego instalados ({0}).
+it Impossibile leggere i dati del gioco installati ({0}).
+nl De geïnstalleerde spelgegevens kunnen niet worden gelezen ({0}).
+ja インストール済みのゲームデータを読み込めません（{0}）。
+
+@ Cannot open this file ({0}).
+de Diese Datei kann nicht geöffnet werden ({0}).
+fr Impossible d'ouvrir ce fichier ({0}).
+es No se puede abrir este archivo ({0}).
+it Impossibile aprire questo file ({0}).
+nl Dit bestand kan niet worden geopend ({0}).
+ja このファイルを開けません（{0}）。
+
+@ Cannot write {0}. Check that the device has free space.
+de {0} kann nicht geschrieben werden. Prüfe, ob auf dem Gerät Speicherplatz frei ist.
+fr Impossible d'écrire {0}. Vérifiez qu'il reste de l'espace libre sur l'appareil.
+es No se puede escribir {0}. Comprueba que el dispositivo tenga espacio libre.
+it Impossibile scrivere {0}. Controlla che il dispositivo abbia spazio libero.
+nl {0} kan niet worden geschreven. Controleer of het apparaat vrije ruimte heeft.
+ja {0} を書き込めません。端末に空き容量があるか確認してください。
+
+@ The game code file is incomplete. Download or copy it to this device again, then select it.
+de Die Spielcode-Datei ist unvollständig. Lade oder kopiere sie erneut auf dieses Gerät und wähle sie dann aus.
+fr Le fichier de code du jeu est incomplet. Téléchargez-le ou copiez-le de nouveau sur cet appareil, puis sélectionnez-le.
+es El archivo de código del juego está incompleto. Vuelve a descargarlo o copiarlo en este dispositivo y selecciónalo.
+it Il file del codice del gioco è incompleto. Scaricalo o copialo di nuovo su questo dispositivo, poi selezionalo.
+nl Het spelcodebestand is onvolledig. Download of kopieer het opnieuw naar dit apparaat en kies het daarna.
+ja ゲームコードのファイルが不完全です。もう一度この端末にダウンロードまたはコピーしてから、選んでください。
+
+@ The game code file is damaged. Download or copy it to this device again, then select it.
+de Die Spielcode-Datei ist beschädigt. Lade oder kopiere sie erneut auf dieses Gerät und wähle sie dann aus.
+fr Le fichier de code du jeu est endommagé. Téléchargez-le ou copiez-le de nouveau sur cet appareil, puis sélectionnez-le.
+es El archivo de código del juego está dañado. Vuelve a descargarlo o copiarlo en este dispositivo y selecciónalo.
+it Il file del codice del gioco è danneggiato. Scaricalo o copialo di nuovo su questo dispositivo, poi selezionalo.
+nl Het spelcodebestand is beschadigd. Download of kopieer het opnieuw naar dit apparaat en kies het daarna.
+ja ゲームコードのファイルが壊れています。もう一度この端末にダウンロードまたはコピーしてから、選んでください。
+
+@ Cannot replace {0} ({1}).
+de {0} kann nicht ersetzt werden ({1}).
+fr Impossible de remplacer {0} ({1}).
+es No se puede reemplazar {0} ({1}).
+it Impossibile sostituire {0} ({1}).
+nl {0} kan niet worden vervangen ({1}).
+ja {0} を置き換えられません（{1}）。
+
+@ Installed the game code from {0}.
+de Der Spielcode aus {0} wurde installiert.
+fr Le code du jeu de {0} a été installé.
+es Se instaló el código del juego de {0}.
+it Il codice del gioco da {0} è stato installato.
+nl De spelcode uit {0} is geïnstalleerd.
+ja {0} からゲームコードをインストールしました。
+
+@ Help
+de Hilfe
+fr Aide
+es Ayuda
+it Aiuto
+nl Hulp
+ja ヘルプ
+
+@ The bug report holds the game's logs and details about this device. Save it, then send the file.
+de Der Fehlerbericht enthält die Protokolle des Spiels und Angaben zu diesem Gerät. Speichere ihn und sende dann die Datei.
+fr Le rapport de bug contient les journaux du jeu et des informations sur cet appareil. Enregistrez-le, puis envoyez le fichier.
+es El informe de error contiene los registros del juego y datos de este dispositivo. Guárdalo y después envía el archivo.
+it La segnalazione di bug contiene i log del gioco e informazioni su questo dispositivo. Salvala, poi invia il file.
+nl Het foutrapport bevat de logboeken van het spel en gegevens over dit apparaat. Sla het op en verstuur daarna het bestand.
+ja バグレポートには、ゲームのログとこの端末の情報が入っています。保存してから、そのファイルを送ってください。
+
+@ This device
+de Dieses Gerät
+fr Cet appareil
+es Este dispositivo
+it Questo dispositivo
+nl Dit apparaat
+ja この端末
+
+@ Install from disc image... and Import game code... take files from any folder, for example Download. You do not need a PC or a USB cable.
+de „Aus Disc-Image installieren...“ und „Spielcode importieren...“ nehmen Dateien aus jedem Ordner, zum Beispiel aus Downloads. Du brauchst keinen PC und kein USB-Kabel.
+fr « Installer depuis une image disque... » et « Importer le code du jeu... » prennent les fichiers dans n'importe quel dossier, par exemple Téléchargements. Vous n'avez besoin ni d'un PC ni d'un câble USB.
+es «Instalar desde una imagen de disco...» e «Importar código del juego...» toman archivos de cualquier carpeta, por ejemplo Descargas. No necesitas un PC ni un cable USB.
+it «Installa da un'immagine del disco...» e «Importa codice del gioco...» prendono i file da qualsiasi cartella, per esempio Download. Non servono un PC né un cavo USB.
+nl 'Installeren vanaf schijfkopie...' en 'Spelcode importeren...' halen bestanden uit elke map, bijvoorbeeld Downloads. Je hebt geen pc of USB-kabel nodig.
+ja 「ディスクイメージからインストール...」と「ゲームコードを取り込む...」は、どのフォルダーのファイルでも使えます（例: ダウンロード）。PC や USB ケーブルは要りません。
+
+# launcher of the PC version: the game code for the Android version
+@ Android
+de Android
+fr Android
+es Android
+it Android
+nl Android
+ja Android
+
+@ The Android version cannot build the game code. This button builds it here from your game data, as a .mrmodule file. Move the file to the phone, for example with a cloud drive, and select it there with Import game code... Use the same version of the program on the PC and on the phone.
+de Die Android-Version kann den Spielcode nicht erstellen. Diese Schaltfläche erstellt ihn hier aus deinen Spieldaten, als .mrmodule-Datei. Bringe die Datei auf das Handy, zum Beispiel über einen Cloud-Speicher, und wähle sie dort mit „Spielcode importieren...“ aus. Nutze auf dem PC und auf dem Handy dieselbe Version des Programms.
+fr La version Android ne peut pas créer le code du jeu. Ce bouton le crée ici à partir de vos données du jeu, sous forme de fichier .mrmodule. Transférez le fichier sur le téléphone, par exemple avec un stockage en ligne, puis sélectionnez-le sur le téléphone avec « Importer le code du jeu... ». Utilisez la même version du programme sur le PC et sur le téléphone.
+es La versión de Android no puede crear el código del juego. Este botón lo crea aquí a partir de tus datos del juego, como un archivo .mrmodule. Pasa el archivo al teléfono, por ejemplo con un almacenamiento en la nube, y selecciónalo allí con «Importar código del juego...». Usa la misma versión del programa en el PC y en el teléfono.
+it La versione Android non può creare il codice del gioco. Questo pulsante lo crea qui dai tuoi dati del gioco, come file .mrmodule. Sposta il file sul telefono, per esempio con un servizio cloud, e selezionalo lì con «Importa codice del gioco...». Usa la stessa versione del programma sul PC e sul telefono.
+nl De Android-versie kan de spelcode niet maken. Deze knop maakt hem hier uit je spelgegevens, als .mrmodule-bestand. Zet het bestand op de telefoon, bijvoorbeeld via een clouddrive, en kies het daar met 'Spelcode importeren...'. Gebruik op de pc en op de telefoon dezelfde versie van het programma.
+ja Android 版はゲームコードを作成できません。このボタンで、ゲームデータからここで .mrmodule ファイルとして作成します。そのファイルをクラウドドライブなどでスマートフォンに移し、スマートフォンで「ゲームコードを取り込む...」から選んでください。PC とスマートフォンでは同じバージョンのプログラムを使ってください。
+
+@ Build game code for Android
+de Spielcode für Android erstellen
+fr Créer le code du jeu pour Android
+es Crear código del juego para Android
+it Crea codice del gioco per Android
+nl Spelcode voor Android maken
+ja Android 用ゲームコードを作成
+
+@ The launcher builds the game code for the Android version from your disc data. This takes about one minute on most PCs.
+de Der Launcher erstellt den Spielcode für die Android-Version aus deinen Disc-Daten. Das dauert auf den meisten PCs etwa eine Minute.
+fr Le lanceur crée le code du jeu pour la version Android à partir des données de votre disque. Cela prend environ une minute sur la plupart des PC.
+es El lanzador crea el código del juego para la versión de Android a partir de los datos de tu disco. Tarda alrededor de un minuto en la mayoría de PC.
+it Il launcher crea il codice del gioco per la versione Android dai dati del tuo disco. Ci vuole circa un minuto sulla maggior parte dei PC.
+nl De launcher maakt de spelcode voor de Android-versie uit de gegevens van je disc. Dat duurt op de meeste pc's ongeveer een minuut.
+ja ランチャーがディスクのデータから Android 版のゲームコードを作成します。ほとんどの PC で約 1 分かかります。
+
+@ The game code for Android is ready:\n{0}
+de Der Spielcode für Android ist fertig:\n{0}
+fr Le code du jeu pour Android est prêt :\n{0}
+es El código del juego para Android está listo:\n{0}
+it Il codice del gioco per Android è pronto:\n{0}
+nl De spelcode voor Android is klaar:\n{0}
+ja Android 用のゲームコードができました:\n{0}
+
+@ Building the game code for Android failed: {0}
+de Das Erstellen des Spielcodes für Android ist fehlgeschlagen: {0}
+fr La création du code du jeu pour Android a échoué : {0}
+es No se pudo crear el código del juego para Android: {0}
+it La creazione del codice del gioco per Android non è riuscita: {0}
+nl Het maken van de spelcode voor Android is mislukt: {0}
+ja Android 用のゲームコードの作成に失敗しました: {0}
+
+@ Could not build the game code for Android:
+de Der Spielcode für Android konnte nicht erstellt werden:
+fr Impossible de créer le code du jeu pour Android :
+es No se pudo crear el código del juego para Android:
+it Impossibile creare il codice del gioco per Android:
+nl De spelcode voor Android kon niet worden gemaakt:
+ja Android 用のゲームコードを作成できませんでした:
+
+# in-game overlay
+@ Tap the gear button for settings
+de Zahnrad antippen für die Einstellungen
+fr Touchez la roue dentée pour les paramètres
+es Toca el engranaje para los ajustes
+it Tocca l'ingranaggio per le impostazioni
+nl Tik op het tandwiel voor de instellingen
+ja 歯車ボタンをタップで設定
+
+@ Press Back (or both stick clicks) for settings
+de Zurück drücken (oder beide Sticks) für die Einstellungen
+fr Appuyez sur Retour (ou cliquez les deux sticks) pour les paramètres
+es Pulsa Atrás (o ambas palancas) para los ajustes
+it Premi Indietro (o entrambe le levette) per le impostazioni
+nl Druk op Terug (of beide sticks) voor de instellingen
+ja 戻る（または両方のスティックの押し込み）で設定
+
+# messages
+@ Close the app and open it again to apply this change.
+de Schließe die App und öffne sie erneut, um die Änderung zu übernehmen.
+fr Fermez l'application et rouvrez-la pour appliquer ce changement.
+es Cierra la app y vuelve a abrirla para aplicar este cambio.
+it Chiudi l'app e riaprila per applicare questa modifica.
+nl Sluit de app en open hem opnieuw om deze wijziging toe te passen.
+ja 変更を反映するには、アプリを閉じてもう一度開いてください。
+
+@ The game was reset. The app closes now: open it again to play.
+de Das Spiel wurde zurückgesetzt. Die App wird jetzt geschlossen: Öffne sie erneut, um zu spielen.
+fr Le jeu a été réinitialisé. L'application se ferme maintenant : rouvrez-la pour jouer.
+es El juego se ha reiniciado. La app se cierra ahora: vuelve a abrirla para jugar.
+it Il gioco è stato resettato. L'app ora si chiude: riaprila per giocare.
+nl Het spel is gereset. De app sluit nu: open hem opnieuw om te spelen.
+ja ゲームがリセットされました。アプリを終了します。もう一度開いて遊んでください。
+
+@ Could not start Direct3D 11 on Vulkan (DXVK).
+de Direct3D 11 auf Vulkan (DXVK) konnte nicht gestartet werden.
+fr Impossible de démarrer Direct3D 11 sur Vulkan (DXVK).
+es No se pudo iniciar Direct3D 11 sobre Vulkan (DXVK).
+it Impossibile avviare Direct3D 11 su Vulkan (DXVK).
+nl Direct3D 11 op Vulkan (DXVK) kon niet starten.
+ja Vulkan 上の Direct3D 11（DXVK）を開始できませんでした。
+
+@ GPU driver: {0}
+de GPU-Treiber: {0}
+fr Pilote GPU : {0}
+es Controlador de GPU: {0}
+it Driver GPU: {0}
+nl GPU-driver: {0}
+ja GPU ドライバー: {0}
+
+@ The next start uses {0}. Open the app again to try it.
+de Der nächste Start nutzt {0}. Öffne die App erneut, um ihn auszuprobieren.
+fr Le prochain démarrage utilise {0}. Rouvrez l'application pour l'essayer.
+es El próximo inicio usará {0}. Vuelve a abrir la app para probarlo.
+it Il prossimo avvio usa {0}. Riapri l'app per provarlo.
+nl De volgende start gebruikt {0}. Open de app opnieuw om het te proberen.
+ja 次回の起動では {0} を使います。試すには、アプリをもう一度開いてください。
+
+# GPU driver, game window and update check (android/gpu_driver.cpp, gx/video.cpp, update_check.cpp)
+@ Turnip with system memory rendering
+de Turnip mit Rendern im Systemspeicher
+fr Turnip avec rendu en mémoire système
+es Turnip con renderizado en la memoria del sistema
+it Turnip con rendering nella memoria di sistema
+nl Turnip met renderen in het systeemgeheugen
+ja Turnip（システムメモリーで描画）
+
+@ The last start stopped before its first picture. There is no other GPU driver setting to try.
+de Der letzte Start brach vor dem ersten Bild ab. Es gibt keine andere GPU-Treiber-Einstellung zum Ausprobieren.
+fr Le dernier démarrage s'est arrêté avant la première image. Il n'y a pas d'autre réglage du pilote GPU à essayer.
+es El último inicio se detuvo antes de la primera imagen. No hay otro ajuste del controlador de GPU que probar.
+it L'ultimo avvio si è fermato prima della prima immagine. Non ci sono altre impostazioni del driver GPU da provare.
+nl De laatste start stopte voor het eerste beeld. Er is geen andere instelling voor de GPU-driver om te proberen.
+ja 前回の起動は、最初の画面が出る前に止まりました。ほかに試せる GPU ドライバーの設定はありません。
+
+@ The last start stopped before its first picture. This start uses {0}.
+de Der letzte Start brach vor dem ersten Bild ab. Dieser Start nutzt {0}.
+fr Le dernier démarrage s'est arrêté avant la première image. Ce démarrage utilise {0}.
+es El último inicio se detuvo antes de la primera imagen. Este inicio usa {0}.
+it L'ultimo avvio si è fermato prima della prima immagine. Questo avvio usa {0}.
+nl De laatste start stopte voor het eerste beeld. Deze start gebruikt {0}.
+ja 前回の起動は、最初の画面が出る前に止まりました。今回の起動では {0} を使います。
+
+@ There is no other GPU driver setting to try.
+de Es gibt keine andere GPU-Treiber-Einstellung zum Ausprobieren.
+fr Il n'y a pas d'autre réglage du pilote GPU à essayer.
+es No hay otro ajuste del controlador de GPU que probar.
+it Non ci sono altre impostazioni del driver GPU da provare.
+nl Er is geen andere instelling voor de GPU-driver om te proberen.
+ja ほかに試せる GPU ドライバーの設定はありません。
+
+@ Could not open the game window: {0}
+de Das Spielfenster konnte nicht geöffnet werden: {0}
+fr Impossible d'ouvrir la fenêtre du jeu : {0}
+es No se pudo abrir la ventana del juego: {0}
+it Impossibile aprire la finestra del gioco: {0}
+nl Het spelvenster kon niet worden geopend: {0}
+ja ゲームのウィンドウを開けませんでした: {0}
+
+@ Could not compile the shaders that show the picture. Details are in MyRecompAgents.log.
+de Die Shader, die das Bild anzeigen, konnten nicht kompiliert werden. Details stehen in MyRecompAgents.log.
+fr Impossible de compiler les shaders qui affichent l'image. Les détails sont dans MyRecompAgents.log.
+es No se pudieron compilar los shaders que muestran la imagen. Los detalles están en MyRecompAgents.log.
+it Impossibile compilare gli shader che mostrano l'immagine. I dettagli sono in MyRecompAgents.log.
+nl De shaders die het beeld tonen, konden niet worden gecompileerd. De details staan in MyRecompAgents.log.
+ja 画面を表示するシェーダーをコンパイルできませんでした。詳しくは MyRecompAgents.log を見てください。
+
+@ Checking for updates is not available on Android yet.
+de Die Suche nach Updates ist auf Android noch nicht verfügbar.
+fr La recherche de mises à jour n'est pas encore disponible sur Android.
+es La búsqueda de actualizaciones aún no está disponible en Android.
+it La ricerca degli aggiornamenti non è ancora disponibile su Android.
+nl Zoeken naar updates is op Android nog niet beschikbaar.
+ja Android 版では、まだアップデートを確認できません。
+
+# bug report on Android: Android's save dialog (settings_ui.cpp), and the fatal error (log.cpp)
+@ Makes a zip file with the logs of the last two sessions, your settings and details about this device. Then Android asks where to save a copy. Send that file with a short description of the problem.
+de Erstellt ein Zip mit den Protokollen der letzten zwei Sitzungen, deinen Einstellungen und Angaben zu diesem Gerät. Danach fragt Android, wo eine Kopie gespeichert werden soll. Sende diese Datei mit einer kurzen Beschreibung des Problems.
+fr Crée un fichier zip avec les journaux des deux dernières sessions, vos paramètres et des informations sur cet appareil. Android demande ensuite où enregistrer une copie. Envoyez ce fichier avec une courte description du problème.
+es Crea un archivo zip con los registros de las dos últimas sesiones, tus ajustes y datos de este dispositivo. Después Android pregunta dónde guardar una copia. Envía ese archivo con una breve descripción del problema.
+it Crea un file zip con i log delle ultime due sessioni, le tue impostazioni e informazioni su questo dispositivo. Poi Android chiede dove salvarne una copia. Invia quel file con una breve descrizione del problema.
+nl Maakt een zip-bestand met de logboeken van de laatste twee sessies, je instellingen en gegevens over dit apparaat. Daarna vraagt Android waar een kopie moet worden opgeslagen. Verstuur dat bestand met een korte beschrijving van het probleem.
+ja 直近 2 回のセッションのログ、設定、この端末の情報を zip ファイルにまとめます。そのあと Android がコピーの保存先をたずねます。そのファイルに問題の短い説明を添えて送ってください。
+
+@ Save a copy...
+de Kopie speichern...
+fr Enregistrer une copie...
+es Guardar una copia...
+it Salva una copia...
+nl Een kopie opslaan...
+ja コピーを保存...
+
+@ Opens Android's save dialog. Save the bug report to a folder that you can open, for example Download. Then send the file.
+de Öffnet den Speichern-Dialog von Android. Speichere den Fehlerbericht in einem Ordner, den du öffnen kannst, zum Beispiel in Downloads. Sende dann die Datei.
+fr Ouvre la fenêtre d'enregistrement d'Android. Enregistrez le rapport de bug dans un dossier que vous pouvez ouvrir, par exemple Téléchargements. Envoyez ensuite le fichier.
+es Abre el diálogo de guardado de Android. Guarda el informe de error en una carpeta que puedas abrir, por ejemplo Descargas. Después envía el archivo.
+it Apre la finestra di salvataggio di Android. Salva la segnalazione di bug in una cartella che puoi aprire, per esempio Download. Poi invia il file.
+nl Opent het opslagvenster van Android. Sla het foutrapport op in een map die je kunt openen, bijvoorbeeld Downloads. Verstuur daarna het bestand.
+ja Android の保存ダイアログを開きます。バグレポートを開けるフォルダー（例: ダウンロード）に保存してから、そのファイルを送ってください。
+
+@ Writing the bug report...
+de Fehlerbericht wird erstellt...
+fr Écriture du rapport de bug...
+es Creando el informe de error...
+it Scrittura della segnalazione di bug...
+nl Foutrapport wordt gemaakt...
+ja バグレポートを作成しています...
+
+@ Bug report ready: {0}
+de Fehlerbericht fertig: {0}
+fr Rapport de bug prêt : {0}
+es Informe de error listo: {0}
+it Segnalazione di bug pronta: {0}
+nl Foutrapport klaar: {0}
+ja バグレポートができました: {0}
+
+@ Waiting for the save dialog...
+de Warte auf den Speichern-Dialog...
+fr En attente de la fenêtre d'enregistrement...
+es Esperando al diálogo de guardado...
+it In attesa della finestra di salvataggio...
+nl Wachten op het opslagvenster...
+ja 保存ダイアログを待っています...
+
+@ Saving the copy...
+de Kopie wird gespeichert...
+fr Enregistrement de la copie...
+es Guardando la copia...
+it Salvataggio della copia...
+nl Kopie wordt opgeslagen...
+ja コピーを保存しています...
+
+@ Saved: {0}
+de Gespeichert: {0}
+fr Enregistré : {0}
+es Guardado: {0}
+it Salvato: {0}
+nl Opgeslagen: {0}
+ja 保存しました: {0}
+
+@ Send this file with a few words about the problem.
+de Sende diese Datei mit ein paar Worten zum Problem.
+fr Envoyez ce fichier avec quelques mots sur le problème.
+es Envía este archivo con unas palabras sobre el problema.
+it Invia questo file con due parole sul problema.
+nl Verstuur dit bestand met een paar woorden over het probleem.
+ja このファイルに、問題について一言添えて送ってください。
+
+@ Saving failed: {0}
+de Speichern fehlgeschlagen: {0}
+fr Échec de l'enregistrement : {0}
+es No se pudo guardar: {0}
+it Salvataggio non riuscito: {0}
+nl Opslaan mislukt: {0}
+ja 保存に失敗しました: {0}
+
+@ Not saved. Tap Save a copy... to save the bug report.
+de Nicht gespeichert. Tippe auf „Kopie speichern...“, um den Fehlerbericht zu speichern.
+fr Non enregistré. Touchez « Enregistrer une copie... » pour enregistrer le rapport de bug.
+es No se ha guardado. Toca «Guardar una copia...» para guardar el informe de error.
+it Non salvato. Tocca «Salva una copia...» per salvare la segnalazione di bug.
+nl Niet opgeslagen. Tik op 'Een kopie opslaan...' om het foutrapport op te slaan.
+ja 保存されていません。「コピーを保存...」をタップしてバグレポートを保存してください。
+
+@ Save a bug report to send the log.
+de Speichere einen Fehlerbericht, um das Protokoll zu senden.
+fr Enregistrez un rapport de bug pour envoyer le journal.
+es Guarda un informe de error para enviar el registro.
+it Salva una segnalazione di bug per inviare il log.
+nl Sla een foutrapport op om het logboek te versturen.
+ja ログを送るには、バグレポートを保存してください。
+
+@ Save bug report
+de Fehlerbericht speichern
+fr Enregistrer le rapport de bug
+es Guardar informe de error
+it Salva segnalazione di bug
+nl Foutrapport opslaan
+ja バグレポートを保存
+
+@ The bug report could not be written: {0}
+de Der Fehlerbericht konnte nicht erstellt werden: {0}
+fr Impossible d'écrire le rapport de bug : {0}
+es No se pudo crear el informe de error: {0}
+it Impossibile scrivere la segnalazione di bug: {0}
+nl Het foutrapport kon niet worden gemaakt: {0}
+ja バグレポートを作成できませんでした: {0}
+
+@ Saved "{0}". Send that file with a few words on what happened.
+de „{0}“ gespeichert. Sende diese Datei mit ein paar Worten dazu, was passiert ist.
+fr « {0} » enregistré. Envoyez ce fichier avec quelques mots sur ce qui s'est passé.
+es Se ha guardado «{0}». Envía ese archivo con unas palabras sobre lo que pasó.
+it «{0}» salvato. Invia quel file con due parole su cosa è successo.
+nl '{0}' opgeslagen. Verstuur dat bestand met een paar woorden over wat er gebeurde.
+ja 「{0}」を保存しました。何が起きたかを一言添えて、そのファイルを送ってください。
+
+@ The bug report was not saved: {0}
+de Der Fehlerbericht wurde nicht gespeichert: {0}
+fr Le rapport de bug n'a pas été enregistré : {0}
+es No se guardó el informe de error: {0}
+it La segnalazione di bug non è stata salvata: {0}
+nl Het foutrapport is niet opgeslagen: {0}
+ja バグレポートは保存されませんでした: {0}

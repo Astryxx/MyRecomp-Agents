@@ -23,6 +23,9 @@
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "ole32.lib")
 #endif
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -100,9 +103,23 @@ bool MoveOne(const fs::path& from, const fs::path& to)
 
 void Paths_Init()
 {
+    std::error_code ec;
+#ifdef __ANDROID__
+    // The app's internal storage: only this app reads it, and Android loads code (the game
+    // module) only from there. The first calls ask Java for the folders; later calls use stored
+    // values, so game threads never need Java for them.
+    const char* internal = SDL_GetAndroidInternalStoragePath();
+    if (!internal) Fatal(std::string("The app cannot find its storage folder: ") + SDL_GetError());
+    s_data = s_appData = internal;
+    s_exe = Host_ExePath().parent_path();
+    (void)Host_DropFolder();
+    s_portable = false;
+    s_why = "the app's internal storage";
+    s_firstRun = !HasSavesOrGame(s_data);
+    fs::create_directories(s_exe, ec);
+#else
     s_exe = Host_ExePath().parent_path();
     s_appData = AppDataFolder();
-    std::error_code ec;
     if (fs::exists(s_exe / kMarker, ec)) { s_portable = true; s_why = "portable.txt"; }
     else if (!s_appData.empty() && HasGameData(s_appData)) { s_portable = false; s_why = "settings found there"; }
     else if (HasGameData(s_exe))
@@ -117,6 +134,7 @@ void Paths_Init()
     // until something big is there, the choice can still be made (and changed) in the launcher
     s_firstRun = !HasSavesOrGame(s_data);
     fs::create_directories(s_data, ec);
+#endif
 }
 
 const fs::path& Paths_Exe() { return s_exe; }
@@ -128,6 +146,10 @@ const char* Paths_Why() { return s_why; }
 bool Paths_SetPortable(bool portable, std::string& err)
 {
     if (portable == s_portable) return true;
+#ifdef __ANDROID__
+    err = "A portable install is not available on Android.";
+    return false;
+#endif
     std::error_code ec;
     const fs::path from = s_data, to = portable ? s_exe : s_appData;
     if (portable)

@@ -6,11 +6,18 @@
 #include <nod.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <memory>
 #include <span>
 #include <vector>
+
+#ifdef __ANDROID__
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_iostream.h>
+#include <mutex>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -29,12 +36,84 @@ std::string NodError()
     return m ? m : "unknown error";
 }
 
-NodPtr OpenDisc(const fs::path& image, std::string& error)
+#ifdef __ANDROID__
+// A content:// URI from Android's file dialog. SDL opens it through Java (ContentResolver), and
+// nod reads it through these callbacks. nod can read from more than one thread, so the seek and
+// the read are one step under a lock.
+struct UriStream
+{
+    SDL_IOStream* io;
+    std::mutex lock;
+};
+
+int64_t UriReadAt(void* user, uint64_t offset, void* out, size_t len)
+{
+    auto* s = (UriStream*)user;
+    std::lock_guard g(s->lock);
+    if (offset > (uint64_t)INT64_MAX || SDL_SeekIO(s->io, (Sint64)offset, SDL_IO_SEEK_SET) < 0) return -1;
+    size_t total = 0;
+    while (total < len)
+    {
+        const size_t n = SDL_ReadIO(s->io, (uint8_t*)out + total, len - total);
+        if (n == 0) break;   // the end of the file, or an error
+        total += n;
+    }
+    if (total == 0 && SDL_GetIOStatus(s->io) == SDL_IO_STATUS_ERROR) return -1;
+    return (int64_t)total;
+}
+
+int64_t UriLength(void* user)
+{
+    auto* s = (UriStream*)user;
+    std::lock_guard g(s->lock);
+    const Sint64 n = SDL_GetIOSize(s->io);
+    return n < 0 ? -1 : (int64_t)n;
+}
+
+// nod calls this when it frees the disc handle, and also when nod_disc_open_stream fails
+void UriClose(void* user)
+{
+    auto* s = (UriStream*)user;
+    SDL_CloseIO(s->io);
+    delete s;
+}
+#endif
+
+// notSeekable (Android): set when the file can only be read from start to end
+NodPtr OpenDisc(const fs::path& image, std::string& error, bool* notSeekable = nullptr)
 {
     NodDiscOptions opt{};
     opt.preloader_threads = 1;   // read ahead while files are written
     NodHandle* h = nullptr;
-    if (nod_disc_open((const char*)image.u8string().c_str(), &opt, &h) != NOD_RESULT_OK)
+    const std::string name = (const char*)image.u8string().c_str();
+#ifdef __ANDROID__
+    if (name.starts_with("content://"))
+    {
+        SDL_IOStream* io = SDL_IOFromFile(name.c_str(), "rb");
+        if (!io)
+        {
+            error = std::string("cannot open the file (") + SDL_GetError() + ")";
+            return nullptr;
+        }
+        // Some cloud apps give a stream (a pipe) instead of the file: nod needs to seek, and a
+        // stream has no size and cannot seek
+        if (SDL_GetIOSize(io) < 0 || SDL_SeekIO(io, 0, SDL_IO_SEEK_SET) < 0)
+        {
+            error = std::string("the file cannot seek (") + SDL_GetError() + ")";
+            SDL_CloseIO(io);
+            if (notSeekable) *notSeekable = true;
+            return nullptr;
+        }
+        const NodDiscStream stream{ .user_data = new UriStream{ io, {} }, .read_at = UriReadAt, .stream_len = UriLength, .close = UriClose };
+        if (nod_disc_open_stream(&stream, &opt, &h) != NOD_RESULT_OK)
+        {
+            error = NodError();
+            return nullptr;
+        }
+        return NodPtr(h);
+    }
+#endif
+    if (nod_disc_open(name.c_str(), &opt, &h) != NOD_RESULT_OK)
     {
         error = NodError();
         return nullptr;
@@ -86,10 +165,31 @@ std::string Install_GameId(const fs::path& image)
     return std::string(h.game_id, 6);
 }
 
+std::string Install_FindImage(const fs::path& dir)
+{
+    if (dir.empty()) return {};
+    constexpr const char* kExts[] = { ".iso", ".wbfs", ".rvz", ".wia", ".ciso", ".gcz", ".nfs" };
+    std::vector<std::pair<fs::file_time_type, fs::path>> found;
+    std::error_code ec;
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    {
+        std::string ext = it->path().extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](char c) { return (char)tolower((unsigned char)c); });
+        std::error_code ec2;
+        if (std::find(std::begin(kExts), std::end(kExts), ext) != std::end(kExts) && it->is_regular_file(ec2))
+            found.push_back({ it->last_write_time(ec2), it->path() });
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.first > b.first; });   // newest first
+    for (const auto& [time, path] : found)
+        if (Release_Find(Install_GameId(path))) return (const char*)path.u8string().c_str();
+    return {};
+}
+
 InstallResult Install_Run(const fs::path& image, const fs::path& dest, InstallProgress& progress, std::string& error)
 {
-    NodPtr disc = OpenDisc(image, error);
-    if (!disc) return InstallResult::OpenFailed;
+    bool notSeekable = false;
+    NodPtr disc = OpenDisc(image, error, &notSeekable);
+    if (!disc) return notSeekable ? InstallResult::NotSeekable : InstallResult::OpenFailed;
     NodDiscHeader header{};
     if (nod_disc_header(disc.get(), &header) != NOD_RESULT_OK)
     {

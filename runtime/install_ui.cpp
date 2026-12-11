@@ -4,12 +4,18 @@
 #include "install_ui.h"
 #include "install/install.h"
 #include "install/releases.h"
+#include "kernel/host.h"
 #include "kernel/paths.h"
 #include "log.h"
+#ifdef __ANDROID__
+#include "gx/thread_stack.h"
+#include "ui/settings_ui.h"
+#endif
 
 #include <SDL3/SDL.h>
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <filesystem>
 #include <string>
@@ -37,13 +43,28 @@ Answer Ask(SDL_Window* parent, SDL_MessageBoxFlags icon, const std::string& text
     add("cancel", (int)Answer::Cancel, TR("Cancel"), SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT);
     SDL_MessageBoxData data{ icon, parent, kTitle, text.c_str(), (int)bd.size(), bd.data(), nullptr };
     int pressed = (int)Answer::Cancel;
+#ifdef __ANDROID__
+    // one message box at a time (SDL's Java message box has one shared result)
+    pressed = Host_ShowMessageBox(data);
+    if (pressed < 0) return Answer::Cancel;
+#else
     if (!SDL_ShowMessageBox(&data, &pressed)) return Answer::Cancel;
+#endif
     return (Answer)pressed;
 }
 
 // The native file picker; SDL reports the choice through a callback while events are pumped.
+// Android: the picker returns a content:// URI, which install.cpp reads through SDL.
 bool PickImage(SDL_Window* parent, fs::path& out)
 {
+#ifdef __ANDROID__
+    // Android filters by MIME type, and most disc image types have none: any file, and nod checks
+    // it. The wait also ends when Android loses the answer (settings_ui.h).
+    std::string path;
+    if (!SettingsUI_PickFile(parent, path)) return false;
+    out = fs::u8path(path);
+    return true;
+#else
     struct Pick { std::atomic<bool> done{ false }; std::string path; } pick;
     // local: the wait below keeps it alive until the callback (labels follow the current language)
     const SDL_DialogFileFilter filters[] = { { TR("Wii disc images"), "iso;rvz;wia;wbfs;ciso;gcz;nfs" }, { TR("All files"), "*" } };
@@ -62,6 +83,33 @@ bool PickImage(SDL_Window* parent, fs::path& out)
     if (pick.path.empty()) return false;
     out = fs::u8path(pick.path);
     return true;
+#endif
+}
+
+// The file name to show. Android: a content:// URI from the file picker ends with an encoded
+// document ID, such as "primary%3ADownload%2FMySims.iso": the decoded part after the last '/' or
+// ':' is usually the file name.
+std::string DisplayName(const fs::path& image)
+{
+#ifdef __ANDROID__
+    const std::string s = (const char*)image.u8string().c_str();
+    if (s.starts_with("content://"))
+    {
+        std::string d;
+        for (size_t i = 0; i < s.size(); i++)
+        {
+            if (s[i] == '%' && i + 2 < s.size() && isxdigit((unsigned char)s[i + 1]) && isxdigit((unsigned char)s[i + 2]))
+            {
+                d += (char)std::stoi(s.substr(i + 1, 2), nullptr, 16);
+                i += 2;
+            }
+            else d += s[i];
+        }
+        const size_t cut = d.find_last_of("/:");
+        return cut == std::string::npos || cut + 1 == d.size() ? d : d.substr(cut + 1);
+    }
+#endif
+    return image.filename().string();
 }
 
 InstallResult RunWithProgress(const fs::path& image, const fs::path& dest, std::string& error, const InstallProgressFn& draw)
@@ -69,11 +117,16 @@ InstallResult RunWithProgress(const fs::path& image, const fs::path& dest, std::
     InstallProgress progress;
     InstallResult result = InstallResult::Canceled;
     std::atomic<bool> done{ false };
-    std::thread worker([&] {
+    auto install = [&] {
         result = Install_Run(image, dest, progress, error);
         done = true;
-    });
-    std::string line = TRF("Installing the game data from {0}...", { image.filename().string() });
+    };
+#ifdef __ANDROID__
+    Gx_BigStackThread worker(install, "installation");   // 8 MiB of stack as on Linux, not the 1 MiB of Android
+#else
+    std::thread worker(install);
+#endif
+    std::string line = TRF("Installing the game data from {0}...", { DisplayName(image) });
     while (!done)
     {
         double f = progress.total ? (double)progress.done / progress.total : 0.0;
@@ -135,6 +188,11 @@ bool InstallUI_Run(SDL_Window* parent, const fs::path& dest, const std::string& 
         if (r == InstallResult::Canceled) return false;
         LOG_ERROR("install failed: {}", error);
         std::string msg = std::string(TR("Could not install the game data:")) + "\n\n" + error;
+        // Android: a disc image straight from a cloud app can be a stream that cannot seek
+        if (r == InstallResult::NotSeekable)
+            msg = std::string(TR("Could not install the game data:")) + "\n\n" +
+                  TR("This file cannot be read where it is, for example straight from a cloud app. Download it to this "
+                     "device first, for example to Download, then select it there.");
         if (r == InstallResult::WriteFailed)
         {
             // usually a protected folder (Program Files, a read-only drive) or a full disk

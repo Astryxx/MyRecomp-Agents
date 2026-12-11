@@ -1,6 +1,9 @@
 #include "gamepad.h"
 #include "../gx/video.h"
 #include "../log.h"
+#ifdef __ANDROID__
+#include "../kernel/host.h"
+#endif
 #include "../ui/overlay.h"
 #include "bindings.h"
 
@@ -51,6 +54,17 @@ uint8_t Trigger(SDL_Gamepad* g, SDL_GamepadAxis a)
     return (uint8_t)std::clamp(v * 255 / 32767, 0, 255);
 }
 
+// SDL_RumbleGamepad reaches Java on Android (JNI), and the game calls the rumble code on its own
+// threads, whose fiber stacks Java does not know. There the call runs on a plain thread.
+void Rumble(SDL_Gamepad* g, Uint16 low, Uint16 high, Uint32 ms)
+{
+#ifdef __ANDROID__
+    Host_RunOnPlainThread([=] { SDL_RumbleGamepad(g, low, high, ms); });
+#else
+    SDL_RumbleGamepad(g, low, high, ms);
+#endif
+}
+
 bool AnyInput(SDL_Gamepad* g)
 {
     for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; b++)
@@ -62,7 +76,7 @@ bool AnyInput(SDL_Gamepad* g)
 
 void StopRumbleLocked()
 {
-    if (s_active && s_rumbling) SDL_RumbleGamepad(s_active, 0, 0, 0);
+    if (s_active && s_rumbling) Rumble(s_active, 0, 0, 0);
     s_rumbling = false;
 }
 }   // namespace
@@ -125,7 +139,7 @@ bool Gamepad_Read(PadState& p)
     if (s_rumbling && SDL_GetTicks() - s_rumbleSent > kRumbleMs / 2)
     {
         s_rumbleSent = SDL_GetTicks();
-        SDL_RumbleGamepad(g, 0xC000, 0x8000, kRumbleMs);
+        Rumble(g, 0xC000, 0x8000, kRumbleMs);
     }
     if (s_reload.exchange(false))
     {
@@ -166,5 +180,5 @@ void Gamepad_Rumble(bool on)
     }
     s_rumbling = true;
     s_rumbleSent = SDL_GetTicks();
-    SDL_RumbleGamepad(s_active, 0xC000, 0x8000, kRumbleMs);
+    Rumble(s_active, 0xC000, 0x8000, kRumbleMs);
 }

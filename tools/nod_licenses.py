@@ -5,8 +5,14 @@ compression features). Run it again when NOD_VERSION in CMakeLists.txt changes.
     git clone --depth 1 --branch <NOD_VERSION> https://github.com/encounter/nod.git nod-src
     python3 -I tools/nod_licenses.py nod-src packaging/nod-LICENSES.txt
 
+With --android it writes the same list for the Android build (tools/build_android.sh: nod-ffi for
+aarch64-linux-android, with the same features):
+
+    python3 -I tools/nod_licenses.py --android nod-src packaging/nod-LICENSES-android.txt
+
 Needs cargo. The script reads manifests and Cargo.lock and downloads the crate sources to read their
-license files. It builds nothing.
+license files. It builds nothing. CARGO_NET_OFFLINE=true makes it use only the crates that cargo
+already has.
 """
 import glob
 import os
@@ -25,6 +31,10 @@ C_LIBS = {
     "libz-sys": ("zlib", "Zlib", "src/zlib/LICENSE"),
     "zstd-sys": ("zstd 1.5.7", "BSD-3-Clause (zstd is also under GPL-2.0; BSD-3-Clause applies here)", "zstd/LICENSE"),
 }
+ANDROID_TARGETS = ["aarch64-linux-android"]
+# for Android targets, the build script of libz-sys links the zlib of the system (libz.so) and
+# compiles nothing
+ANDROID_SYSTEM_LIBS = {"libz-sys"}
 LICENSE_FILE = re.compile(r"^(licen[cs]e|copying|copyright|unlicense)", re.I)
 
 
@@ -72,29 +82,49 @@ def choose(expr, files):
 
 
 def main():
-    nod, dest = os.path.abspath(sys.argv[1]), sys.argv[2]
+    args = sys.argv[1:]
+    android = args[:1] == ["--android"]
+    if android:
+        args = args[1:]
+    nod, dest = os.path.abspath(args[0]), args[1]
+    targets = ANDROID_TARGETS if android else TARGETS
+    c_libs = {k: v for k, v in C_LIBS.items() if not (android and k in ANDROID_SYSTEM_LIBS)}
     crates = set()
-    for t in TARGETS:
+    for t in targets:
         tree = run(["cargo", "tree", "--locked", "-q", "-p", "nod-ffi", "--no-default-features", "--features", FEATURES,
                     "--target", t, "-e", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}|{l}"], nod)
         crates |= {line.replace(" (*)", "") for line in tree.splitlines() if line.strip()}
-    for t in TARGETS:
+    for t in targets:
         run(["cargo", "fetch", "--locked", "-q", "--target", t], nod)
     home = os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo"))
     registry = sorted(glob.glob(os.path.join(home, "registry", "src", "index.crates.io-*")))[0]
     version = run(["git", "describe", "--tags", "--always"], nod).strip()
 
-    out = [
-        "Licenses of nod and of the libraries in it",
-        "",
-        f"The program contains nod {version} (https://github.com/encounter/nod): the C library of its",
-        "nod-ffi crate, with these features:",
-        *("    " + f for f in FEATURES.split(",")),
-        "",
-        "Most of these crates offer a choice of licenses. Each entry names the license that applies",
-        "here and gives its text. The C libraries at the end are compiled into nod.",
-        "",
-    ]
+    if android:
+        out = [
+            "Licenses of nod and of the libraries in it (Android)",
+            "",
+            f"The app contains nod {version} (https://github.com/encounter/nod) in libmain.so: the C",
+            f"library of its nod-ffi crate, built for {', '.join(targets)} with these features:",
+            *("    " + f for f in FEATURES.split(",")),
+            "",
+            "Most of these crates offer a choice of licenses. Each entry names the license that applies",
+            "here and gives its text. The C libraries at the end are compiled into nod. zlib is not one",
+            "of them: on Android, the crate libz-sys links the zlib of the system (libz.so).",
+            "",
+        ]
+    else:
+        out = [
+            "Licenses of nod and of the libraries in it",
+            "",
+            f"The program contains nod {version} (https://github.com/encounter/nod): the C library of its",
+            "nod-ffi crate, with these features:",
+            *("    " + f for f in FEATURES.split(",")),
+            "",
+            "Most of these crates offer a choice of licenses. Each entry names the license that applies",
+            "here and gives its text. The C libraries at the end are compiled into nod.",
+            "",
+        ]
 
     def entry(title, lic, path):
         text = open(path, encoding="utf-8", errors="replace").read().strip("\n")
@@ -110,13 +140,13 @@ def main():
         for lic, path in choose(expr, files):
             title = f"{name} {ver.lstrip('v')}" + (" and nod-ffi (the C library)" if name == "nod" else "")
             entry(title, f"{lic} (offered: {expr})", path)
-    for crate, (title, lic, rel) in C_LIBS.items():
+    for crate, (title, lic, rel) in c_libs.items():
         spec = next(c.split("|", 1)[0] for c in crates if c.startswith(crate + " "))
         name, ver = spec.split()[:2]
         entry(f"{title} (in the crate {crate})", lic, os.path.join(registry, f"{name}-{ver.lstrip('v')}", rel))
     with open(dest, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out))
-    print(f"{dest}: {len(crates) - 1} crates, {len(C_LIBS)} C libraries")
+    print(f"{dest}: {len(crates) - 1} crates, {len(c_libs)} C libraries")
 
 
 if __name__ == "__main__":

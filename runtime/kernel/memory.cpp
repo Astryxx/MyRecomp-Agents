@@ -76,8 +76,18 @@ bool Memory_Init()
 }
 #else
 // Reserve 4 GiB of address space and map shared-memory files over the guest RAM views.
+// memfd_create needs Android 11 (API 30, the minimum of the Android build).
 bool Memory_Init()
 {
+    // Every view starts and ends on a 64 KiB boundary, so 16 KiB pages (newer Android phones) work
+    // too. A larger page would break the aliases.
+    const long page = sysconf(_SC_PAGESIZE);
+    for (auto& r : kRegions)
+        if (page <= 0 || r.addr % page || r.size % page)
+        {
+            LOG_ERROR("guest RAM views need pages of 64 KiB or less (page size {})", page);
+            return false;
+        }
     uint8_t* base = (uint8_t*)mmap(nullptr, kTotal, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     if (base == MAP_FAILED)
     {

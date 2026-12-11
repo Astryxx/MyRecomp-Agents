@@ -10,6 +10,9 @@
 #include <atomic>
 #include <unordered_map>
 #include <vector>
+#ifdef __ANDROID__
+#include <pthread.h>
+#endif
 
 GuestThread* g_curThread = nullptr;
 static GuestThread s_mainThread;
@@ -261,6 +264,21 @@ void Irq_Update()
 // ------------------------------------------------------------- boot
 void Threads_Init()
 {
+#ifdef __ANDROID__
+    // The main guest thread runs on the stack of this host thread: SDL_main (main.cpp) gives it
+    // 256 MiB, as /STACK does on Windows. The log line shows that it worked.
+    {
+        pthread_attr_t attr;
+        size_t stack = 0;
+        if (pthread_getattr_np(pthread_self(), &attr) == 0)
+        {
+            pthread_attr_getstacksize(&attr, &stack);
+            pthread_attr_destroy(&attr);
+        }
+        if (stack < FIBER_STACK / 2) LOG_WARN("main thread stack: only {} MiB", stack >> 20);
+        else LOG_INFO("main thread stack: {} MiB", stack >> 20);
+    }
+#endif
     s_mainThread.fiber = Fiber_ConvertThread();
     snprintf(s_mainThread.name, sizeof(s_mainThread.name), "main");
     g_curThread = &s_mainThread;

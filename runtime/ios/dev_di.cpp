@@ -6,6 +6,9 @@
 #include "../kernel/scheduler.h"
 #include "../cpu/ppc_context.h"
 #include "../cpu/cpu.h"
+#ifdef __ANDROID__
+#include "../gx/thread_stack.h"
+#endif
 #include <thread>
 #include <mutex>
 #include <deque>
@@ -112,7 +115,11 @@ IOSReply QueueRead(const IOSRequest& r, uint64_t pos, uint32_t len, bool raw)
         s_workerStarted = true;
         if (const char* t = getenv("BKR_TEST_DISC_ERROR")) s_failReadsAfter = atof(t);
         Sched_AddPollHook(DeliverReadCompletions);
+#ifdef __ANDROID__
+        Gx_StartBigStackThread(ReadWorker, "disc reads");   // 8 MiB of stack as on Linux, not the 1 MiB of Android
+#else
         std::thread(ReadWorker).detach();
+#endif
     }
     {
         std::lock_guard lk(s_jobMutex);

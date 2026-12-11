@@ -1,0 +1,180 @@
+diff --git a/src/d3d11/d3d11.sym b/src/d3d11/d3d11.sym
+index 91c8598..8b23e42 100644
+--- a/src/d3d11/d3d11.sym
++++ b/src/d3d11/d3d11.sym
+@@ -1,5 +1,6 @@
+ {
+   global:
++    dxvk_android_set_vulkan_proc;
+     D3D11CoreCreateDevice;
+     D3D11CreateDevice;
+     D3D11CreateDeviceAndSwapChain;
+diff --git a/src/dxgi/dxgi.sym b/src/dxgi/dxgi.sym
+index d527d64..5051b9c 100644
+--- a/src/dxgi/dxgi.sym
++++ b/src/dxgi/dxgi.sym
+@@ -1,5 +1,6 @@
+ {
+   global:
++    dxvk_android_set_vulkan_proc;
+     CreateDXGIFactory2;
+     CreateDXGIFactory1;
+     CreateDXGIFactory;
+diff --git a/src/dxvk/dxvk_presenter.cpp b/src/dxvk/dxvk_presenter.cpp
+index f93ae8d..5e338b4 100644
+--- a/src/dxvk/dxvk_presenter.cpp
++++ b/src/dxvk/dxvk_presenter.cpp
+@@ -7,6 +7,14 @@
+ 
+ namespace dxvk {
+ 
++  static VkResult androidStatus(VkResult vr) {
++#ifdef __ANDROID__
++    if (vr == VK_SUBOPTIMAL_KHR)
++      return VK_SUCCESS;
++#endif
++    return vr;
++  }
++
+   const std::array<std::pair<VkColorSpaceKHR, VkColorSpaceKHR>, 2> Presenter::s_colorSpaceFallbacks = {{
+     { VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT, VK_COLOR_SPACE_HDR10_ST2084_EXT },
+ 
+@@ -106,6 +114,7 @@ namespace dxvk {
+       m_acquireStatus = m_vkd->vkAcquireNextImageKHR(m_vkd->device(),
+         m_swapchain, std::numeric_limits<uint64_t>::max(),
+         sync.acquire, VK_NULL_HANDLE, &m_imageIndex);
++      m_acquireStatus = androidStatus(m_acquireStatus);
+     }
+ 
+     // This is a normal occurence, but may be useful for
+@@ -130,6 +139,7 @@ namespace dxvk {
+       m_acquireStatus = m_vkd->vkAcquireNextImageKHR(m_vkd->device(),
+         m_swapchain, std::numeric_limits<uint64_t>::max(),
+         sync.acquire, VK_NULL_HANDLE, &m_imageIndex);
++      m_acquireStatus = androidStatus(m_acquireStatus);
+ 
+       if (m_acquireStatus < 0) {
+         Logger::info(str::format("Presenter: Got ", m_acquireStatus, " from fresh swapchain"));
+@@ -226,6 +236,7 @@ namespace dxvk {
+ 
+     VkResult status = m_vkd->vkQueuePresentKHR(
+       m_device->queues().graphics.queueHandle, &info);
++    status = androidStatus(status);
+ 
+     // Maintain valid state if presentation succeeded, even if we want to
+     // recreate the swapchain. Spec says that 'queue' operations, i.e. the
+@@ -269,6 +280,7 @@ namespace dxvk {
+       m_acquireStatus = m_vkd->vkAcquireNextImageKHR(m_vkd->device(),
+         m_swapchain, std::numeric_limits<uint64_t>::max(),
+         nextSync.acquire, VK_NULL_HANDLE, &m_imageIndex);
++      m_acquireStatus = androidStatus(m_acquireStatus);
+     }
+ 
+     // Recreate the swapchain on the next acquire, even if we get suboptimal.
+diff --git a/src/vulkan/vulkan_loader.cpp b/src/vulkan/vulkan_loader.cpp
+index f9d1e98..97daa46 100644
+--- a/src/vulkan/vulkan_loader.cpp
++++ b/src/vulkan/vulkan_loader.cpp
+@@ -7,9 +7,25 @@
+ #include "../util/util_string.h"
+ #include "../util/util_win32_compat.h"
+ 
++#ifdef __ANDROID__
++namespace {
++  PFN_vkGetInstanceProcAddr g_androidGetInstanceProcAddr = nullptr;
++}
++
++extern "C" __attribute__((visibility("default"))) void dxvk_android_set_vulkan_proc(PFN_vkGetInstanceProcAddr proc) {
++  g_androidGetInstanceProcAddr = proc;
++}
++#endif
++
+ namespace dxvk::vk {
+ 
+   static std::pair<HMODULE, PFN_vkGetInstanceProcAddr> loadVulkanLibrary() {
++#ifdef __ANDROID__
++    if (g_androidGetInstanceProcAddr) {
++      Logger::info("Vulkan: using the driver the app loaded");
++      return std::make_pair(HMODULE(nullptr), g_androidGetInstanceProcAddr);
++    }
++#endif
+     static const std::array<const char*, 2> dllNames = {{
+ #ifdef _WIN32
+       "winevulkan.dll",
+diff --git a/src/wsi/sdl3/wsi_platform_sdl3.cpp b/src/wsi/sdl3/wsi_platform_sdl3.cpp
+index 9975cda..db0a0e1 100644
+--- a/src/wsi/sdl3/wsi_platform_sdl3.cpp
++++ b/src/wsi/sdl3/wsi_platform_sdl3.cpp
+@@ -13,6 +13,8 @@ namespace dxvk::wsi {
+     libsdl = LoadLibraryA( // FIXME: Get soname as string from meson
+ #if defined(_WIN32)
+         "SDL3.dll"
++#elif defined(__ANDROID__)
++        "libSDL3.so"
+ #elif defined(__APPLE__)
+         "libSDL3.0.dylib"
+ #else
+@@ -41,6 +43,9 @@ namespace dxvk::wsi {
+   }
+ 
+   std::vector<const char *> Sdl3WsiDriver::getInstanceExtensions() {
++#ifdef __ANDROID__
++    return { VK_KHR_SURFACE_EXTENSION_NAME, "VK_KHR_android_surface" };
++#endif
+     if (!SDL_Vulkan_LoadLibrary(nullptr))
+       throw DxvkError(str::format("SDL3 WSI: Failed to load Vulkan library: ", SDL_GetError()));
+ 
+diff --git a/src/wsi/sdl3/wsi_platform_sdl3_funcs.h b/src/wsi/sdl3/wsi_platform_sdl3_funcs.h
+index 7115423..561aa09 100644
+--- a/src/wsi/sdl3/wsi_platform_sdl3_funcs.h
++++ b/src/wsi/sdl3/wsi_platform_sdl3_funcs.h
+@@ -16,6 +16,10 @@ SDL_PROC(bool, SDL_SetWindowFullscreenMode, (SDL_Window*, const SDL_DisplayMode*
+ SDL_PROC(char const* const*, SDL_Vulkan_GetInstanceExtensions, (Uint32*))
+ SDL_PROC(bool, SDL_Vulkan_CreateSurface, (SDL_Window*, VkInstance, const VkAllocationCallbacks*, VkSurfaceKHR*))
+ SDL_PROC(bool, SDL_Vulkan_LoadLibrary, (const char*))
++#ifdef __ANDROID__
++SDL_PROC(SDL_PropertiesID, SDL_GetWindowProperties, (SDL_Window*))
++SDL_PROC(void*, SDL_GetPointerProperty, (SDL_PropertiesID, const char*, void*))
++#endif
+ SDL_PROC(void, SDL_free, (void*))
+ SDL_PROC(bool, SDL_InitSubSystem, (SDL_InitFlags))
+ SDL_PROC(void, SDL_QuitSubSystem, (SDL_InitFlags))
+diff --git a/src/wsi/sdl3/wsi_window_sdl3.cpp b/src/wsi/sdl3/wsi_window_sdl3.cpp
+index f7dd35a..458e7d3 100644
+--- a/src/wsi/sdl3/wsi_window_sdl3.cpp
++++ b/src/wsi/sdl3/wsi_window_sdl3.cpp
+@@ -10,6 +10,9 @@
+ 
+ #include <windows.h>
+ #include <SDL3/SDL_vulkan.h>
++#ifdef __ANDROID__
++#include <vulkan/vulkan_android.h>
++#endif
+ 
+ namespace dxvk::wsi {
+ 
+@@ -180,8 +183,24 @@ namespace dxvk::wsi {
+           VkSurfaceKHR*             pSurface) {
+     SDL_Window* window = fromHwnd(hWindow);
+ 
++#ifdef __ANDROID__
++    // SDL clears the pointer while the app is in the background: the presenter tries again later.
++    void* nativeWindow = SDL_GetPointerProperty(SDL_GetWindowProperties(window), "SDL.window.android.window", nullptr);
++    if (!nativeWindow)
++      return VK_ERROR_NATIVE_WINDOW_IN_USE_KHR;
++
++    auto vkCreateAndroidSurfaceKHR = reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(
++      pfnVkGetInstanceProcAddr(instance, "vkCreateAndroidSurfaceKHR"));
++    if (!vkCreateAndroidSurfaceKHR)
++      return VK_ERROR_EXTENSION_NOT_PRESENT;
++
++    VkAndroidSurfaceCreateInfoKHR info = { VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR };
++    info.window = reinterpret_cast<ANativeWindow*>(nativeWindow);
++    return vkCreateAndroidSurfaceKHR(instance, &info, nullptr, pSurface);
++#else
+     return SDL_Vulkan_CreateSurface(window, instance, nullptr, pSurface)
+       ? VK_SUCCESS : VK_ERROR_OUT_OF_HOST_MEMORY;
++#endif
+   }
+ 
+ }

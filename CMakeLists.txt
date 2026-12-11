@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 
 # Build with the presets in CMakePresets.json: clang-cl + Ninja on Windows (MSVC also
-# works), clang + Ninja on Linux (docs/linux.md).
+# works), clang + Ninja on Linux (docs/linux.md). Android: tools/build_android.sh with the
+# NDK's toolchain file (docs/android.md).
 project(MyRecompAgents LANGUAGES CXX)
 
 # Windows builds go to out/, others to out/<system> (their own shader cache, config and saves).
@@ -56,7 +57,17 @@ endif()
 # user's disc image; the prebuilt package is downloaded at configure time.
 include(FetchContent)
 set(NOD_VERSION v2.0.0-alpha.12)
-if(WIN32)
+if(ANDROID)
+    # Android: tools/build_android.sh builds SDL3, DXVK, vkd3d and nod (the same release, from
+    # its source: there is no prebuilt package for Android) into this prefix.
+    set(RECOMP_DEPS "$ENV{HOME}/myrecomp-deps-android/prefix" CACHE PATH "prefix with SDL3, DXVK-native, vkd3d and nod for Android")
+    if(NOT EXISTS ${RECOMP_DEPS}/lib/libnod.a OR NOT EXISTS ${RECOMP_DEPS}/include/nod.h)
+        message(FATAL_ERROR "no nod in RECOMP_DEPS (${RECOMP_DEPS}): run tools/build_android.sh (docs/android.md)")
+    endif()
+    add_library(nod::nod_static STATIC IMPORTED)
+    set_target_properties(nod::nod_static PROPERTIES IMPORTED_LOCATION ${RECOMP_DEPS}/lib/libnod.a
+                                                     INTERFACE_INCLUDE_DIRECTORIES ${RECOMP_DEPS}/include)
+elseif(WIN32)
     FetchContent_Declare(nod_prebuilt
         URL https://github.com/encounter/nod/releases/download/${NOD_VERSION}/libnod-windows-x86_64.tar.gz
         URL_HASH SHA256=c9dfecf8e52066a5222f3cb1cad18d0740c958ce65bf60cb84e780a3856ed881
@@ -67,9 +78,13 @@ else()
         URL_HASH SHA256=920adb1d2386c8728e0521f8d52809057c04bd46913433a0000ee0931d08d69f
         DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
 endif()
-FetchContent_MakeAvailable(nod_prebuilt)
+if(NOT ANDROID)
+    FetchContent_MakeAvailable(nod_prebuilt)
+endif()
 block()
-    find_package(nod REQUIRED CONFIG PATHS ${nod_prebuilt_SOURCE_DIR} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    if(NOT ANDROID)
+        find_package(nod REQUIRED CONFIG PATHS ${nod_prebuilt_SOURCE_DIR} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    endif()
 
     # with the host helpers and SHA-1, which the runtime gets through this library too
     add_library(bkr_installer STATIC runtime/install/install.cpp runtime/install/verify.cpp runtime/install/releases.cpp
@@ -82,7 +97,13 @@ block()
         target_compile_options(bkr_installer PRIVATE -include ${CMAKE_SOURCE_DIR}/runtime/compat.h)
     endif()
     target_link_libraries(bkr_installer PUBLIC nod::nod_static)
-    if(NOT WIN32)
+    if(ANDROID)
+        # The Rust standard library in libnod.a needs these; bionic's libc has the threads and
+        # the rt functions. On Android, nod's zlib crate uses the zlib of the system (libz.so).
+        target_link_libraries(bkr_installer PUBLIC ${CMAKE_DL_LIBS} m z)
+        # install.cpp and host.cpp include SDL3's headers, which are in RECOMP_DEPS on Android
+        target_include_directories(bkr_installer PRIVATE ${RECOMP_DEPS}/include)
+    elseif(NOT WIN32)
         # The Rust standard library in libnod.a and kernel/host.cpp need these, after libnod.a.
         # glibc 2.34 and later has them in libc; older glibc (the sniper SDK: 2.31) has separate
         # libraries.
@@ -96,14 +117,17 @@ block()
     endif()
 
     # bkr_install <image>: installs game/extracted/DATA before the first build_generated.py
-    add_executable(bkr_install tools/bkr_install/main.cpp)
-    target_link_libraries(bkr_install PRIVATE bkr_installer)
-    if(MSVC_FRONTEND)
-        target_compile_options(bkr_install PRIVATE /EHsc /utf-8)
+    # (a development tool: not on Android)
+    if(NOT ANDROID)
+        add_executable(bkr_install tools/bkr_install/main.cpp)
+        target_link_libraries(bkr_install PRIVATE bkr_installer)
+        if(MSVC_FRONTEND)
+            target_compile_options(bkr_install PRIVATE /EHsc /utf-8)
+        endif()
+        set_target_properties(bkr_install PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${RECOMP_OUT}
+                                                     RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO ${RECOMP_OUT}
+                                                     RUNTIME_OUTPUT_DIRECTORY_RELEASE ${RECOMP_OUT})
     endif()
-    set_target_properties(bkr_install PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${RECOMP_OUT}
-                                                 RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO ${RECOMP_OUT}
-                                                 RUNTIME_OUTPUT_DIRECTORY_RELEASE ${RECOMP_OUT})
 endblock()
 
 # ---------------------------------------------------------------- Dear ImGui (launcher, settings overlay)
@@ -130,6 +154,9 @@ if(WIN32)
         DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
     FetchContent_MakeAvailable(sdl3_prebuilt)
     find_package(SDL3 REQUIRED CONFIG PATHS ${sdl3_prebuilt_SOURCE_DIR}/cmake NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+elseif(ANDROID)
+    # built from the SDL source by tools/build_android.sh; android/ uses the Java code of the same source
+    find_package(SDL3 REQUIRED CONFIG PATHS ${RECOMP_DEPS}/lib/cmake/SDL3 NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 else()
     find_package(SDL3 REQUIRED CONFIG)   # the distribution's (libsdl3-dev)
 endif()
@@ -139,12 +166,19 @@ target_link_libraries(imgui PUBLIC SDL3::SDL3)   # the ImGui SDL3 backend
 # DXVK's native build (https://github.com/doitsujin/dxvk, zlib) implements D3D11/DXGI on
 # Vulkan and presents to SDL windows; vkd3d-utils (https://gitlab.winehq.org/wine/vkd3d,
 # LGPL-2.1+) provides D3DCompile for the generated HLSL. Both are built into
-# RECOMP_DEPS (see docs/linux.md).
+# RECOMP_DEPS (see docs/linux.md; Android: docs/android.md).
 if(NOT WIN32)
-    set(RECOMP_DEPS "$ENV{HOME}/myrecomp-deps/prefix" CACHE PATH "prefix with DXVK-native and vkd3d")
-    find_library(DXVK_D3D11 dxvk_d3d11 PATHS ${RECOMP_DEPS}/lib64 ${RECOMP_DEPS}/lib/x86_64-linux-gnu ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH)
-    find_library(DXVK_DXGI dxvk_dxgi PATHS ${RECOMP_DEPS}/lib64 ${RECOMP_DEPS}/lib/x86_64-linux-gnu ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH)
-    find_library(VKD3D_UTILS vkd3d-utils PATHS ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH)
+    if(ANDROID)
+        # the NDK's toolchain file searches only in its sysroot without NO_CMAKE_FIND_ROOT_PATH
+        find_library(DXVK_D3D11 dxvk_d3d11 PATHS ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+        find_library(DXVK_DXGI dxvk_dxgi PATHS ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+        find_library(VKD3D_UTILS vkd3d-utils PATHS ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    else()
+        set(RECOMP_DEPS "$ENV{HOME}/myrecomp-deps/prefix" CACHE PATH "prefix with DXVK-native and vkd3d")
+        find_library(DXVK_D3D11 dxvk_d3d11 PATHS ${RECOMP_DEPS}/lib64 ${RECOMP_DEPS}/lib/x86_64-linux-gnu ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH)
+        find_library(DXVK_DXGI dxvk_dxgi PATHS ${RECOMP_DEPS}/lib64 ${RECOMP_DEPS}/lib/x86_64-linux-gnu ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH)
+        find_library(VKD3D_UTILS vkd3d-utils PATHS ${RECOMP_DEPS}/lib REQUIRED NO_DEFAULT_PATH)
+    endif()
     add_library(d3d11_native INTERFACE)
     target_include_directories(d3d11_native INTERFACE ${RECOMP_DEPS}/include/dxvk)
     # vkd3d's compiler uses the ms_abi convention: callers go through runtime/gx/d3dcompiler_posix.cpp
@@ -195,7 +229,15 @@ if(WIN32)
 else()
     list(FILTER RUNTIME_SOURCES EXCLUDE REGEX "_win32\\.cpp$")
 endif()
-add_executable(MyRecompAgents ${RUNTIME_SOURCES})
+if(NOT ANDROID)
+    list(FILTER RUNTIME_SOURCES EXCLUDE REGEX "/runtime/android/")   # android/gpu_driver.cpp: Android only
+endif()
+if(ANDROID)
+    # libmain.so: SDL's Java activity (android/) loads it and calls SDL_main
+    add_library(MyRecompAgents SHARED ${RUNTIME_SOURCES})
+else()
+    add_executable(MyRecompAgents ${RUNTIME_SOURCES})
+endif()
 if(WIN32)
     # the exe's icon (packaging/MyRecompAgents.ico); SDL uses it for the windows too
     enable_language(RC)
@@ -259,6 +301,21 @@ if(WIN32)
                 $<TARGET_FILE_DIR:MyRecompAgents>/llvm/bin
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/packaging/LLVM-LICENSE.TXT
                 $<TARGET_FILE_DIR:MyRecompAgents>/llvm)
+elseif(ANDROID)
+    # The APK holds all the libraries in one folder (tools/build_android.sh), so no rpath. The
+    # phone does not build the game module: the PC builds it (--build-module --target android-arm64).
+    # android/gpu_driver.cpp loads Turnip with libadrenotools (tools/build_android.sh builds it
+    # into RECOMP_DEPS). liblinkernsbypass comes after libadrenotools; both need libdl and liblog.
+    foreach(adt_file lib/libadrenotools.a lib/liblinkernsbypass.a include/adrenotools/driver.h)
+        if(NOT EXISTS ${RECOMP_DEPS}/${adt_file})
+            message(FATAL_ERROR "no ${adt_file} in RECOMP_DEPS (${RECOMP_DEPS}): run tools/build_android.sh (docs/android.md)")
+        endif()
+    endforeach()
+    target_include_directories(MyRecompAgents PRIVATE ${RECOMP_DEPS}/include)   # adrenotools/driver.h
+    target_link_libraries(MyRecompAgents PRIVATE bkr_installer imgui SDL3::SDL3 d3d11_native
+                          ${RECOMP_DEPS}/lib/libadrenotools.a ${RECOMP_DEPS}/lib/liblinkernsbypass.a ${CMAKE_DL_LIBS} log android)
+    # The symbols of the static libraries (nod, libc++, Dear ImGui, libadrenotools) stay in libmain.so; SDL_main stays visible.
+    target_link_options(MyRecompAgents PRIVATE -Wl,--exclude-libs,ALL)
 else()
     target_link_libraries(MyRecompAgents PRIVATE bkr_installer imgui SDL3::SDL3 d3d11_native pthread dl)
     # find DXVK and vkd3d next to the binary (lib/) or in the build prefix
@@ -284,11 +341,21 @@ set_target_properties(MyRecompAgents PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${RECOM
 if(BKR_CALL_COUNTS)
     set_target_properties(MyRecompAgents PROPERTIES OUTPUT_NAME MyRecompAgents_counts)
 endif()
+if(ANDROID)
+    set_target_properties(MyRecompAgents PROPERTIES OUTPUT_NAME main)   # SDLActivity loads "main"
+endif()
 if(WIN32)
     target_compile_definitions(MyRecompAgents PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 else()
     target_compile_options(MyRecompAgents PRIVATE -Wno-unused-function -Wno-unused-variable -fno-strict-aliasing
                                                   -include ${CMAKE_SOURCE_DIR}/runtime/compat.h)
+endif()
+# The game module uses -fsigned-char -ffp-contract=off on ARM64 (runtime/module/module.cpp): there,
+# char is unsigned and clang fuses multiply-adds by default. The runtime uses the same flags, so
+# its results match the x86-64 builds.
+if(NOT MSVC_FRONTEND AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    target_compile_options(MyRecompAgents PRIVATE -fsigned-char -ffp-contract=off)
+    target_compile_options(bkr_installer PRIVATE -fsigned-char -ffp-contract=off)
 endif()
 if(MSVC_FRONTEND)
     target_compile_options(MyRecompAgents PRIVATE /EHsc /std:c++latest /utf-8 $<$<CONFIG:RelWithDebInfo>:/Ob2>)

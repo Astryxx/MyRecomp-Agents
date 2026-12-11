@@ -23,6 +23,7 @@ OSPanic                   func 0x80401540 0x80401554 0x80401400
 OSFatal                   func 0x804036A8 0x804036BC 0x80403568
 __OSReboot                func 0x80406140 0x80406154 0x80406000   OSRestart in a disc game: boots the disc again (runtime: restart the exe)
 VIGetRetraceCount         func 0x804181A8 0x804181BC 0x80418068
+DCInvalidateRange         func 0x8040066C 0x80400680 0x8040052C   (addr, size): the CPU reads memory that the GPU wrote; the runtime writes EFB copies in the range to RAM first (Create-a-Sim reads its pick render this way)
 Thread_SleepOrYield       func 0x800A61B0 0x800A61B0 0x800A6198   EA thread yield/sleep (ms); the frame limiter yields with 0 ms in a loop (runtime: bounded host wait)
 FrameLimiterTargetMs      data 0x8058CE5C 0x8058CE7C 0x8058CD1C   float 33.333: FrameTimer_ctor copies it into the frame limiter target (runtime: 16.667 for 60 fps)
 FrameLimiterYieldMs       data 0x804D3FD8 0x804D3FD8 0x804D3E98   u64 0: the duration the frame limiter passes to Thread_SleepOrYield (0 = yield)

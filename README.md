@@ -283,6 +283,7 @@ checks the hash of each download.
 
 [docs/linux.md](docs/linux.md) tells you how to build for Linux. [docs/release.md](docs/release.md)
 tells you how to make a release.
+[docs/android.md](docs/android.md) tells you how to build the Android app and play on a phone.
 
 ### Generated files
 

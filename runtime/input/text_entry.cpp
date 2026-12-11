@@ -243,6 +243,37 @@ bool TextEntry_HandleEvent(const SDL_Event& e)
     }
 }
 
+#ifdef __ANDROID__
+// Android: text input shows the on-screen keyboard of the system, and these calls reach Java. So
+// all of them are here, on the window thread. Text input is on in two cases:
+// - A text field of the settings overlay wants text (Overlay_WantsTextInput): with the on-screen
+//   keyboard.
+// - The game's name screen is open: without the on-screen keyboard. The game's own keyboard takes
+//   taps (the pointer and A), and a hardware keyboard still types.
+// SDL_HINT_ENABLE_SCREEN_KEYBOARD tells SDL whether to show the on-screen keyboard. It must have
+// the same value when text input stops, so that SDL also hides the keyboard that it showed.
+void TextEntry_WindowTick(SDL_Window* win, bool active)
+{
+    enum class Mode { Off, Game, Overlay };
+    static Mode s_mode = Mode::Off;
+    SDL_Rect area{};
+    const Mode want = Overlay_WantsTextInput(&area) ? Mode::Overlay : active && s_active ? Mode::Game : Mode::Off;
+    if (want == s_mode) return;
+    if (s_mode != Mode::Off)
+    {
+        SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, s_mode == Mode::Overlay ? "1" : "0");
+        SDL_StopTextInput(win);
+    }
+    if (want != Mode::Off)
+    {
+        SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, want == Mode::Overlay ? "1" : "0");
+        if (want == Mode::Overlay) SDL_SetTextInputArea(win, &area, 0);   // the field stays above the keyboard
+        SDL_StartTextInput(win);
+    }
+    s_mode = want;
+    s_started = want == Mode::Game;
+}
+#else
 void TextEntry_WindowTick(SDL_Window* win, bool active)
 {
     const bool want = active && s_active;
@@ -257,6 +288,7 @@ void TextEntry_WindowTick(SDL_Window* win, bool active)
         s_started = false;
     }
 }
+#endif
 
 void TextEntry_GameTick(PPCContext& ctx, uint8_t* base)
 {

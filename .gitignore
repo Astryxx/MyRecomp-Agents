@@ -11,6 +11,21 @@
 /bug_reports/
 /audio_captures/
 /shadercache/
+*.mrmodule
+
+# Android: tools/build_android.sh builds in ~/myrecomp-android-build. These are the files it adds
+# to the Gradle project, for a build in android/ itself.
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/gradlew
+/android/gradlew.bat
+/android/gradle/wrapper/gradle-wrapper.jar
+/android/app/src/main/jniLibs/
+/android/app/src/main/assets/
+/android/app/src/main/java/org/libsdl/
+*.apk
 
 # Build output and packages
 /build/

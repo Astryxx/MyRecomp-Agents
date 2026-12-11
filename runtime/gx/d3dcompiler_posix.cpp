@@ -1,7 +1,13 @@
-// D3DCompile for DXVK-native. vkd3d-utils supplies the HLSL compiler, but it uses the Windows x64
-// calling convention (ms_abi). The headers of DXVK-native use the convention of the platform.
-// CMakeLists.txt renames D3DCompile and D3DCreateBlob to the Host_ functions in this file. They
-// call vkd3d with the correct convention and return blobs with the ABI of DXVK.
+// D3DCompile for DXVK-native (Linux x86-64, Android ARM64). vkd3d-utils supplies the HLSL compiler.
+// On x86-64 its functions and blob methods use the Windows x64 calling convention (ms_abi). The
+// headers of DXVK-native use the convention of the platform. CMakeLists.txt renames D3DCompile and
+// D3DCreateBlob to the Host_ functions in this file. They call vkd3d with vkd3d's convention and
+// return blobs with the ABI of DXVK.
+//
+// On ARM64 vkd3d uses the convention of the platform (AAPCS64): its headers set ms_abi only for
+// x86-64. Clang reads ms_abi on ARM64 as the Windows ARM64 convention, which is the same as AAPCS64
+// for functions without variable arguments. None of the functions here has variable arguments, so
+// the same code is correct on both CPUs.
 #include <d3dcompiler.h>
 
 #include <atomic>
@@ -11,11 +17,12 @@
 #undef D3DCompile
 #undef D3DCreateBlob
 
+// vkd3d's calling convention: ms_abi on x86-64; on ARM64 the same as the platform's (see above)
 #define VKD3D_ABI __attribute__((ms_abi))
 
 namespace
 {
-// vkd3d's ID3DBlob (an ms_abi COM object)
+// vkd3d's ID3DBlob (a COM object with vkd3d's calling convention)
 struct VkdBlob;
 struct VkdBlobVtbl
 {

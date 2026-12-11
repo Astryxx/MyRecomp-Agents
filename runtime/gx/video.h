@@ -18,6 +18,13 @@ extern ID3D11Device* g_device;
 extern ID3D11DeviceContext* g_ctx;
 
 bool Video_Init();
+// Why Video_Init returned false. Device: D3D11CreateDevice or the swap chain failed (a GPU driver
+// problem, Video_DeviceHelp). Window: SDL's video or the window failed. Shaders: the shaders of
+// the present step did not compile.
+enum class VideoInitError { None, Window, Device, Shaders };
+VideoInitError Video_InitError();
+// The message for the player when Video_InitError is Window or Shaders
+const char* Video_InitErrorText();
 // What to tell the player when no Direct3D 11 device can be created
 const char* Video_DeviceHelp();
 // Presents the given texture region (an XFB copy) to the window.

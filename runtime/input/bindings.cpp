@@ -1,6 +1,9 @@
 #include "bindings.h"
 #include "input.h"
 #include "../config.h"
+#ifdef __ANDROID__
+#include "touch_controls.h"
+#endif
 
 #include <cstring>
 #include <iterator>
@@ -103,6 +106,11 @@ std::string Binding_KeyName(int code)
 
 bool Binding_Held(int code)
 {
+#ifdef __ANDROID__
+    // SDL holds its left mouse button while a finger touches (for the settings overlay): that is
+    // no mouse button (touch_controls.cpp handles fingers)
+    if (code >= kMouseCode && TouchControls_MouseIsTouch()) return false;
+#endif
     if (code >= kMouseCode) return (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_MASK(code - kMouseCode)) != 0;
     int n = 0;
     const bool* keys = SDL_GetKeyboardState(&n);

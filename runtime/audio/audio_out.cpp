@@ -7,6 +7,9 @@
 #include <SDL3/SDL.h>
 
 #include "../save_transfer.h"
+#ifdef __ANDROID__
+#include "../kernel/host.h"
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -95,7 +98,14 @@ void CapSave(uint32_t rate)
 #endif
     char stamp[32];
     strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H-%M-%S", &lt);
+#ifdef __ANDROID__
+    // the drop folder: USB and "adb pull" reach it, the data folder they do not
+    std::filesystem::path base = Host_DropFolder();
+    if (base.empty()) base = g_appRoot.empty() ? std::filesystem::path(".") : std::filesystem::path(g_appRoot);
+    std::filesystem::path dir = base / "audio_captures" / stamp;
+#else
     std::filesystem::path dir = (g_appRoot.empty() ? std::filesystem::path(".") : std::filesystem::path((const char8_t*)g_appRoot.c_str())) / "audio_captures" / stamp;
+#endif
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     bool ok = WriteWav(dir / "game.wav", s_capGame, s_capGamePos, s_capGameFull, rate) &&

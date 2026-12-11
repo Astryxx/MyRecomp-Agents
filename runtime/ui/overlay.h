@@ -10,7 +10,8 @@ void Overlay_Init(SDL_Window* window, ID3D11Device* device, ID3D11DeviceContext*
 // Window thread: forwards input to the overlay (F1 / Esc toggle it). True if the event was
 // consumed.
 bool Overlay_HandleEvent(const SDL_Event& e);
-// Render thread, once per presented frame, with the target (w x h) bound.
+// Render thread, once per presented frame, with the target (w x h) bound. When the overlay opens
+// or closes, ImGui gets a release of all mouse buttons (a press while it was closed has no release).
 void Overlay_Render(float w, float h);
 // Test aid: a BKR_UI_SHOT_OVERLAY / BKR_UI_SHOT_QUIT screenshot is due (the frame may be
 // drawn off screen).
@@ -23,3 +24,10 @@ bool Overlay_IsOpen();
 void Overlay_AskQuit();
 // HOME while the quit prompt is up: keep playing. Returns false when the prompt is not up.
 bool Overlay_KeepPlaying();
+
+#ifdef __ANDROID__
+struct SDL_Rect;
+// Android, window thread: true while a text field of the settings wants text, with the field in
+// window coordinates in area (input/text_entry.cpp then shows the on-screen keyboard).
+bool Overlay_WantsTextInput(SDL_Rect* area);
+#endif

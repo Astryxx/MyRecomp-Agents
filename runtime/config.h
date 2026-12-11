@@ -2,18 +2,26 @@
 #include <string>
 #include "input/bindings.h"
 
+// Android has other defaults for some settings: a phone has a fixed screen, a slower graphics
+// chip, and a touch screen instead of a keyboard and a mouse.
+#ifdef __ANDROID__
+inline constexpr bool kAndroidDefaults = true;
+#else
+inline constexpr bool kAndroidDefaults = false;
+#endif
+
 // User settings loaded from config.ini next to the executable (created with
 // defaults on first run). Command line options override them.
 struct Config
 {
     // [Video]
-    int internalScale = 0;       // 0 = Auto (window size, the default); else the EFB multiplier (1 = 640x528)
+    int internalScale = kAndroidDefaults ? 2 : 0;   // 0 = Auto (window size, the PC default); else the EFB multiplier (1 = 640x528)
     int msaa = 1;                // anti-aliasing samples: 1 (off), 2, 4, 8
     int frameRate = 30;          // 30 (as on a Wii), 60 or 120: the game's frame limiter target
     int windowWidth = 1280;
     int windowHeight = 720;
-    bool fullscreen = false;
-    bool vsync = false;
+    bool fullscreen = kAndroidDefaults;   // Android: always (the setting is not shown)
+    bool vsync = kAndroidDefaults;
     bool widescreen = true;
     bool ultrawide = false;      // wider windows than 16:9 show more at the sides, HUD kept at 16:9 (kernel/ultrawide.cpp)
     int fovPercent = 100;        // the game camera's field of view in percent of its own (kernel/fov.cpp)
@@ -33,6 +41,9 @@ struct Config
     int fpsSize = 100;           // counter size in percent (50..300) of the window-scaled text
     int menuSize = 100;          // F1 menu and overlay size in percent (50..200) of the automatic size
     bool startHint = true;       // "Press F1 for settings" for the first seconds of play
+    // [Video], Android only: the Vulkan driver that DXVK uses (android/gpu_driver.cpp)
+    std::string gpuDriver = "auto";  // "auto", "turnip" (included in the app) or "system" (the phone's own)
+    bool turnipSysmem = false;       // Turnip renders without its tile memory (TU_DEBUG=sysmem)
     // [System]
     int language = 1;                // Wii IPL.LNG: 0 ja, 1 en, 2 de, 3 fr, 4 es, 5 it, 6 nl
     bool pauseOnFocusLoss = false;   // freeze the game while the window is in the background
@@ -53,8 +64,14 @@ struct Config
     bool rumble = true;
     int mouseCameraSpeed = 100;      // percent: how far the camera turns for a mouse movement (input/mouse_camera.cpp)
     bool mouseCameraInvertY = false; // moving the mouse up tilts the camera the other way
-    // [WiiRemote]: real Wii Remotes over Bluetooth or a DolphinBar (input/wiimote_real.cpp)
-    bool realRemote = true;
+    // [Input], Android only: on-screen touch controls (input/touch_controls.cpp)
+    bool touchControls = kAndroidDefaults;
+    int touchOpacity = 60;           // percent, 10..100
+    int touchScale = 100;            // percent, 50..150
+    bool touchTapA = true;           // a short tap on a free part of the screen also presses A
+    // [WiiRemote]: real Wii Remotes over Bluetooth or a DolphinBar (input/wiimote_real.cpp).
+    // Android: off, because apps cannot use a Wii Remote over Bluetooth there.
+    bool realRemote = !kAndroidDefaults;
     bool sensorBarAbove = true;      // where the sensor bar sits: above or below the screen
     // [DSU]: motion controllers over the cemuhook protocol (input/dsu.cpp)
     bool dsuEnabled = false;

@@ -30,6 +30,10 @@
 #else
 #include <sys/utsname.h>
 #endif
+#ifdef __ANDROID__
+#include "android/device_info.h"
+#include <sys/stat.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -204,6 +208,23 @@ DWORD RegDword(HKEY root, const char* key, const char* value)
 }
 #endif
 
+#ifdef __ANDROID__
+// The line on the last failed run for system.txt (log.cpp keeps its logs until the next failed run)
+std::string FailedRunText()
+{
+    const std::string log = Log_FailedLogPath();
+    if (log.empty()) return "Last failed run: none on record\n";
+    std::string when = "?";
+    struct stat st{};
+    tm lt{};
+    char buf[32];
+    if (stat(log.c_str(), &st) == 0 && localtime_r(&st.st_mtime, &lt) && strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &lt))
+        when = buf;
+    return std::format("Last failed run: its logs are in failed_run/ (the log ended {}; report pending: {})\n", when,
+                       Log_PreviousRunFailed() ? "yes" : "no");
+}
+#endif
+
 std::string SystemText(const std::string& stamp, bool withSaves)
 {
     std::string s = std::format("MyRecomp - Agents {}\nReport made {}\n", (const char*)g_version, stamp);
@@ -226,13 +247,23 @@ std::string SystemText(const std::string& stamp, bool withSaves)
 #endif
     s += std::format("Logical processors: {}\nMemory: {} MB\n", SDL_GetNumLogicalCPUCores(), SDL_GetSystemRAM());
     s += std::format("Graphics card in use: {}\n", Video_AdapterName());
+#ifdef __ANDROID__
+    s += Android_DeviceSummary() + "\n";   // the phone, the chip and the GPU driver
+    s += FailedRunText();
+#endif
     s += std::format("Saves included: {}\n", withSaves ? "yes" : "no");
     s += "\nThe logs list every graphics card, the settings in use and what happened while the game ran.\n";
     return s;
 }
 
-void Write(bool includeSaves)
+// Writes the report and sets the status. out: the zip; error: the status sentence on failure.
+bool WriteReport(bool includeSaves, fs::path& out, std::string& error)
 {
+    auto fail = [&](const std::string& sentence) {
+        SetStatus(sentence);
+        error = sentence;
+        return false;
+    };
     time_t t = time(nullptr);
     tm lt{};
 #ifdef _WIN32
@@ -243,8 +274,12 @@ void Write(bool includeSaves)
     char stamp[32], human[32];
     strftime(stamp, sizeof(stamp), "%Y-%m-%d %H-%M-%S", &lt);
     strftime(human, sizeof(human), "%Y-%m-%d %H:%M:%S", &lt);
-    const fs::path root = Paths_Data();   // the log, and where reports go
-    const fs::path dir = root / "bug_reports";
+#ifdef __ANDROID__
+    // the drop folder, next to the logs; Host_SaveCopyAs takes a copy out of it
+    const fs::path dir = (Host_DropFolder().empty() ? Paths_Data() : Host_DropFolder()) / "bug_reports";
+#else
+    const fs::path dir = Paths_Data() / "bug_reports";
+#endif
     std::error_code ec;
     fs::create_directories(dir, ec);
     const fs::path path = dir / (std::string("MyRecompAgents bug report ") + stamp + ".zip");
@@ -257,15 +292,31 @@ void Write(bool includeSaves)
     if (!zip.Ok())
     {
         LOG_WARN("bug report: cannot write {}", U8Str(tmp));
-        SetStatus("The report could not be written: the game folder may be read-only.");
-        return;
+        return fail("The report could not be written: the game folder may be read-only.");
     }
     zip.SetTime(lt);
     zip.Add("system.txt", [&] { std::string s = SystemText(human, includeSaves); return std::vector<uint8_t>(s.begin(), s.end()); }());
     std::vector<uint8_t> data;
-    for (const char* name : { "MyRecompAgents.log", "MyRecompAgents.previous.log" })
-        if (ReadFile(root / name, data)) zip.Add(name, data);
+    // this session's log (Android: in the drop folder) and the previous session's, which log.cpp
+    // keeps next to it as <name>.previous.log
+    fs::path log = Log_FilePath();
+    if (log.empty()) log = Paths_Data() / "MyRecompAgents.log";
+    fs::path previous = log;
+    previous.replace_extension(".previous" + log.extension().string());
+    for (const fs::path& p : { log, previous })
+        if (ReadFile(p, data)) zip.Add(U8Str(p.filename()), data);
     if (ReadFile(fs::path(Config_Path()), data)) zip.Add("config.ini", data);
+#ifdef __ANDROID__
+    // DXVK's d3d11 and dxgi logs of this run and of the last run (main.cpp keeps them)
+    for (const fs::path& p : Android_DxvkLogFiles())
+        if (ReadFile(p, data)) zip.Add("dxvk/" + U8Str(p.filename()), data);
+    // the logs of the last run that ended with a fatal error or a crash, which later starts keep
+    // (log.cpp, android_app.cpp); none when no run failed
+    if (const fs::path failed = Log_FailedLogPath(); !failed.empty() && ReadFile(failed, data))
+        zip.Add("failed_run/" + U8Str(failed.filename()), data);
+    for (const fs::path& p : Android_DxvkFailedLogFiles())
+        if (ReadFile(p, data)) zip.Add("failed_run/dxvk/" + U8Str(p.filename()), data);
+#endif
     // this run's "Save the last 20 seconds of sound", if the player made one
     if (std::string cap = AudioOut_LastCapture(); !cap.empty()) AddFolder(zip, fs::path(cap), "sound_capture");
     int saves = 0;
@@ -274,20 +325,27 @@ void Write(bool includeSaves)
     {
         fs::remove(tmp, ec);
         LOG_WARN("bug report: writing {} failed", U8Str(tmp));
-        SetStatus("The report could not be written (is the disk full?).");
-        return;
+        return fail("The report could not be written (is the disk full?).");
     }
     fs::rename(tmp, path, ec);
     if (ec)
     {
+        const std::string why = ec.message();
         fs::remove(tmp, ec);
-        SetStatus("The report could not be written: " + ec.message());
-        return;
+        return fail("The report could not be written: " + why);
     }
     LOG_INFO("bug report: saved ({} save files)", saves);
+#ifdef __ANDROID__
+    // file managers cannot open the drop folder: the player saves a copy (Host_SaveCopyAs)
+    SetStatus(std::format("Made \"{}\". Save a copy of it, then send that file with a few words on what happened.", U8Str(path.filename())),
+              U8Str(path));
+#else
     SetStatus(std::format("Saved \"{}\" in the bug_reports folder. Send that file with a few words on what happened.",
                           U8Str(path.filename())),
               U8Str(path));
+#endif
+    out = path;
+    return true;
 }
 }   // namespace
 
@@ -296,10 +354,32 @@ bool BugReport_Start(bool includeSaves)
     if (s_busy.exchange(true)) return false;
     SetStatus("Writing the report...");
     std::thread([includeSaves] {
-        Write(includeSaves);
+        fs::path path;
+        std::string error;
+        WriteReport(includeSaves, path, error);
         s_busy = false;
     }).detach();
     return true;
+}
+
+bool BugReport_WriteNow(bool includeSaves, fs::path& out, std::string& error)
+{
+    out.clear();
+    error.clear();
+    // a report that BugReport_Start writes ends within seconds; wait up to 10 s for it
+    for (int i = 0; s_busy.exchange(true); i++)
+    {
+        if (i == 500)
+        {
+            error = "Another report is being written.";
+            return false;
+        }
+        SDL_Delay(20);
+    }
+    SetStatus("Writing the report...");
+    const bool ok = WriteReport(includeSaves, out, error);
+    s_busy = false;
+    return ok;
 }
 
 bool BugReport_Busy() { return s_busy; }

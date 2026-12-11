@@ -6,7 +6,14 @@
 //
 // Mouse. The mouse moves the pointer. Its buttons have bindings in the same way as keys, and
 // operate only in the window.
+//
+// Touch (Android). The on-screen controls (touch_controls.cpp) press Wii buttons, move the
+// Nunchuk stick and shake. A finger on a free part of the screen moves the pointer. SDL also
+// moves its mouse for touches, for the settings overlay: that mouse is not mouse input here.
 #include "dsu.h"
+#ifdef __ANDROID__
+#include "touch_controls.h"
+#endif
 #include "wiimote_real.h"
 #include "input.h"
 #include "../kernel/host.h"
@@ -274,6 +281,9 @@ void ReadKeyboardMouse(PadState& pad, PointerState& ptr)
     float mx = 0, my = 0;
     int ww = 0, wh = 0;
     SDL_GetMouseState(&mx, &my);   // relative to the focused window
+#ifdef __ANDROID__
+    if (TouchControls_MouseIsTouch()) win = nullptr;   // SDL's mouse follows a finger
+#endif
     if (win && SDL_GetWindowSize(win, &ww, &wh) && ww > 0 && wh > 0)
     {
         MousePos pt{ (int)mx, (int)my };
@@ -488,6 +498,25 @@ void Input_Poll()
         ReadKeyboardMouse(pad, ptr);
         PadState g{};
         if (Gamepad_Read(g)) Merge(pad, g);
+#ifdef __ANDROID__
+        // a gamepad in use hides the touch controls until the next touch
+        if (g.buttons || g.stickX || g.stickY || g.substickX || g.substickY || g.triggerL >= 64 || g.triggerR >= 64)
+            TouchControls_GamepadUsed();
+        TouchInput touch;
+        if (Video_HasFocus() && TouchControls_Read(touch))
+        {
+            Merge(pad, touch.pad);
+            if (touch.pointer)
+            {
+                // the same window-to-pointer conversion as for the mouse
+                float sx = 1, sy = 1;
+                Ultrawide_PointerScale(sx, sy);
+                s_ptrX = (touch.u * 2.0f - 1.0f) * sx;
+                s_ptrY = (touch.v * 2.0f - 1.0f) * sy;
+                PointerUsed();
+            }
+        }
+#endif
         // the simulated test remote works in the background too, so tests can run while the
         // PC is used for something else
         static const bool fakeRemote = getenv("BKR_FAKE_WIIMOTE") != nullptr;

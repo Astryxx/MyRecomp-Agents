@@ -1,0 +1,4 @@
+// The Android Gradle Plugin of SDL 3.4.16's Android project template
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

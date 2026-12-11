@@ -25,8 +25,16 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+#ifdef __ANDROID__
+#include "../android/device_info.h"
+#include "../android/gpu_driver.h"
+#include <imgui_internal.h>   // touch scrolling: ClearActiveID, the scroll bar's ID
+#include <cstring>
+#include <filesystem>
+#endif
 
 #include <algorithm>
+#include <cmath>
 #include <atomic>
 #include <mutex>
 #include <format>
@@ -50,8 +58,12 @@ void ApplyLive()
     g_videoConfig.internalScale = g_config.internalScale;   // the renderer rebuilds between frames
     g_videoConfig.msaa = g_config.msaa;
     g_asyncShaders = g_config.asyncShaders;
+#ifndef __ANDROID__
+    // Android ignores both, and they push SDL events while the render thread holds the present
+    // lock, which can delay the app's background handling
     Video_SetFullscreen(g_config.fullscreen);
     Video_SetWindowSize(g_config.windowWidth, g_config.windowHeight);
+#endif
     Renderer_ResetSamplers();      // anisotropy
     Dsu_Apply();                   // DSU server / slot / on-off
     RealRemote_Apply();            // real Wii Remote on-off
@@ -68,7 +80,7 @@ void Changed(SettingsHost host, bool needsRestart)
 }
 
 // Opens a folder in the file manager, creating it first (a texture folder may not exist yet).
-void OpenFolder(const std::filesystem::path& dir)
+[[maybe_unused]] void OpenFolder(const std::filesystem::path& dir)
 {
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
@@ -81,6 +93,17 @@ void Help(const char* text)
 {
     if (ImGui::IsItemHovered() || ImGui::IsItemFocused()) s_help = text;
 }
+
+// An entry of a drop-down list. Android: as high as a button, so that a finger can hit it.
+bool Pick(const char* label, bool selected)
+{
+#ifdef __ANDROID__
+    return ImGui::Selectable(label, selected, 0, ImVec2(0, ImGui::GetFrameHeight()));
+#else
+    return ImGui::Selectable(label, selected);
+#endif
+}
+
 
 const char* RestartTag(SettingsHost host, bool needsRestart)
 {
@@ -109,7 +132,7 @@ bool Combo(SettingsHost host, const char* label, T& value, const T* values, cons
     if (ImGui::BeginCombo(l.c_str(), names[cur]))
     {
         for (int i = 0; i < count; i++)
-            if (ImGui::Selectable(names[i], i == cur) && i != cur)
+            if (Pick(names[i], i == cur) && i != cur)
             {
                 value = values[i];
                 changed = true;
@@ -120,12 +143,52 @@ bool Combo(SettingsHost host, const char* label, T& value, const T* values, cons
     return changed;   // the caller saves (Changed) once the new value is in g_config
 }
 
+#ifdef __ANDROID__
+// Android: the GPU driver loads once, at the start of the app and before the launcher's window
+// (android/gpu_driver.cpp). A change applies at the next start of the app, also when the launcher
+// makes it, so these settings always show the restart mark and the restart message.
+void ChangedNeedsAppStart()
+{
+    Config_Save();
+    s_askRestart = true;
+}
+
+void GpuDriverSection(SettingsHost host)
+{
+    Config& c = g_config;
+    const std::string restart = TR(" (restart)");
+    const std::string drivers[] = { "auto", "turnip", "system" };
+    const char* driverNames[] = { TR("Automatic"), TR("Turnip (included)"), TR("Phone's driver") };
+    if (Combo(host, (TR("GPU driver") + restart).c_str(), c.gpuDriver, drivers, driverNames, 3, false,
+              TR("The Vulkan driver that draws the game. Automatic uses the phone's own driver if it has all that the game "
+                 "needs. Otherwise it uses Turnip, an open driver for Adreno GPUs that comes with the app.")))
+        ChangedNeedsAppStart();
+    ImGui::BeginDisabled(c.gpuDriver == "system");
+    if (ImGui::Checkbox((TR("Turnip: render in system memory") + restart).c_str(), &c.turnipSysmem)) ChangedNeedsAppStart();
+    Help(TR("Slower, but can fix broken pictures on some Adreno GPUs."));
+    ImGui::EndDisabled();
+    // the driver that the app uses now
+    const GpuDriverInfo& info = GpuDriver_Info();
+    if (info.name.empty()) return;
+    const char* name = info.name.starts_with("Turnip") ? TR("Turnip (included)")
+                     : info.name == "System driver"    ? TR("Phone's driver")
+                                                       : info.name.c_str();
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled(TR("Driver in use: %s"), name);
+    ImGui::TextDisabled("%s, %s", info.device.c_str(), info.version.c_str());
+    if (!info.problem.empty()) ImGui::TextColored(ImVec4(1.0f, 0.62f, 0.35f, 1.0f), "%s", info.problem.c_str());
+    ImGui::PopTextWrapPos();
+}
+#endif
+
 void VideoTab(SettingsHost host)
 {
     Config& c = g_config;
     ImGui::SeparatorText(TR("Display"));
+#ifndef __ANDROID__   // Android: always fullscreen
     Check(host, TR("Fullscreen"), c.fullscreen, false, TR("Fills the screen without a window border. F11 and Alt+Enter "
                                                           "change this setting during play."));
+#endif
     Check(host, "VSync", c.vsync, false, TR("Synchronizes the picture with the monitor to prevent tearing. The game does not "
                                             "need it for its speed."));
     Check(host, TR("Widescreen (16:9)"), c.widescreen, true, TR("Shows a 16:9 picture, as the widescreen setting of the Wii. "
@@ -152,6 +215,7 @@ void VideoTab(SettingsHost host)
         ImGui::SameLine();
         ImGui::TextDisabled("%s", TR("(European disc only)"));
     }
+#ifndef __ANDROID__   // Android: no window
     static const int sizes[][2] = { { 1280, 720 }, { 1600, 900 }, { 1920, 1080 }, { 2560, 1440 }, { 3840, 2160 } };
     int sizeIdx = 0;
     const int sizeIds[] = { 0, 1, 2, 3, 4 };
@@ -164,6 +228,7 @@ void VideoTab(SettingsHost host)
         c.windowHeight = sizes[sizeIdx][1];
         Changed(host, false);
     }
+#endif
 
     ImGui::SeparatorText(TR("Rendering"));
     const int scales[] = { 0, 1, 2, 3, 4, 5, 6 };
@@ -209,6 +274,7 @@ void VideoTab(SettingsHost host)
           TR("Blends each line with the lines above and below, as the Wii does. If it is off, the picture is sharper."));
     Check(host, TR("Graphics on a second CPU core"), c.gpuThread, true, TR("Uses a separate CPU thread for graphics, as the dual core "
                                                                            "mode of Dolphin. Keep this setting on."));
+#ifndef __ANDROID__   // Android: one graphics chip, but a choice of driver
     {
         const int gpus[] = { 0, 1 };
         const char* gpuNames[] = { TR("High performance"), TR("Power saving") };
@@ -221,8 +287,12 @@ void VideoTab(SettingsHost host)
             Changed(host, true);
         }
     }
+#else
+    GpuDriverSection(host);
+#endif
     Check(host, TR("HD texture packs"), c.texturePack, true,
           TR("Uses texture packs for Dolphin. Put them in textures/<game ID> (for example R6QE69) in the data folder, or in the Load/Textures folder of Dolphin."));
+#ifndef __ANDROID__   // Android: no file manager can open the app's own folders
     if (ImGui::Button(TR("Open texture pack folder"))) OpenFolder(HiRes_PackFolder());
     Help(TR("Opens the folder for texture packs. If the folder does not exist, the program makes it. Packs for Dolphin work "
             "without changes. Restart the game after you add a pack."));
@@ -238,6 +308,7 @@ void VideoTab(SettingsHost host)
             if (ImGui::Button(TR("Open dump folder"))) OpenFolder(HiRes_DumpFolder());
         }
     }
+#endif
 
     ImGui::SeparatorText(TR("Frame-rate counter"));
     Check(host, TR("Show frame rate"), c.showFps, false,
@@ -267,7 +338,7 @@ void BindingsChanged(SettingsHost host)
     Changed(host, false);
 }
 
-void WiiRemoteSection(SettingsHost host)
+[[maybe_unused]] void WiiRemoteSection(SettingsHost host)
 {
     Config& c = g_config;
     ImGui::SeparatorText(TR("Wii Remote"));
@@ -359,12 +430,43 @@ void DsuSection(SettingsHost host)
     if (c.dsuEnabled) ImGui::TextDisabled("%s", Dsu_Status().c_str());
 }
 
+#ifdef __ANDROID__
+// Android: the on-screen controls (input/touch_controls.cpp)
+void TouchSection(SettingsHost host)
+{
+    Config& c = g_config;
+    ImGui::SeparatorText(TR("Touch controls"));
+    Check(host, TR("Show the touch controls"), c.touchControls, false,
+          TR("Shows a stick and the buttons of the Wii Remote and the Nunchuk on the screen. They hide while you use a "
+             "gamepad. Touch the screen to show them again. If they are off, Back opens these settings."));
+    ImGui::BeginDisabled(!c.touchControls);
+    Check(host, TR("Tap to press A"), c.touchTapA, false,
+          TR("A short tap where there is no button moves the pointer there and presses A, as a click does. If this setting "
+             "is off, a tap only moves the pointer."));
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10);
+    ImGui::SliderInt(TR("Opacity"), &c.touchOpacity, 10, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
+    Help(TR("How much the controls cover the game. A lower value shows more of the game."));
+    if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10);
+    ImGui::SliderInt(TR("Size##touch"), &c.touchScale, 50, 150, "%d%%", ImGuiSliderFlags_AlwaysClamp);
+    Help(TR("The size of the controls. At 100%, the A button is about 17 mm wide. A small screen makes them smaller."));
+    if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
+    ImGui::EndDisabled();
+    ImGui::TextWrapped("%s", TR("Touch the screen where there is no button to move the pointer there. The gear button opens "
+                                "these settings. Shake shakes the Wii Remote."));
+}
+#endif
+
 void InputTab(SettingsHost host)
 {
     Config& c = g_config;
+#ifdef __ANDROID__
+    TouchSection(host);
+#endif
     ImGui::SeparatorText(TR("Controller"));
     Check(host, TR("Rumble"), c.rumble, false, TR("Vibrate the controller where the Wii Remote would rumble."));
     ImGui::TextDisabled("%s", TR("Left stick: move the Sim. Right stick: the pointer. Both stick clicks: these settings."));
+#ifndef __ANDROID__   // Android: no mouse camera, and no Wii Remote over Bluetooth
     ImGui::SeparatorText(TR("Mouse camera"));
     ImGui::TextWrapped("%s", TR("To turn the camera, hold the middle mouse button (\"Turn camera\" in Buttons below) and move the "
                           "mouse. The pointer does not move. A click without a movement centers the camera (Nunchuk C). The "
@@ -375,6 +477,7 @@ void InputTab(SettingsHost host)
     if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
     Check(host, TR("Invert up and down"), c.mouseCameraInvertY, false, TR("Moving the mouse up tilts the camera the other way."));
     WiiRemoteSection(host);
+#endif
     DsuSection(host);
 
     if (s_keyCapture >= 0)
@@ -402,6 +505,49 @@ void InputTab(SettingsHost host)
     }
 
     ImGui::SeparatorText(TR("Buttons"));
+#ifdef __ANDROID__
+    // Android: the gamepad buttons only (no keyboard or mouse column), sized for fingers
+    if (ImGui::BeginTable("bindings", 2, ImGuiTableFlags_SizingStretchProp))
+    {
+        ImGui::TableSetupColumn(TR("Wii"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 9);
+        ImGui::TableSetupColumn(TR("Gamepad"));
+        ImGui::TableHeadersRow();
+        for (int i = 0; i < kControlCount; i++)
+        {
+            if (i == kCameraDragControl) continue;   // keyboard and mouse only
+            ImGui::PushID(i);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(TR(kControls[i].label));
+            ImGui::TableNextColumn();
+            std::string pad = Binding_Pad(i);
+            int cur = kPadButtonCount - 1;
+            for (int b = 0; b < kPadButtonCount; b++)
+                if (Host_StrICmp(pad.c_str(), kPadButtons[b]) == 0) cur = b;
+            ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * 14));
+            if (ImGui::BeginCombo("##pad", TR(kPadButtonLabels[cur])))
+            {
+                for (int b = 0; b < kPadButtonCount; b++)
+                    if (Pick(TR(kPadButtonLabels[b]), b == cur))
+                    {
+                        c.padBind[i] = kPadButtons[b];
+                        BindingsChanged(host);
+                    }
+                ImGui::EndCombo();
+            }
+            Help(TR("Gamepad button for this Wii button, by position (A is the bottom face button)."));
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (ImGui::Button(TR("Restore default buttons")))
+    {
+        for (int i = 0; i < kControlCount; i++) c.padBind[i].clear(), c.keyBind[i].clear();
+        BindingsChanged(host);
+    }
+    return;
+#endif
     if (ImGui::BeginTable("bindings", 3, ImGuiTableFlags_SizingStretchProp))
     {
         ImGui::TableSetupColumn(TR("Wii"), ImGuiTableColumnFlags_WidthFixed, 110);
@@ -487,12 +633,12 @@ void AudioTab(SettingsHost host)
         if (ImGui::BeginCombo(TR("Output device"), preview.c_str()))
         {
             if (!listOpen) devices = AudioOut_ListDevices(), listOpen = true;
-            if (ImGui::Selectable(TR("System default"), c.audioDevice.empty()) && !c.audioDevice.empty())
+            if (Pick(TR("System default"), c.audioDevice.empty()) && !c.audioDevice.empty())
                 c.audioDevice.clear(), changed = true;
             for (size_t i = 0; i < devices.size(); i++)
             {
                 ImGui::PushID((int)i);   // two devices can have the same name
-                if (ImGui::Selectable(devices[i].c_str(), devices[i] == c.audioDevice) && devices[i] != c.audioDevice)
+                if (Pick(devices[i].c_str(), devices[i] == c.audioDevice) && devices[i] != c.audioDevice)
                     c.audioDevice = devices[i], changed = true;
                 ImGui::PopID();
             }
@@ -522,7 +668,9 @@ void AudioTab(SettingsHost host)
         if (!last.empty())
         {
             ImGui::TextWrapped(TR("Saved to %s"), last.c_str());
+#ifndef __ANDROID__   // Android: no file manager can open the app's own folders
             if (ImGui::Button(TR("Open folder"))) SDL_OpenURL(("file:///" + last).c_str());
+#endif
         }
     }
 }
@@ -538,7 +686,7 @@ std::string s_confirmExport;   // Dolphin user folder waiting for its answer
 std::vector<DolphinUser> s_dolphins;
 bool s_dolphinsScanned = false;
 
-void SaveDataSection(SettingsHost host)
+[[maybe_unused]] void SaveDataSection(SettingsHost host)
 {
     ImGui::SeparatorText(TR("Save data"));
     if (!s_dolphinsScanned) s_dolphins = SaveTransfer_FindDolphin(), s_dolphinsScanned = true;
@@ -598,13 +746,16 @@ void SaveDataSection(SettingsHost host)
     {
         ImGui::TextUnformatted(TR("Replace your saves with the ones in:"));
         ImGui::TextDisabled("%s", s_confirmImport.c_str());
-        ImGui::TextUnformatted(host == SettingsHost::InGame ? TR("The program first makes a backup of your current saves. "
-                                                                 "Then the game restarts.")
-                                                            : TR("The program makes a backup of your current saves when the "
-                                                                 "game starts."));
+        // in game, the import needs a new start: a restart, or (Android) the player opens the app again
+        const bool restart = host == SettingsHost::InGame && Host_CanRestart();
+        ImGui::TextUnformatted(host != SettingsHost::InGame ? TR("The program makes a backup of your current saves when the "
+                                                                 "game starts.")
+                               : restart ? TR("The program first makes a backup of your current saves. Then the game restarts.")
+                                         : TR("Close the app and open it again to import the saves. The program first makes a "
+                                              "backup of your current saves."));
         if (ImGui::Button(TR("Import")))
         {
-            if (SaveTransfer_StageImport(s_confirmImport, s_saveMessage) && host == SettingsHost::InGame) s_restartRequested = true;
+            if (SaveTransfer_StageImport(s_confirmImport, s_saveMessage) && restart) s_restartRequested = true;
             s_confirmImport.clear();
             ImGui::CloseCurrentPopup();
         }
@@ -655,14 +806,23 @@ void UpdateInstallControls(SettingsHost host, bool banner)
         if (in.state == InstallState::Failed) ImGui::TextColored(red, "%s", in.message.c_str());
         else if (!in.message.empty()) ImGui::TextDisabled("%s", in.message.c_str());
         if (Update_Get().state != UpdateState::Available) break;
-        if (ImGui::Button(TR("Download and install"))) Update_Download();
-        tip(TR("Downloads the new version from GitHub and checks it. The program installs it at the next start. Your "
-               "settings, saves and installed game do not change. The launcher then builds the game again for the new "
-               "version."));
-        ImGui::SameLine();
-        if (ImGui::Button(TR("Open the download page"))) Update_OpenPage();
+        if (Update_CanInstall())   // Android: the player installs the new APK
+        {
+            if (ImGui::Button(TR("Download and install"))) Update_Download();
+            tip(TR("Downloads the new version from GitHub and checks it. The program installs it at the next start. Your "
+                   "settings, saves and installed game do not change. The launcher then builds the game again for the new "
+                   "version."));
+            ImGui::SameLine();
+        }
+        // Android: the web browser opens through Java, so the call goes to a plain thread
+        if (ImGui::Button(TR("Open the download page"))) Host_RunOnPlainThread([] { Update_OpenPage(); });
+#ifdef __ANDROID__
+        tip(TR("Opens the release on GitHub in your web browser. Install the new APK over this app. Then build the game "
+               "code again with the PC version of the same release."));
+#else
         tip(TR("Opens the release on GitHub in your web browser. You can read the changes there. To update without the "
                "updater, download the zip file and extract it over this folder."));
+#endif
         break;
     case InstallState::Downloading:
     {
@@ -681,6 +841,7 @@ void UpdateInstallControls(SettingsHost host, bool banner)
         break;
     case InstallState::Ready:
         ImGui::TextColored(green, "%s", in.message.c_str());
+        if (!Update_CanInstall() || !Host_CanRestart()) break;   // the install needs a restart
         if (ImGui::Button(TR("Restart and install")))
         {
             if (host == SettingsHost::InGame) ImGui::OpenPopup(TR("Install the update?"));
@@ -709,7 +870,7 @@ void UpdateInstallControls(SettingsHost host, bool banner)
     }
 }
 
-void UpdatesSection(SettingsHost host)
+[[maybe_unused]] void UpdatesSection(SettingsHost host)   // Android: not shown (System tab)
 {
     Config& c = g_config;
     ImGui::SeparatorText(TR("Updates"));
@@ -802,6 +963,112 @@ void EnhancementsTab(SettingsHost host)
     if (host == SettingsHost::InGame && c.travelStoryPlaces) TravelControls();
 }
 
+#ifdef __ANDROID__
+// Settings > System > License notices: licenses/NOTICES.txt in the app folder (the APK's assets,
+// which kernel/android_app.cpp copies next to Host_ExePath()). The window wraps the text to its
+// width one time for each width and draws only the visible lines, because the file is large.
+struct NoticesText
+{
+    std::string text;
+    std::vector<std::pair<uint32_t, uint32_t>> lines;   // [begin, end) in text, after wrapping
+    float width = 0.0f, size = 0.0f;                     // the wrap width and font size of lines
+};
+NoticesText s_notices;
+
+void LoadNotices()
+{
+    s_notices = {};
+    const std::filesystem::path path = Host_ExePath().parent_path() / "licenses" / "NOTICES.txt";
+    std::string raw;
+    if (FILE* f = Host_Open(path, "rb"))
+    {
+        char buf[16384];
+        for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;) raw.append(buf, n);
+        fclose(f);
+    }
+    if (raw.empty())
+    {
+        LOG_WARN("ui: no license notices at {}", path.string());
+        s_notices.text = TRF("The license notices are missing: {0}", { path.string() });
+        return;
+    }
+    // no carriage returns, and tabs as spaces (ImGui draws neither)
+    s_notices.text.reserve(raw.size());
+    for (char ch : raw)
+        if (ch == '\t') s_notices.text += "    ";
+        else if (ch != '\r') s_notices.text += ch;
+}
+
+void WrapNotices(float width, float size)
+{
+    NoticesText& n = s_notices;
+    n.lines.clear();
+    n.width = width;
+    n.size = size;
+    ImFont* font = ImGui::GetFont();
+    const char* base = n.text.data();
+    const char* end = base + n.text.size();
+    for (const char* p = base;;)
+    {
+        const char* eol = (const char*)memchr(p, '\n', (size_t)(end - p));
+        if (!eol) eol = end;
+        const char* s = p;
+        do
+        {
+            const char* brk = s < eol ? font->CalcWordWrapPosition(size, s, eol, width) : eol;
+            if (brk <= s && s < eol)
+            {
+                // a word wider than the window: at least one character on the line
+                brk = s + 1;
+                while (brk < eol && ((unsigned char)*brk & 0xC0) == 0x80) brk++;
+            }
+            n.lines.emplace_back((uint32_t)(s - base), (uint32_t)(brk - base));
+            s = brk;
+            while (s < eol && *s == ' ') s++;   // the spaces at a break
+        } while (s < eol);
+        if (eol == end) break;
+        p = eol + 1;
+    }
+}
+
+void LicenseNotices()
+{
+    // the window's title is the button's label, with an ID of its own
+    const std::string title = std::string(TR("License notices")) + "###licenseNotices";
+    if (ImGui::Button(TR("License notices")))
+    {
+        LoadNotices();
+        ImGui::OpenPopup(title.c_str());
+    }
+    Help(TR("Shows the licenses of the open source software in this app."));
+    // most of the screen, away from a camera cut-out at the sides
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(vp->Size.x * 0.86f, vp->Size.y * 0.9f), ImGuiCond_Always);
+    if (ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
+    {
+        ImGui::BeginChild("text", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_Borders);
+        const float width = std::max(ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * 4);
+        if (width != s_notices.width || ImGui::GetFontSize() != s_notices.size) WrapNotices(width, ImGui::GetFontSize());
+        ImGuiListClipper clipper;
+        clipper.Begin((int)s_notices.lines.size(), ImGui::GetTextLineHeightWithSpacing());
+        while (clipper.Step())
+            for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
+            {
+                const auto& line = s_notices.lines[(size_t)i];
+                ImGui::TextUnformatted(s_notices.text.data() + line.first, s_notices.text.data() + line.second);
+            }
+        ImGui::EndChild();
+        if (ImGui::Button(TR("Close"), ImVec2(ImGui::GetFontSize() * 6, 0)))
+        {
+            ImGui::CloseCurrentPopup();
+            s_notices = {};   // the text is large: free it
+        }
+        ImGui::EndPopup();
+    }
+}
+#endif
+
 void SystemTab(SettingsHost host)
 {
     Config& c = g_config;
@@ -838,19 +1105,34 @@ void SystemTab(SettingsHost host)
         ImGui::BeginDisabled(BugReport_Busy());
         if (ImGui::Button(TR("Make a bug report"))) BugReport_Start(withSaves);
         ImGui::EndDisabled();
+#ifdef __ANDROID__
+        Help(TR("Makes a zip file with the logs of the last two sessions, your settings and details about this device. Then "
+                "Android asks where to save a copy. Send that file with a short description of the problem."));
+#else
         Help(TR("Makes a zip file in the bug_reports folder. It contains the logs of the last two sessions, your settings, "
                 "and the processor, memory and graphics card of your PC. Send it with a short description of the problem. "
                 "The logs and settings contain folder names of your PC."));
+#endif
         ImGui::SameLine();
         ImGui::Checkbox(TR("Include my saves"), &withSaves);
         Help(TR("Adds the save slot you played last, for problems in a particular place of the game."));
+#ifdef __ANDROID__
+        // Android: the report leaves the device through the save dialog, because file managers
+        // cannot open the folder that it is in
+        SettingsUI_BugReportCopy(false);
+#else
         std::string path, status = BugReport_Status(&path);
         if (!status.empty())
         {
             ImGui::TextWrapped("%s", status.c_str());
             if (!path.empty() && ImGui::Button(TR("Open bug_reports folder"))) OpenFolder(std::filesystem::path(std::u8string(path.begin(), path.end())).parent_path());
         }
+#endif
     }
+#ifdef __ANDROID__
+    ImGui::SeparatorText(TR("This device"));
+    SettingsUI_DrawDeviceSummary();
+#endif
 
     ImGui::SeparatorText(TR("Interface"));
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14);
@@ -858,6 +1140,34 @@ void SystemTab(SettingsHost host)
     Help(TR("The size of this menu and the other overlays. 100% is the automatic size for the window. This applies when you "
             "release the slider."));
     if (ImGui::IsItemDeactivatedAfterEdit()) Changed(host, false);
+#ifdef __ANDROID__
+    Check(host, TR("Show the settings hint at start"), c.startHint, false,
+          TR("Shows at the start of the game that the gear button opens this menu. The hint does not appear again after you "
+             "open the menu."));
+    // no Updates section: the update check does not work on Android (no HTTP client)
+    LicenseNotices();
+    // Android: the saves and the data folder are in the app's own storage, which other apps
+    // cannot open (so no save import or export). The exchange folder (Host_DropFolder) is on the
+    // shared storage, but on Android 13 and later only a PC over USB can open it, not the file
+    // managers of the device. The launcher's file pickers take files from any folder.
+    ImGui::Spacing();
+    ImGui::SeparatorText(TR("Exchange folder"));
+    ImGui::TextWrapped("%s", Host_DropFolder().string().c_str());
+    ImGui::TextWrapped("%s", TR("The game writes its logs and bug reports to this folder. It also finds disc images and game "
+                                "code files here. Most file managers on this device cannot open it, but a PC with a USB "
+                                "cable can."));
+    ImGui::TextWrapped("%s", TR("In the launcher, Install from disc image... and Import game code... take files from any "
+                                "folder, for example Download. You do not need a PC or a USB cable."));
+    ImGui::Spacing();
+    ImGui::SeparatorText(TR("Data folder"));
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s (%s)", Paths_Data().string().c_str(), TR("in the app's storage"));
+    ImGui::TextDisabled("%s", TR("This folder contains the settings, the saves, the installed game and the game code. Other "
+                                 "apps cannot open it. Android deletes it when you uninstall the app, and your saves with it."));
+    ImGui::TextDisabled(TR("Settings file: %s"), Config_Path().c_str());
+    ImGui::PopTextWrapPos();
+    return;
+#endif
     Check(host, TR("Show \"Press F1\" hint at start"), c.startHint, false,
           TR("Shows at the start of the game that F1, or a click of the two sticks, opens this menu. The hint does not "
              "appear again after you open the menu."));
@@ -879,7 +1189,11 @@ void SystemTab(SettingsHost host)
 void SettingsUI_Draw(SettingsHost host)
 {
     s_help = nullptr;
+#ifdef __ANDROID__
+    float helpH = ImGui::GetTextLineHeightWithSpacing() * 2;   // a small screen: more room for the page
+#else
     float helpH = ImGui::GetTextLineHeightWithSpacing() * 3;
+#endif
     if (ImGui::BeginTabBar("settings"))
     {
         struct Tab { const char* name; void (*draw)(SettingsHost); };
@@ -905,6 +1219,9 @@ void SettingsUI_Draw(SettingsHost host)
     }
     ImGui::Separator();
     ImGui::TextWrapped("%s", s_help ? s_help : "");
+#ifdef __ANDROID__
+    SettingsUI_TouchScroll();   // the page and the open drop-down list
+#endif
 
     if (s_askRestart)
     {
@@ -914,6 +1231,17 @@ void SettingsUI_Draw(SettingsHost host)
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(TR("Restart needed"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
+        if (!Host_CanRestart())
+        {
+            // Android: an app cannot start its own process again; the player closes it and opens it again
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::min(ImGui::GetFontSize() * 24, ImGui::GetMainViewport()->Size.x * 0.7f));
+            ImGui::TextUnformatted(TR("This setting needs a restart. Close the app and open it again to apply it."));
+            ImGui::PopTextWrapPos();
+            ImGui::Spacing();
+            if (ImGui::Button(TR("OK"), ImVec2(ImGui::GetFontSize() * 6, 0))) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+            return;
+        }
         ImGui::Text("%s", TR("This setting needs a restart. Restart the game?"));
         ImGui::TextDisabled("%s", TR("You keep the progress of your last save. You lose the progress after it."));
         ImGui::Spacing();
@@ -955,6 +1283,262 @@ void SettingsUI_DrawVersion()
     ImGui::TextDisabled("%s", g_version);
 }
 
+#ifdef __ANDROID__
+// Android: Noto Sans JP from the fonts folder next to the program (the app copies the files of the
+// APK there) supplies the Latin and the Japanese letters. The system fonts are not used.
+void SettingsUI_LoadFont()
+{
+    ImFontAtlas* fonts = ImGui::GetIO().Fonts;
+    const std::filesystem::path path = Paths_Exe() / "fonts" / "NotoSansJP-Regular.otf";
+    const std::string u8 = (const char*)path.u8string().c_str();
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(path, ec) && fonts->AddFontFromFileTTF(u8.c_str(), 18.0f))
+    {
+        LOG_INFO("ui: font {}", u8);
+        return;
+    }
+    LOG_WARN("ui: {} not found; the built-in font has no Japanese letters", u8);
+    fonts->AddFontDefault();
+}
+
+// A finger that drags up or down scrolls the window under it, as in other apps. ImGui itself
+// scrolls only with the wheel and the scroll bar. The window is the one under the finger when it
+// touches, or the nearest window round it that can scroll. An open drop-down list scrolls by
+// itself and not the page below it. When the drag is mostly vertical, the item under the finger
+// lets go, so a button or a list entry does not operate when the finger lifts.
+void SettingsUI_TouchScroll()
+{
+    static int s_frame = -1;          // one time each frame, also if the launcher calls it too
+    static ImGuiID s_window = 0;      // the window that this press scrolls
+    static bool s_scrolling = false;
+    ImGuiContext& g = *ImGui::GetCurrentContext();
+    if (g.FrameCount == s_frame) return;
+    s_frame = g.FrameCount;
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+    {
+        s_scrolling = false;
+        s_window = 0;
+        for (ImGuiWindow* w = g.HoveredWindow; w; w = (w->Flags & ImGuiWindowFlags_Popup) ? nullptr : w->ParentWindow)
+            if (w->ScrollMax.y > 0.0f)
+            {
+                // a press on the scroll bar moves the bar
+                if (g.ActiveId != ImGui::GetWindowScrollbarID(w, ImGuiAxis_Y)) s_window = w->ID;
+                break;
+            }
+    }
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    {
+        s_window = 0;
+        s_scrolling = false;
+        return;
+    }
+    ImGuiWindow* w = s_window ? ImGui::FindWindowByID(s_window) : nullptr;
+    if (!w) return;
+    const ImVec2 d = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.0f);
+    if (!s_scrolling && std::fabs(d.y) > ImGui::GetFontSize() * 0.6f && std::fabs(d.y) > std::fabs(d.x)) s_scrolling = true;
+    if (!s_scrolling) return;
+    ImGui::SetScrollY(w, w->Scroll.y - g.IO.MouseDelta.y);
+    if (g.ActiveId != 0) ImGui::ClearActiveID();
+}
+
+namespace
+{
+std::string s_copyFor;       // the report of the last save dialog
+std::string s_copyOffered;   // the last report whose save dialog opened by itself
+
+// Opens Android's "save as" dialog for the report (host.h copies the file after the answer)
+void SaveReportCopy(const std::string& path)
+{
+    s_copyFor = path;
+    const std::filesystem::path file(path);   // UTF-8 on Android
+    const std::string name = file.filename().string();
+    LOG_INFO("bug report: save dialog for {}", name);
+    // the dialog opens through Java, so the call goes to a plain thread (in game, the settings
+    // draw on the render thread)
+    Host_RunOnPlainThread([&] { Host_SaveCopyAs(file, name); });
+}
+}   // namespace
+
+void SettingsUI_BugReportCopy(bool sameLine)
+{
+    const ImVec4 red(1.0f, 0.45f, 0.4f, 1.0f), green(0.45f, 0.85f, 0.6f, 1.0f);
+    std::string path;
+    const std::string status = BugReport_Status(&path);
+    const bool busy = BugReport_Busy();
+    const bool ready = !busy && !path.empty();   // a report is written
+    SaveCopyInfo copy = Host_SaveCopyGet();
+    auto dialogOpen = [&] { return copy.state == SaveCopyState::Waiting || copy.state == SaveCopyState::Copying; };
+    if (ready && path != s_copyOffered && !dialogOpen())
+    {
+        s_copyOffered = path;
+        SaveReportCopy(path);
+        copy = Host_SaveCopyGet();
+    }
+    // a saved copy reports the failed run, if there was one: the launcher stops asking for a report
+    static std::string s_reportedFor;
+    if (ready && s_copyFor == path && copy.state == SaveCopyState::Done && s_reportedFor != path)
+    {
+        s_reportedFor = path;
+        Log_FailedRunReported();
+    }
+    if (ready)
+    {
+        if (sameLine) ImGui::SameLine();
+        ImGui::BeginDisabled(dialogOpen());
+        if (ImGui::Button(TR("Save a copy...")))
+        {
+            SaveReportCopy(path);
+            copy = Host_SaveCopyGet();
+        }
+        ImGui::EndDisabled();
+        Help(TR("Opens Android's save dialog. Save the bug report to a folder that you can open, for example Download. "
+                "Then send the file."));
+    }
+    const std::string fileName = std::filesystem::path(path).filename().string();
+    ImGui::PushTextWrapPos(0.0f);
+    if (busy)
+        ImGui::TextDisabled("%s", TR("Writing the bug report..."));
+    else if (path.empty())
+    {
+        if (!status.empty()) ImGui::TextColored(red, "%s", status.c_str());   // the report failed, and the text says why
+    }
+    else if (s_copyFor != path)
+        ImGui::TextUnformatted(TRF("Bug report ready: {0}", { fileName }).c_str());
+    else
+        switch (copy.state)
+        {
+        case SaveCopyState::Idle: ImGui::TextUnformatted(TRF("Bug report ready: {0}", { fileName }).c_str()); break;
+        case SaveCopyState::Waiting: ImGui::TextDisabled("%s", TR("Waiting for the save dialog...")); break;
+        case SaveCopyState::Copying: ImGui::TextDisabled("%s", TR("Saving the copy...")); break;
+        case SaveCopyState::Done:
+            ImGui::TextColored(green, "%s", TRF("Saved: {0}", { copy.name.empty() ? fileName : copy.name }).c_str());
+            ImGui::TextDisabled("%s", TR("Send this file with a few words about the problem."));
+            break;
+        case SaveCopyState::Failed: ImGui::TextColored(red, "%s", TRF("Saving failed: {0}", { copy.error }).c_str()); break;
+        case SaveCopyState::Cancelled:
+            ImGui::TextDisabled("%s", TR("Not saved. Tap Save a copy... to save the bug report."));
+            break;
+        }
+    ImGui::PopTextWrapPos();
+}
+
+bool SettingsUI_PickFile(SDL_Window* window, std::string& out)
+{
+    out.clear();
+    // On the heap: when the wait gives up, a late answer still writes to valid memory (it then
+    // stays allocated). The callback touches nothing after done.
+    struct Pick
+    {
+        std::atomic<bool> done{ false };
+        std::string path;
+    };
+    auto* pick = new Pick;
+    const Uint64 opened = SDL_GetTicksNS();   // foreground events from before the dialog do not count
+    SDL_ShowOpenFileDialog(
+        [](void* user, const char* const* files, int) {
+            auto* p = (Pick*)user;
+            if (files && files[0]) p->path = files[0];
+            p->done = true;
+        },
+        pick, window, nullptr, 0, nullptr, false);
+    Uint64 lastForeground = opened;   // timestamp of the newest foreground event seen
+    Uint64 backAt = 0;                // SDL_GetTicks() when the app came back without an answer
+    while (!pick->done)
+    {
+        SDL_PumpEvents();   // blocks while the app is in the background
+        // peek only: the caller's event loop still gets these events
+        SDL_Event ev[16];
+        const int n = SDL_PeepEvents(ev, 16, SDL_PEEKEVENT, SDL_EVENT_QUIT, SDL_EVENT_DID_ENTER_FOREGROUND);
+        bool quit = false;
+        for (int i = 0; i < n; i++)
+        {
+            if (ev[i].type == SDL_EVENT_QUIT || ev[i].type == SDL_EVENT_TERMINATING) quit = true;
+            else if (ev[i].type == SDL_EVENT_DID_ENTER_FOREGROUND && ev[i].common.timestamp > lastForeground)
+            {
+                lastForeground = ev[i].common.timestamp;
+                backAt = SDL_GetTicks();
+            }
+        }
+        if (pick->done) break;
+        if (quit)
+        {
+            LOG_INFO("file dialog: the app quits; no file");
+            return false;
+        }
+        if (backAt && SDL_GetTicks() - backAt > 10000)
+        {
+            LOG_WARN("file dialog: no answer 10 s after the app came back; no file");
+            return false;
+        }
+        SDL_Delay(20);
+    }
+    out = pick->path;
+    delete pick;
+    LOG_INFO("file dialog: {}", out.empty() ? "cancelled" : "a file was selected");
+    return !out.empty();
+}
+
+void SettingsUI_DrawDeviceSummary()
+{
+    // read again only until the GPU driver is loaded; after that it does not change while the app runs
+    static std::string s_summary;
+    static bool s_final = false;
+    if (!s_final)
+    {
+        s_summary = Android_DeviceSummary();
+        s_final = !GpuDriver_Info().name.empty();
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextUnformatted(s_summary.c_str());
+    ImGui::PopTextWrapPos();
+}
+
+float SettingsUI_PixelsPerMm(SDL_Window* window, float targetW)
+{
+    float scale = window ? SDL_GetWindowDisplayScale(window) : 0.0f;
+    if (!(scale > 0.0f)) scale = 1.0f;
+    // the target can be smaller or larger than the window (an off-screen target for screenshots)
+    int pw = 0, ph = 0;
+    float k = 1.0f;
+    if (window && targetW > 0.0f && SDL_GetWindowSizeInPixels(window, &pw, &ph) && pw > 0) k = targetW / pw;
+    return 160.0f * scale / 25.4f * k;
+}
+
+void SettingsUI_SafeArea(SDL_Window* window, float targetW, float targetH, float out[4])
+{
+    out[0] = 0, out[1] = 0, out[2] = targetW, out[3] = targetH;
+    SDL_Rect r{};
+    int ww = 0, wh = 0;
+    if (!window || !SDL_GetWindowSafeArea(window, &r) || !SDL_GetWindowSize(window, &ww, &wh) || ww <= 0 || wh <= 0 || r.w <= 0 ||
+        r.h <= 0)
+        return;
+    const float kx = targetW / ww, ky = targetH / wh;   // window coordinates to target pixels
+    out[0] = r.x * kx, out[1] = r.y * ky, out[2] = (r.x + r.w) * kx, out[3] = (r.y + r.h) * ky;
+}
+
+float SettingsUI_TouchScale(float pxPerMm)
+{
+    constexpr float kFontPx = 18.0f;   // the size SettingsUI_LoadFont loads
+    const float mm = std::max(pxPerMm, 1.0f) * std::clamp(g_config.menuSize, 50, 200) / 100.0f;
+    const float text = 2.6f * mm;      // text height
+    const float control = 9.0f * mm;   // height of buttons, check boxes, lists, tabs
+    ImGuiStyle& s = ImGui::GetStyle();
+    s.WindowPadding = ImVec2(1.6f * mm, 1.2f * mm);
+    s.FramePadding = ImVec2(1.6f * mm, std::max(0.6f * mm, (control - text) * 0.5f));
+    s.ItemSpacing = ImVec2(1.6f * mm, 1.0f * mm);
+    s.ItemInnerSpacing = ImVec2(1.2f * mm, 1.0f * mm);
+    s.CellPadding = ImVec2(1.0f * mm, 0.5f * mm);
+    s.IndentSpacing = 4.0f * mm;
+    s.ScrollbarSize = 3.0f * mm;
+    s.GrabMinSize = 5.0f * mm;
+    s.WindowRounding = 1.2f * mm;
+    s.FrameRounding = s.GrabRounding = s.TabRounding = 0.8f * mm;
+    s.ScrollbarRounding = 1.5f * mm;
+    s.SeparatorTextPadding = ImVec2(4.0f * mm, 0.8f * mm);
+    s.TouchExtraPadding = ImVec2(0.3f * mm, 0.3f * mm);
+    return text / kFontPx;
+}
+#else
 void SettingsUI_LoadFont()
 {
 #ifdef _WIN32
@@ -1002,6 +1586,7 @@ void SettingsUI_LoadFont()
     }
     LOG_WARN("ui: no Japanese font found; Japanese text shows as boxes");
 }
+#endif
 
 void SettingsUI_ApplyStyle()
 {

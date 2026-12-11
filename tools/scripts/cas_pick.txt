@@ -1,0 +1,42 @@
+# Create-a-Sim picking: new game to Create-a-Sim, then hover and click the hair, the face and the
+# coat. Hovering a part shows its hint ("A or B to cycle hair/hat"); A changes it, B changes it back,
+# and A on the face zooms in. Needs an empty save folder (--nand). Shots: cp_*.bmp.
+4100 point -0.2 -0.17
+4150 shot ng_menu
+4160 press A
+4166 release A
+4280 point 0 -0.3
+4330 shot ng_slots
+4340 press A
+4346 release A
+6560 point -0.28 -0.08
+6620 shot ng_gender
+6630 press A
+6636 release A
+7200 shot cp_00
+7300 point 0 -0.58
+7330 point 0.01 -0.575
+7360 point 0 -0.58
+7450 shot cp_hair_hover
+7460 press A
+7470 release A
+7650 shot cp_hair_click
+7700 press B
+7710 release B
+7800 point 0 -0.33
+7830 point 0.01 -0.325
+7860 point 0 -0.33
+7950 shot cp_face_hover
+7960 press A
+7970 release A
+8150 shot cp_face_click
+8200 press B
+8210 release B
+8300 point 0 0.17
+8330 point 0.01 0.175
+8360 point 0 0.17
+8450 shot cp_body_hover
+8460 press A
+8470 release A
+8650 shot cp_body_click
+8700 quit

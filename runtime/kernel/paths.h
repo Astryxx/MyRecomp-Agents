@@ -9,6 +9,10 @@
 //   (game/), the game module (module/), shaders (shadercache/), logs, screenshots, bug reports,
 //   texture packs and texture dumps. The default is %LOCALAPPDATA%\MyRecompAgents. A portable
 //   installation (portable.txt next to the exe) uses the program folder.
+// Android: the data folder is the app's internal storage (/data/user/0/<package>/files), never
+// portable. The program folder is <data folder>/app, with the files that ship in the APK
+// (kernel/android_app.cpp copies them). The logs, bug reports, sound captures, screenshots and
+// texture packs are in the drop folder (Host_DropFolder), where the player can reach them.
 void Paths_Init();   // selects the data folder; call it first in main()
 const std::filesystem::path& Paths_Exe();
 const std::filesystem::path& Paths_Data();

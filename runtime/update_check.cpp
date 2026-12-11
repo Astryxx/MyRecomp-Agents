@@ -10,6 +10,9 @@
 #include "log.h"
 #include "version.h"
 #include "input/input.h"
+#ifdef __ANDROID__
+#include "ui/i18n.h"
+#endif
 #include <SDL3/SDL.h>
 
 #include <atomic>
@@ -216,8 +219,21 @@ void Start()
 }
 }   // namespace
 
+bool Update_CanCheck()
+{
+#ifdef __ANDROID__
+    return false;   // no HTTPS code on Android yet (HttpGet)
+#else
+    return true;
+#endif
+}
+
 void Update_CheckAtStartup()
 {
+#ifdef __ANDROID__
+    LOG_INFO("update check skipped: not available on Android yet");
+    return;
+#endif
     if (!g_config.updateCheck) return;
     if (Input_ScriptActive() && !getenv("BKR_UPDATE_URL")) return;   // test runs stay offline
     int v[4];
@@ -235,6 +251,11 @@ void Update_CheckNow()
         std::lock_guard lk(s_mutex);
         s_dismissed = false;
     }
+#ifdef __ANDROID__
+    // the state says so instead of "Could not reach GitHub" (TR is safe on any thread)
+    Set(UpdateState::Failed, "", TR("Checking for updates is not available on Android yet."));
+    return;
+#endif
     Start();
 }
 
@@ -279,12 +300,27 @@ bool Update_TakeNotice(std::string& title, std::string& detail)
     std::lock_guard lk(s_mutex);
     if (s_noticeTaken) return false;
     s_noticeTaken = true;
+#ifdef __ANDROID__
+    // No F1 on a phone. The overlay calls this on its UI thread, where TR works.
+    title = TRF("Update available: {0}", { s_info.latest });
+    detail = TR("The gear button or Back opens the menu. System > Updates opens the download page.");
+#else
     title = "Update available: " + s_info.latest;
     detail = "F1 > System > Updates opens the download page.";
+#endif
     return true;
 }
 
 const char* Update_RepoName() { return kRepo; }
+
+bool Update_CanInstall()
+{
+#ifdef _WIN32
+    return true;   // update_install.cpp: WinHTTP, BCrypt and tar.exe
+#else
+    return false;
+#endif
+}
 
 bool Update_IsNewer(const std::string& a, const std::string& b)
 {
